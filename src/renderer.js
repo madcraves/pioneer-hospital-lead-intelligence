@@ -149,7 +149,7 @@ $('syncSheets').addEventListener('click', async () => {
   const button = $('syncSheets'); button.disabled = true; $('sheetsStatus').textContent = 'Syncing local hospital records to Google Sheets…';
   try {
     const result = await window.pioneer.syncSheets(filters());
-    $('sheetsStatus').textContent = `Sync complete: ${result.appended.toLocaleString()} rows added; ${(result.updated || 0).toLocaleString()} existing rows updated from ${result.scanned.toLocaleString()} records.`;
+    $('sheetsStatus').textContent = `Sync complete: ${result.appended.toLocaleString()} rows added; ${(result.updated || 0).toLocaleString()} existing rows updated from ${result.scanned.toLocaleString()} records; ${result.duplicatesSkipped || 0} duplicate IDs skipped.`;
   } catch (error) { $('sheetsStatus').textContent = 'Google Sheets sync failed: ' + error.message; }
   finally { button.disabled = false; }
 });
