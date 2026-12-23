@@ -12,6 +12,7 @@
     <div class="brand"><div class="logo">PB</div><div><b>PIONEER BILLING</b><small>LEAD INTELLIGENCE</small></div></div>
     <nav>
       <button class="nav active" data-view="database">▦ &nbsp; Healthcare Leads</button>
+      <button class="nav" data-view="nppes">▤ &nbsp; Official NPPES Registry</button>
       <button class="nav" data-view="maps">⌖ &nbsp; Google Maps Search</button>
       <button class="nav" data-view="settings">⚙ &nbsp; Settings</button>
     </nav>
@@ -45,11 +46,8 @@
       <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
     </section>
 
-    <section id="mapsView" class="view panel hidden">
-      <div class="panelhead"><div><h2>Google Maps healthcare discovery</h2><p>Find hospitals, independent clinics, medical offices and individual doctors</p></div></div>
-      <div class="filters mapsfilters"><input id="mapsQuery" placeholder="e.g. family doctors, clinics or hospitals in Austin, Texas" aria-label="Google Maps healthcare search"><button id="mapsSearchBtn" class="primary">Search Google Maps</button></div>
-      <div id="mapsStatus" class="status" role="status">Configure your Google Places API key in Settings to search hospitals, clinics and doctors.</div>
-      <div id="mapsResults" class="mapsresults"><div class="empty">Google Maps results will appear here.</div></div>
+    <section id="nppesView" class="view panel hidden">
+      <div class="panelhead"><div><h2>Official NPPES Registry</h2><p>Dedicated directory for clinic organizations and individual physicians from the CMS National Plan and Provider Enumeration System.</p></div><div class="exportActions"><button id="exportNppesExcelBtn" class="primary">↓ &nbsp; Export NPPES Excel</button></div></div>
       <div class="settingsCard">
         <h3>Official NPPES Registry — clinics & individual doctors</h3>
         <p>Search CMS NPI public records by state, city and taxonomy. Practice phone numbers are saved in your local CRM and deduplicated by NPI.</p>
@@ -61,7 +59,17 @@
           <button id="searchNppesBtn" class="primary">Search NPPES Registry</button>
         </div>
         <div id="nppesSearchStatus" class="status" role="status">Choose a category and state. Doctor searches require a specialty.</div>
-      </div>
+      <div id="nppesRegistryStatus" class="status" role="status">Search the official NPPES registry to view saved clinic and physician records here.</div>
+      <div class="tablewrap"><table><thead><tr><th>Clinic / Physician</th><th>City</th><th>State</th><th>Practice phone</th><th>Taxonomy / Specialty</th><th>NPI</th><th>Lead status</th></tr></thead><tbody id="nppesRows"><tr><td colspan="7" class="empty">No NPPES records found.</td></tr></tbody></table></div>
+      <footer class="tableFooter"><span id="nppesShown">0 NPPES records</span><div class="pager"><button id="nppesPrevPage" class="secondary" disabled>Previous</button><span id="nppesPageInfo">Page 1 of 1</span><button id="nppesNextPage" class="secondary" disabled>Next</button></div></footer>
+      <div class="notice"><b>Registry note:</b> NPPES is an official public NPI registry. NPI issuance does not establish licensing, accreditation, or current operational status. Search results are saved locally and remain separate from the CMS hospital list. NPPES API queries may return a maximum of 1,200 records per exact search; narrow results by city or specialty to find more.</div>
+    </section>
+
+    <section id="mapsView" class="view panel hidden">
+      <div class="panelhead"><div><h2>Google Maps healthcare discovery</h2><p>Find hospitals, independent clinics, medical offices and individual doctors</p></div></div>
+      <div class="filters mapsfilters"><input id="mapsQuery" placeholder="e.g. family doctors, clinics or hospitals in Austin, Texas" aria-label="Google Maps healthcare search"><button id="mapsSearchBtn" class="primary">Search Google Maps</button></div>
+      <div id="mapsStatus" class="status" role="status">Configure your Google Places API key in Settings to search hospitals, clinics and doctors.</div>
+      <div id="mapsResults" class="mapsresults"><div class="empty">Google Maps results will appear here.</div></div>
       <div class="googleAttribution" translate="no">Google Maps</div>
       <div class="notice"><b>Google Maps data handling:</b> Google Maps place details are shown live and are not added to your CRM database or CSV exports. Only Google Place IDs may be saved. This follows Google's Places storage restrictions. <a href="https://developers.google.com/maps/documentation/places/web-service/policies" id="googlePolicyLink">Review Google Places policies</a>. Google Maps results are ranked primarily by relevance, distance, and prominence. Attribution applies.</div>
     </section>
