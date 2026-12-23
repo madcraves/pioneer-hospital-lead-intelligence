@@ -37,7 +37,7 @@ The desktop app can append local CMS/NPPES CRM records to a spreadsheet you own.
 5. Select **Connect Google account** and approve the Sheets permission in the browser.
 6. Select **Sync records to Sheet**. A blank sheet receives a Pioneer Billing header row. Existing rows are checked by Hospital ID and duplicate IDs are skipped.
 
-The OAuth client secret and refresh/access tokens are encrypted using Windows secure storage and are not committed to the repository. The OAuth flow uses a loopback callback on 127.0.0.1 and PKCE. Keep the spreadsheet private and share it only with authorized staff. The sync sends CRM records matching the current database filters. Google Places live-search details are deliberately excluded. The sync is append-only: it does not overwrite or delete existing spreadsheet rows or propagate later CRM edits to rows already synced.
+The OAuth client secret and refresh/access tokens are encrypted using Windows secure storage and are not committed to the repository. The OAuth flow uses a loopback callback on 127.0.0.1 and PKCE. Keep the spreadsheet private and share it only with authorized staff. The sync sends CRM records matching the current database filters. Google Places live-search details are deliberately excluded. The sync is an ID-based upsert: existing hospital rows are updated in place and new hospital IDs are appended. It does not delete rows from the spreadsheet.
 
 ## Google Maps setup
 
