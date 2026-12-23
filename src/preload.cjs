@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   importNppes: () => ipcRenderer.invoke('nppes:import'),
   exportCsv: filters => ipcRenderer.invoke('hospitals:export', filters),
   backupDatabase: () => ipcRenderer.invoke('database:backup'),
+  restoreDatabase: () => ipcRenderer.invoke('database:restore'),
   placesKeyStatus: () => ipcRenderer.invoke('places:key-status'),
   savePlacesKey: key => ipcRenderer.invoke('places:save-key', key),
   sheetsStatus: () => ipcRenderer.invoke('sheets:status'),
