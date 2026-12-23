@@ -202,16 +202,17 @@ async function searchNppesLeads(input = {}) {
     }
     if (rows.length < 200 || skip + rows.length >= total) break;
     if (skip === 1000) break;
-    await new Promise(resolve => setTimeout(resolve, 250));
+    await new Promise(resolve => setTimeout(resolve, 500));
   }
-  if (!records.length) return { saved: 0, fetched, total, capped: total > 1200, category, taxonomy, state, city };
+  const uniqueRecords = [...new Map(records.map(record => [record.facility_id, record])).values()];
+  if (!uniqueRecords.length) return { saved: 0, fetched, total, capped: total > 1200, category, taxonomy, state, city };
   const upsert = db.prepare(`INSERT INTO hospitals
     (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
     VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
     ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
     city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
     hospital_type=excluded.hospital_type,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
-  const saved = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(records);
+  const saved = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(uniqueRecords);
   return { saved, fetched, total, capped: total > 1200, category, taxonomy, state, city };
 }
 
