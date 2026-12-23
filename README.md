@@ -26,6 +26,19 @@ Google Places Text Search is a live discovery feature, not a bulk lead-export so
 
 Packaged Windows builds check the public GitHub Releases feed and download updates in the background. Tagged releases are published by GitHub Actions. A trusted code-signing certificate and signed installer verification are still required for a professional Windows distribution experience.
 
+## Google Sheets CRM sync
+
+The desktop app can append local CMS/NPPES CRM records to a spreadsheet you own. It uses Google OAuth 2.0 with the Sheets scope; it does not require a service-account key or a backend server.
+
+1. In Google Cloud Console, create/select a project and enable **Google Sheets API**.
+2. Configure the OAuth consent screen. If the app is in Testing mode, add the Google account you will connect as a test user.
+3. Create an OAuth 2.0 Client ID with application type **Desktop app**. Do not create a Web application client.
+4. In the app, open **Settings → Google Sheets CRM Sync**. Enter the Desktop Client ID, client secret, and the full Google Sheet URL; save securely.
+5. Select **Connect Google account** and approve the Sheets permission in the browser.
+6. Select **Sync records to Sheet**. A blank sheet receives a Pioneer Billing header row. Existing rows are checked by Hospital ID and duplicate IDs are skipped.
+
+The OAuth client secret and refresh/access tokens are encrypted using Windows secure storage and are not committed to the repository. The OAuth flow uses a loopback callback on 127.0.0.1 and PKCE. Keep the spreadsheet private and share it only with authorized staff. The sync sends CRM records matching the current database filters. Google Places live-search details are deliberately excluded. The sync is append-only: it does not overwrite or delete existing spreadsheet rows or propagate later CRM edits to rows already synced.
+
 ## Google Maps setup
 
 1. Open Google Cloud Console and select/create a project.
