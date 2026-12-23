@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
 let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, currentNppesPage = 0;
+let refreshSequence = 0, nppesRefreshSequence = 0;
 const PAGE_SIZE = 200, NPPES_PAGE_SIZE = 100;
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, importMonth: $('importMonth').value, freshnessDays: $('freshnessFilter').value }; }
@@ -13,6 +14,7 @@ function showView(name) {
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 }
 async function refresh(resetPage = false) {
+  const requestId = ++refreshSequence;
   if (resetPage) currentPage = 0;
   const activeFilters = filters();
   const [stats, states, total] = await Promise.all([
@@ -21,6 +23,7 @@ async function refresh(resetPage = false) {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   currentPage = Math.min(currentPage, totalPages - 1);
   const rows = await window.pioneer.list({ ...activeFilters, limit: PAGE_SIZE, offset: currentPage * PAGE_SIZE });
+  if (requestId !== refreshSequence) return;
   $('total').textContent = stats.total.toLocaleString();
   $('states').textContent = `${stats.states} / ${stats.stateCount}`;
   if (stats.lastImport) {
@@ -52,12 +55,14 @@ function nppesFilters() {
   };
 }
 async function refreshNppes(resetPage = false) {
+  const requestId = ++nppesRefreshSequence;
   if (resetPage) currentNppesPage = 0;
   const activeFilters = nppesFilters();
   const total = await window.pioneer.countNppes(activeFilters);
   const totalPages = Math.max(1, Math.ceil(total / NPPES_PAGE_SIZE));
   currentNppesPage = Math.min(currentNppesPage, totalPages - 1);
   const rows = await window.pioneer.listNppes({ ...activeFilters, limit: NPPES_PAGE_SIZE, offset: currentNppesPage * NPPES_PAGE_SIZE });
+  if (requestId !== nppesRefreshSequence) return;
   $('nppesRows').innerHTML = rows.length ? rows.map(row => {
     const npi = String(row.facility_id || '').replace(/^NPI-/, '');
     const imported = row.imported_at ? new Date(row.imported_at.replace(' ', 'T') + (row.imported_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString() : '—';
@@ -114,6 +119,20 @@ async function searchMaps(useNextPage = false) {
 }
 for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => showView(button.dataset.view));
 $('filterBtn').addEventListener('click', () => refresh(true).catch(e => setStatus(e.message)));
+$('clearFiltersBtn').addEventListener('click', () => {
+  for (const id of ['search','type','leadStatusFilter','sourceFilter','importMonth','freshnessFilter']) $(id).value = '';
+  $('state').value = '';
+  refresh(true).catch(error => setStatus(error.message));
+});
+$('clearNppesFiltersBtn').addEventListener('click', () => {
+  $('nppesCategory').value = 'clinic';
+  $('nppesState').value = '';
+  $('nppesCity').value = '';
+  $('nppesSpecialty').value = '';
+  $('nppesSpecialty').classList.add('hidden');
+  $('nppesMonth').value = '';
+  refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
+});
 $('prevPage').addEventListener('click', () => { if (currentPage > 0) { currentPage--; refresh().catch(e => setStatus(e.message)); } });
 $('nextPage').addEventListener('click', () => { currentPage++; refresh().catch(e => setStatus(e.message)); });
 $('checkUpdatesBtn').addEventListener('click', async () => {
@@ -185,8 +204,14 @@ $('importBtn').addEventListener('click', async () => {
   finally { busy = false; $('importBtn').disabled = false; }
 });
 $('exportBtn').addEventListener('click', async () => {
-  try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} filtered records to CSV: ${result.filePath}`); }
-  catch (error) { setStatus(`CSV export failed: ${error.message}`); }
+  const button = $('exportBtn');
+  button.disabled = true;
+  try {
+    const result = await window.pioneer.exportCsv(filters());
+    if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} filtered records to CSV: ${result.filePath}`);
+    else if (result.message) setStatus(result.message);
+  } catch (error) { setStatus(`CSV export failed: ${error.message}`); }
+  finally { button.disabled = false; }
 });
 $('exportExcelBtn').addEventListener('click', async () => {
   try {
@@ -202,7 +227,6 @@ $('nppesCategory').addEventListener('change', () => {
   refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 });
 $('nppesState').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
-$('nppesCategory').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
 $('nppesMonth').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
 $('importMonth').addEventListener('change', () => refresh(true).catch(error => setStatus(error.message)));
 $('nppesCity').addEventListener('keydown', event => { if (event.key === 'Enter') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }); });
