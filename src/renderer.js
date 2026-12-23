@@ -4,7 +4,7 @@ const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal 
 let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, currentNppesPage = 0;
 const PAGE_SIZE = 200, NPPES_PAGE_SIZE = 100;
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, freshnessDays: $('freshnessFilter').value }; }
+function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, importMonth: $('importMonth').value, freshnessDays: $('freshnessFilter').value }; }
 function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   for (const view of ['database','nppes','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
@@ -47,7 +47,8 @@ function nppesFilters() {
     category: $('nppesCategory').value,
     state: $('nppesState').value,
     city: $('nppesCity').value.trim(),
-    specialty: $('nppesSpecialty').value
+    specialty: $('nppesSpecialty').value,
+    importMonth: $('nppesMonth').value
   };
 }
 async function refreshNppes(resetPage = false) {
@@ -59,8 +60,9 @@ async function refreshNppes(resetPage = false) {
   const rows = await window.pioneer.listNppes({ ...activeFilters, limit: NPPES_PAGE_SIZE, offset: currentNppesPage * NPPES_PAGE_SIZE });
   $('nppesRows').innerHTML = rows.length ? rows.map(row => {
     const npi = String(row.facility_id || '').replace(/^NPI-/, '');
-    return `<tr><td>${esc(row.facility_name)}</td><td>${esc(row.city)}</td><td>${esc(row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.hospital_type)}</td><td>${esc(npi)}</td><td>${esc(row.lead_status || 'New')}</td></tr>`;
-  }).join('') : '<tr><td colspan="7" class="empty">No saved NPPES records match these filters. Run a registry search above.</td></tr>';
+    const imported = row.imported_at ? new Date(row.imported_at.replace(' ', 'T') + (row.imported_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString() : '—';
+    return `<tr><td>${esc(row.facility_name)}</td><td>${esc(row.city)}</td><td>${esc(row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.hospital_type)}</td><td>${esc(npi)}</td><td>${esc(row.lead_status || 'New')}</td><td>${esc(imported)}</td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">No saved NPPES records match these filters. Run a registry search above.</td></tr>';
   const first = total ? currentNppesPage * NPPES_PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentNppesPage + 1) * NPPES_PAGE_SIZE);
   $('nppesShown').textContent = total ? `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} NPPES records` : '0 NPPES records';
@@ -200,6 +202,9 @@ $('nppesCategory').addEventListener('change', () => {
   refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 });
 $('nppesState').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
+$('nppesCategory').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
+$('nppesMonth').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
+$('importMonth').addEventListener('change', () => refresh(true).catch(error => setStatus(error.message)));
 $('nppesCity').addEventListener('keydown', event => { if (event.key === 'Enter') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }); });
 $('nppesSpecialty').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
 $('nppesPrevPage').addEventListener('click', () => { if (currentNppesPage > 0) { currentNppesPage--; refreshNppes().catch(error => { $('nppesRegistryStatus').textContent = error.message; }); } });
