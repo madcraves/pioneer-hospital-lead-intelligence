@@ -20,7 +20,7 @@
   <main>
     <header>
       <div><h1>Hospital Lead Intelligence</h1><p>Discover and manage US hospital prospects for Pioneer Billing</p></div>
-      <div class="headerActions"><button id="backupBtn" class="secondary">Backup database</button><button id="importBtn" class="primary">↓ &nbsp; Sync CMS hospitals</button></div>
+      <div class="headerActions"><button id="backupBtn" class="secondary">Backup database</button><button id="nppesBtn" class="secondary">Sync NPPES hospitals</button><button id="importBtn" class="primary">↓ &nbsp; Sync CMS hospitals</button></div>
     </header>
     <section class="stats">
       <article><small>CMS hospitals saved</small><strong id="total">0</strong><span>Local, exportable CMS records</span></article>
@@ -61,7 +61,7 @@
         <div id="keyStatus" class="status">Checking secure storage…</div>
         <small class="muted">The key is encrypted using Windows secure storage and is never written to this repository. Desktop encryption protects the key at rest, but it cannot make a client-side API credential impossible to extract. Use API restrictions and Google Cloud quotas.</small>
       </div>
-      <div class="settingsCard"><h3>Data sources</h3><div class="sourceRow"><b>CMS Hospital General Information</b><span class="sourceTag">PUBLIC DATA · CSV EXPORT ALLOWED</span></div><p>Public CMS data is saved in the local SQLite database and can be exported.</p><div class="sourceRow"><b>Google Places API (New)</b><span class="sourceTag">LIVE LOOKUP · PLACE ID ONLY</span></div><p>Google Maps details are transient search results. They are not persisted as hospital records and cannot be exported from this application.</p></div>
+      <div class="settingsCard"><h3>Data sources</h3><div class="sourceRow"><b>CMS Hospital General Information</b><span class="sourceTag">PUBLIC DATA · CSV EXPORT ALLOWED</span></div><p>Public CMS data is saved in the local SQLite database and can be exported.</p><div class="sourceRow"><b>NPPES NPI Registry</b><span class="sourceTag">PUBLIC API · ORGANIZATION NPI</span></div><p>Supplementary hospital organizations are sourced from CMS NPPES. NPI issuance does not verify licensing, accreditation or current operational status. API queries are capped at 1,200 results per state query.</p><div class="sourceRow"><b>Google Places API (New)</b><span class="sourceTag">LIVE LOOKUP · PLACE ID ONLY</span></div><p>Google Maps details are transient search results. They are not persisted as hospital records and cannot be exported from this application.</p></div>
     </section>
     <div class="appfoot">Pioneer Billing Hospital Lead Intelligence · Version 0.2.0 · Local-first desktop application</div>
   </main>
