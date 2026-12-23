@@ -9,7 +9,7 @@
     "start": "electron .",
     "postinstall": "electron-rebuild -f -w better-sqlite3",
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
-    "dist": "electron-builder --win nsis",
+    "dist": "electron-builder --win nsis --publish never",
     "dist:dir": "electron-builder --dir",
     "test": "node --test"
   },
@@ -25,10 +25,22 @@
     "appId": "com.pioneerbilling.hospitalleads",
     "productName": "Pioneer Billing Hospital Lead Intelligence",
     "asar": true,
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "Pioneer-Billing-Hospital-Lead-Intelligence-Setup-${version}.${ext}"
     },
     "nsis": {
