@@ -7,11 +7,10 @@ const fs = require('node:fs');
 const Database = require('better-sqlite3');
 const { autoUpdater } = require('electron-updater');
 const { parseSpreadsheetId, createOAuthClient, syncRows } = require('./google-sheets.cjs');
-const { normalizeCmsRow, extractRows, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('./cms-utils.cjs');
+const { normalizeCmsRow, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('./cms-utils.cjs');
+const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('./cms-source.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
-const CMS_METADATA_URL = 'https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u?show-reference-ids';
-const CMS_DATASTORE_URL = 'https://data.cms.gov/provider-data/api/1/datastore/query/';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 const PLACES_FIELD_MASK = [
   'places.id','places.displayName','places.formattedAddress','places.nationalPhoneNumber',
@@ -57,38 +56,28 @@ function initDb() {
   if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
   if (!hospitalColumns.has('lead_notes')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_notes TEXT NOT NULL DEFAULT ''");
 }
-async function getCmsDistributionId() {
-  const response = await fetch(CMS_METADATA_URL, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error(`CMS dataset metadata returned HTTP ${response.status}`);
-  const metadata = await response.json();
-  const distribution = (metadata.distribution || []).find(item => item?.identifier || item?.['@id']);
-  const id = distribution?.identifier || distribution?.['@id'];
-  if (!id) throw new Error('CMS dataset metadata did not include a datastore distribution ID.');
-  return id;
-}
-async function fetchCmsPage(distributionId, offset, size) {
-  const url = new URL(encodeURIComponent(distributionId), CMS_DATASTORE_URL);
-  url.searchParams.set('limit', String(size));
-  url.searchParams.set('offset', String(offset));
-  const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error(`CMS datastore API returned HTTP ${response.status}`);
-  return response.json();
+async function fetchCmsRows() {
+  const headers = {
+    Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+    'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)'
+  };
+  const pageResponse = await fetch(CMS_DATASET_PAGE, { headers, signal: AbortSignal.timeout(45000) });
+  if (!pageResponse.ok) throw new Error(`CMS dataset page returned HTTP ${pageResponse.status}. Existing records were preserved.`);
+  const csvUrl = findCmsCsvUrl(await pageResponse.text());
+  const csvResponse = await fetch(csvUrl, {
+    headers: { Accept: 'text/csv,application/csv,text/plain;q=0.9,*/*;q=0.8', 'User-Agent': headers['User-Agent'] },
+    signal: AbortSignal.timeout(90000)
+  });
+  if (!csvResponse.ok) throw new Error(`CMS hospital CSV returned HTTP ${csvResponse.status}. Existing records were preserved.`);
+  const rows = parseCsv(await csvResponse.text());
+  if (!rows.length) throw new Error('CMS hospital CSV contained no records. Existing records were preserved.');
+  return { rows, csvUrl };
 }
 async function importCms() {
   const run = db.prepare("INSERT INTO import_runs(source,status) VALUES ('CMS Hospital General Information','running')").run();
   const started = new Date().toISOString();
   try {
-    const pageSize = 500;
-    const distributionId = await getCmsDistributionId();
-    const firstPayload = await fetchCmsPage(distributionId, 0, pageSize);
-    let rows = extractRows(firstPayload);
-    if (!rows.length) throw new Error('CMS API returned no rows. Dataset API format may have changed. Existing records were preserved.');
-    for (let offset = rows.length; rows.length >= pageSize && offset < 50000; offset += pageSize) {
-      const page = extractRows(await fetchCmsPage(distributionId, offset, pageSize));
-      if (!page.length) break;
-      rows = rows.concat(page);
-      if (page.length < pageSize) break;
-    }
+    const { rows, csvUrl } = await fetchCmsRows();
     const upsert = db.prepare(`INSERT INTO hospitals
       (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
       VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'CMS Hospital General Information',@source_updated_at)
@@ -109,7 +98,7 @@ async function importCms() {
     const imported = transaction(rows);
     if (!imported) throw new Error('CMS rows did not match expected facility ID/name/state fields. Existing records were preserved.');
     db.prepare("UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,imported=?,status='success',details=? WHERE id=?")
-      .run(imported, `Fetched ${rows.length} CMS rows; ${imported} valid records upserted.`, run.lastInsertRowid);
+      .run(imported, `Fetched ${rows.length} CMS CSV rows; ${imported} valid records upserted. Source: ${csvUrl}`, run.lastInsertRowid);
     return { imported, received: rows.length, source: 'CMS Hospital General Information' };
   } catch (error) {
     db.prepare("UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,status='failed',details=? WHERE id=?")
