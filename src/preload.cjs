@@ -11,6 +11,10 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   backupDatabase: () => ipcRenderer.invoke('database:backup'),
   placesKeyStatus: () => ipcRenderer.invoke('places:key-status'),
   savePlacesKey: key => ipcRenderer.invoke('places:save-key', key),
+  sheetsStatus: () => ipcRenderer.invoke('sheets:status'),
+  saveSheetsConfig: config => ipcRenderer.invoke('sheets:save-config', config),
+  connectSheets: () => ipcRenderer.invoke('sheets:connect'),
+  syncSheets: filters => ipcRenderer.invoke('sheets:sync', filters),
   searchPlaces: input => ipcRenderer.invoke('places:search', input),
   savePlaceId: id => ipcRenderer.invoke('places:save-id', id),
   openExternal: url => ipcRenderer.invoke('external:open-url', url)
