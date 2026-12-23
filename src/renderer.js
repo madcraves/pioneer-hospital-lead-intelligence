@@ -70,6 +70,20 @@ $('backupBtn').addEventListener('click', async () => {
   try { const result = await window.pioneer.backupDatabase(); if (!result.cancelled) setStatus(`Database backup saved: ${result.filePath}`); }
   catch (error) { setStatus(`Backup failed: ${error.message}`); }
 });
+$('restoreBtn').addEventListener('click', async () => {
+  if (busy) return;
+  const confirmed = window.confirm('Restore a database backup? The current database will first be backed up automatically. The selected backup will replace the current hospital records and CRM notes.');
+  if (!confirmed) return;
+  const button = $('restoreBtn'); button.disabled = true; setStatus('Validating and restoring the selected database…');
+  try {
+    const result = await window.pioneer.restoreDatabase();
+    if (!result.cancelled) {
+      setStatus(`Database restored: ${result.hospitalCount.toLocaleString()} hospital records. Automatic safety backup: ${result.backupPath}`);
+      await refresh();
+    }
+  } catch (error) { setStatus(`Restore failed: ${error.message}`); }
+  finally { button.disabled = false; }
+});
 $('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh().catch(err => setStatus(err.message)); });
 $('nppesBtn').addEventListener('click', async () => {
   if (busy) return; busy = true; $('nppesBtn').disabled = true;
