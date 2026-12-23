@@ -203,7 +203,10 @@ async function searchNppesLeads(input = {}) {
     await new Promise(resolve => setTimeout(resolve, 500));
   }
   const uniqueRecords = [...new Map(records.map(record => [record.facility_id, record])).values()];
-  if (!uniqueRecords.length) return { saved: 0, fetched, total, capped: total > 1200, category, taxonomy, state, city };
+  const duplicatesInResponse = records.length - uniqueRecords.length;
+  if (!uniqueRecords.length) return { saved: 0, newRecords: 0, refreshedRecords: 0, duplicatesInResponse, fetched, total, capped: total > 1200, category, taxonomy, state, city };
+  const existingCount = Number(db.prepare(`SELECT COUNT(*) AS count FROM hospitals WHERE facility_id IN (${uniqueRecords.map(() => '?').join(',')})`).get(...uniqueRecords.map(record => record.facility_id)).count || 0);
+  const newRecords = uniqueRecords.length - existingCount;
   const upsert = db.prepare(`INSERT INTO hospitals
     (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
     VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
@@ -211,7 +214,7 @@ async function searchNppesLeads(input = {}) {
     city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
     hospital_type=excluded.hospital_type,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
   const saved = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(uniqueRecords);
-  return { saved, fetched, total, capped: total > 1200, category, taxonomy, state, city };
+  return { saved, newRecords, refreshedRecords: saved - newRecords, duplicatesInResponse, fetched, total, capped: total > 1200, category, taxonomy, state, city };
 }
 
 async function restoreDatabase(sourcePath) {
