@@ -1,26 +1,26 @@
 # Pioneer Billing – Hospital Lead Intelligence
 
-Windows desktop application for researching US hospital prospects. Version `0.3.0` is an advanced release candidate; live integrations and signed distribution still require release validation.
+Windows desktop application for researching US hospitals, clinics, medical groups and individual physician prospects. Version `0.3.2` is an advanced release candidate; live integrations and signed distribution still require release validation.
 
 ## What is implemented
 
 - Electron desktop shell with context isolation, sandboxed renderer, restrictive Content Security Policy, IPC sender checks, and single-instance lock.
 - Local SQLite database for CMS Hospital General Information records.
 - Live CMS Hospital General Information CSV discovery from the official dataset page (with a verified current-file fallback when the page omits its download link), robust CSV parsing, field normalization, validation, transactional upserts, import history, state/type/search filters, paginated CRM browsing, complete filtered CSV export, and full-result Google Sheets sync.
-- Supplementary NPPES NPI Registry discovery for hospital-taxonomy organizations across US states and DC, with source attribution and a documented 1,200-record-per-query API cap.
+- Supplementary NPPES NPI Registry search for hospital organizations plus targeted clinic/center organizations and individual physicians by state, optional city, and specialty. Type 1 individual and Type 2 organization NPIs are normalized to practice records with public practice phone numbers and deduplicated by NPI.
 - Local lead pipeline statuses (New, Qualified, Contacted, Meeting Booked, Proposal Sent, Won, Lost) and notes for CMS/NPPES records.
 - User-triggered SQLite online backup and restore, with integrity/schema validation, automatic pre-restore backup, and rollback protection.
-- Official Google Places API (New) live hospital search, with secure-at-rest API-key storage through Windows `safeStorage`.
-- Google Maps result display, Google Maps deep links, and optional saving of Google Place IDs.
+- Official Google Places API (New) live healthcare search for hospitals, independent clinics, medical offices and doctors, with secure-at-rest API-key storage through Windows `safeStorage`.
+- Google Maps result display and Google Maps deep links. Place IDs are captured automatically and deduplicated across searches; only Place IDs are persisted, not Google Places content.
 - Google Places response fields are transient: Maps names, addresses, phone numbers, websites, and other Places content are not written to the CRM database or CSV export.
 - Deterministic unit tests for CMS CSV discovery/parsing, CMS/NPPES normalization, database restore validation, Google Sheets upsert batching, and JavaScript syntax. Live CMS and NPPES smoke tests run separately from the unit suite.
-- Windows NSIS installer configuration, CI tests/security audit, and GitHub Releases-based automatic update checks for packaged builds.
+- Windows NSIS installer configuration, CI tests/security audit, and GitHub Releases-based automatic update checks for packaged builds. The desktop header includes a manual **Check for updates** action and a restart/install action after a newer build downloads.
 
 ## Data coverage and limitations
 
 The CMS Hospital General Information dataset lists hospitals registered with Medicare (currently about 5,435 records and 38 columns). It is not a complete census of every US hospital. NPPES adds organizations with hospital-related taxonomy descriptions, but NPI issuance does not verify licensing, accreditation, or current operation. NPPES API queries are limited to 1,200 results per state query; any cap or state failure is reported. Results from CMS and NPPES may overlap and are not yet fully entity-resolved. Do not represent the combined dataset as a guaranteed complete census.
 
-Google Places Text Search is a live discovery feature, not a bulk lead-export source. Google Places content is not persisted or exported by this app. Only exempt Google Place IDs may be saved. Google documents a maximum of 60 Text Search results across all pages for a query, subject to change. Use a focused city/state query and review the results in the live view.
+Google Places Text Search is a live discovery feature, not a bulk lead-export source. Google Places content is not persisted or exported by this app. Only exempt Google Place IDs may be saved. Google documents a maximum of 60 Text Search results across all pages for a query, subject to change. Use a focused query such as `family doctors in Austin, Texas`, `independent clinics in Phoenix, Arizona`, or `hospitals in Dallas, Texas`, and review the results in the live view.
 
 ## Automatic updates
 
@@ -46,7 +46,7 @@ The OAuth client secret and refresh/access tokens are encrypted using Windows se
 3. Create an API key and restrict it to Places API (New).
 4. Set API quotas and budget alerts in Google Cloud Console.
 5. In the app, open **Settings**, paste the key, and select **Save securely**.
-6. Open **Google Maps Search** and query, for example, `hospitals in Austin, Texas`.
+6. Open **Google Maps Search** and query hospitals, clinics or doctors, for example, `family doctors in Austin, Texas` or `independent clinics in Phoenix, Arizona`. For NPPES, choose Clinics or Individual Doctors, a state, optional city, and physician specialty, then search. NPPES results are saved to the CRM by unique NPI.
 
 The app encrypts the key at rest using Windows secure storage. This is not a substitute for a server-side credential broker: a credential used by a desktop app can potentially be extracted by a sufficiently privileged local user. Restrict the key to the required API and set conservative quotas. The Places search field mask includes phone and website fields, which can trigger higher-priced Places SKUs; review current Google Maps Platform pricing before use.
 

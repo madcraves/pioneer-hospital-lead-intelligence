@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pioneer Billing | Hospital Lead Intelligence</title>
+  <title>Pioneer Billing | Healthcare Lead Intelligence</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <aside class="sidebar">
     <div class="brand"><div class="logo">PB</div><div><b>PIONEER BILLING</b><small>LEAD INTELLIGENCE</small></div></div>
     <nav>
-      <button class="nav active" data-view="database">▦ &nbsp; Hospital Database</button>
+      <button class="nav active" data-view="database">▦ &nbsp; Healthcare Leads</button>
       <button class="nav" data-view="maps">⌖ &nbsp; Google Maps Search</button>
       <button class="nav" data-view="settings">⚙ &nbsp; Settings</button>
     </nav>
@@ -20,35 +20,48 @@
   <main>
     <header>
       <div><h1>Hospital Lead Intelligence</h1><p>Discover and manage US hospital prospects for Pioneer Billing</p></div>
-      <div class="headerActions"><button id="backupBtn" class="secondary">Backup database</button><button id="restoreBtn" class="secondary">Restore database</button><button id="nppesBtn" class="secondary">Sync NPPES hospitals</button><button id="importBtn" class="primary">↓ &nbsp; Sync CMS hospitals</button></div>
+      <div class="headerActions"><button id="checkUpdatesBtn" class="secondary">Check for updates</button><button id="installUpdateBtn" class="primary hidden">Restart & install update</button><button id="backupBtn" class="secondary">Backup database</button><button id="restoreBtn" class="secondary">Restore database</button><button id="nppesBtn" class="secondary">Sync NPPES hospitals</button><button id="importBtn" class="primary">↓ &nbsp; Sync CMS hospitals</button></div>
     </header>
+    <div id="updateStatus" class="status" role="status" aria-live="polite">App updates are checked when requested.</div>
     <section class="stats">
-      <article><small>Hospital leads saved</small><strong id="total">0</strong><span>CMS + NPPES public records</span></article>
+      <article><small>Healthcare leads saved</small><strong id="total">0</strong><span>Hospitals, clinics & providers</span></article>
       <article><small>States / jurisdictions</small><strong id="states">0 / 51</strong><span>CMS coverage represented in database</span></article>
       <article><small>Last CMS sync</small><strong id="lastImport">Never</strong><span id="importStatus">Awaiting first sync</span></article>
     </section>
 
     <section id="databaseView" class="view panel">
-      <div class="panelhead"><div><h2>Hospital database</h2><p>Verified source: CMS Hospital General Information</p></div><button id="exportBtn" class="secondary">Export filtered CSV</button></div>
+      <div class="panelhead"><div><h2>Healthcare lead database</h2><p>Hospitals, clinics, medical groups and individual providers</p></div><button id="exportBtn" class="secondary">Export filtered CSV</button></div>
       <div class="filters">
-        <input id="search" placeholder="Search hospital, city, ZIP or CMS ID" aria-label="Search hospitals">
+        <input id="search" placeholder="Search practice, provider, city, ZIP or NPI" aria-label="Search hospitals">
         <select id="state" aria-label="Filter by state"><option value="">All states</option></select>
-        <input id="type" placeholder="Hospital type" aria-label="Filter by hospital type">
+        <input id="type" placeholder="Provider / facility type or specialty" aria-label="Filter by provider or facility type or specialty">
         <select id="leadStatusFilter" aria-label="Filter by lead status"><option value="">All lead statuses</option><option>New</option><option>Qualified</option><option>Contacted</option><option>Meeting Booked</option><option>Proposal Sent</option><option>Won</option><option>Lost</option></select>
         <select id="sourceFilter" aria-label="Filter by data source"><option value="">All data sources</option><option value="CMS Hospital General Information">CMS</option><option value="NPPES NPI Registry">NPPES</option></select>
         <button id="filterBtn" class="secondary">Apply filters</button>
       </div>
       <div id="status" class="status" role="status">Sync CMS data to populate the database.</div>
-      <div class="tablewrap"><table><thead><tr><th>Hospital</th><th>Location</th><th>Phone</th><th>Type</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead status</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No hospital records yet.</td></tr></tbody></table></div>
+      <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead status</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
       <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer>
       <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
     </section>
 
     <section id="mapsView" class="view panel hidden">
-      <div class="panelhead"><div><h2>Google Maps hospital discovery</h2><p>Live search via the official Google Places API (New)</p></div></div>
-      <div class="filters mapsfilters"><input id="mapsQuery" placeholder="e.g. hospitals in Austin, Texas" aria-label="Google Maps hospital search"><button id="mapsSearchBtn" class="primary">Search hospitals</button></div>
-      <div id="mapsStatus" class="status" role="status">Configure your Google Places API key in Settings to start a live search.</div>
-      <div id="mapsResults" class="mapsresults"><div class="empty">Search results will appear here.</div></div>
+      <div class="panelhead"><div><h2>Google Maps healthcare discovery</h2><p>Find hospitals, independent clinics, medical offices and individual doctors</p></div></div>
+      <div class="filters mapsfilters"><input id="mapsQuery" placeholder="e.g. family doctors, clinics or hospitals in Austin, Texas" aria-label="Google Maps healthcare search"><button id="mapsSearchBtn" class="primary">Search Google Maps</button></div>
+      <div id="mapsStatus" class="status" role="status">Configure your Google Places API key in Settings to search hospitals, clinics and doctors.</div>
+      <div id="mapsResults" class="mapsresults"><div class="empty">Google Maps results will appear here.</div></div>
+      <div class="settingsCard">
+        <h3>Official NPPES Registry — clinics & individual doctors</h3>
+        <p>Search CMS NPI public records by state, city and taxonomy. Practice phone numbers are saved in your local CRM and deduplicated by NPI.</p>
+        <div class="filters">
+          <select id="nppesCategory" aria-label="NPPES provider category"><option value="clinic">Clinics / Medical Centers</option><option value="doctor">Individual Doctors</option></select>
+          <select id="nppesState" aria-label="NPPES state"><option value="">Choose state</option></select>
+          <input id="nppesCity" placeholder="City (optional)" aria-label="City filter">
+          <select id="nppesSpecialty" class="hidden" aria-label="Physician specialty"><option value="Family Medicine">Family Medicine</option><option value="Internal Medicine">Internal Medicine</option><option value="Pediatrics">Pediatrics</option><option value="Cardiovascular Disease">Cardiology</option><option value="Dermatology">Dermatology</option><option value="Obstetrics & Gynecology">Obstetrics & Gynecology</option><option value="Psychiatry & Neurology">Psychiatry</option><option value="Neurology">Neurology</option><option value="General Surgery">General Surgery</option><option value="Emergency Medicine">Emergency Medicine</option><option value="Ophthalmology">Ophthalmology</option><option value="Orthopaedic Surgery">Orthopaedic Surgery</option><option value="Urology">Urology</option><option value="Gastroenterology">Gastroenterology</option><option value="Endocrinology, Diabetes & Metabolism">Endocrinology</option><option value="Medical Oncology">Medical Oncology</option></select>
+          <button id="searchNppesBtn" class="primary">Search NPPES Registry</button>
+        </div>
+        <div id="nppesSearchStatus" class="status" role="status">Choose a category and state. Doctor searches require a specialty.</div>
+      </div>
       <div class="googleAttribution" translate="no">Google Maps</div>
       <div class="notice"><b>Google Maps data handling:</b> Google Maps place details are shown live and are not added to your CRM database or CSV exports. Only Google Place IDs may be saved. This follows Google's Places storage restrictions. <a href="https://developers.google.com/maps/documentation/places/web-service/policies" id="googlePolicyLink">Review Google Places policies</a>. Google Maps results are ranked primarily by relevance, distance, and prominence. Attribution applies.</div>
     </section>
@@ -57,7 +70,7 @@
       <div class="panelhead"><div><h2>Settings & integrations</h2><p>Configure your Google Maps Platform connection</p></div></div>
       <div class="settingsCard">
         <h3>Google Sheets CRM Sync</h3>
-        <p>Connect your Google account, paste the destination spreadsheet link, then sync the hospital records in your local CRM. Only CMS/NPPES CRM records are sent; Google Places results are excluded.</p>
+        <p>Connect your Google account, paste the destination spreadsheet link, then sync the hospital records in your local CRM. Only saved CMS/NPPES CRM records are sent; live Google Places results are excluded.</p>
         <label for="sheetsClientId">Google OAuth Desktop Client ID</label>
         <input id="sheetsClientId" class="wideInput" type="text" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com">
         <label for="sheetsClientSecret">Google OAuth Client Secret</label>
@@ -76,9 +89,9 @@
         <div id="keyStatus" class="status">Checking secure storage…</div>
         <small class="muted">The key is encrypted using Windows secure storage and is never written to this repository. Desktop encryption protects the key at rest, but it cannot make a client-side API credential impossible to extract. Use API restrictions and Google Cloud quotas.</small>
       </div>
-      <div class="settingsCard"><h3>Data sources</h3><div class="sourceRow"><b>CMS Hospital General Information</b><span class="sourceTag">PUBLIC DATA · CSV EXPORT ALLOWED</span></div><p>Public CMS data is saved in the local SQLite database and can be exported.</p><div class="sourceRow"><b>NPPES NPI Registry</b><span class="sourceTag">PUBLIC API · ORGANIZATION NPI</span></div><p>Supplementary hospital organizations are sourced from CMS NPPES. NPI issuance does not verify licensing, accreditation or current operational status. API queries are capped at 1,200 results per state query.</p><div class="sourceRow"><b>Google Places API (New)</b><span class="sourceTag">LIVE LOOKUP · PLACE ID ONLY</span></div><p>Google Maps details are transient search results. They are not persisted as hospital records and cannot be exported from this application.</p></div>
+      <div class="settingsCard"><h3>Data sources</h3><div class="sourceRow"><b>CMS Hospital General Information</b><span class="sourceTag">PUBLIC DATA · CSV EXPORT ALLOWED</span></div><p>Public CMS data is saved in the local SQLite database and can be exported.</p><div class="sourceRow"><b>NPPES NPI Registry</b><span class="sourceTag">PUBLIC API · ORGANIZATIONS & INDIVIDUAL NPIs</span></div><p>Hospitals, clinic organizations and individual providers can be sourced from CMS NPPES. NPI issuance does not verify licensing, accreditation or current operational status. API queries are capped at 1,200 results per state query.</p><div class="sourceRow"><b>Google Places API (New)</b><span class="sourceTag">LIVE LOOKUP · PLACE ID ONLY</span></div><p>Google Maps details are transient search results. They are not persisted as hospital records and cannot be exported from this application.</p></div>
     </section>
-    <div class="appfoot">Pioneer Billing Hospital Lead Intelligence · Version 0.3.0 · Local-first desktop application</div>
+    <div class="appfoot">Pioneer Billing Healthcare Lead Intelligence · Version 0.3.2 · Local-first desktop application</div>
   </main>
   <script src="renderer.js"></script>
 </body>

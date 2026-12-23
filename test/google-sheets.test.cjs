@@ -77,3 +77,21 @@ test('sync chunks large new-row appends into batches of 500', async () => {
     assert.equal(result.appended, 501);
   } finally { global.fetch = originalFetch; }
 });
+
+test('new blank sheets receive healthcare-neutral column headers', async () => {
+  const { syncRows } = require('../src/google-sheets.cjs');
+  const originalFetch = global.fetch;
+  const writes = [];
+  global.fetch = async (url, options = {}) => {
+    writes.push({ url: String(url), method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null });
+    if ((options.method || 'GET') === 'GET') return { ok: true, status: 200, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  try {
+    await syncRows({ getAccessToken: async () => ({ token: 'test-token' }) }, 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcd/edit', []);
+    const headerWrite = writes.find(call => call.method === 'PUT');
+    assert.equal(headerWrite.body.values[0][0], 'NPI / Facility ID');
+    assert.equal(headerWrite.body.values[0][1], 'Provider / Facility Name');
+    assert.equal(headerWrite.body.values[0][7], 'Practice Phone');
+  } finally { global.fetch = originalFetch; }
+});

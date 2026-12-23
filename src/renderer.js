@@ -30,6 +30,9 @@ async function refresh(resetPage = false) {
   const selected = $('state').value;
   $('state').innerHTML = '<option value="">All states</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
   $('state').value = selected;
+  const nppesSelected = $('nppesState').value;
+  $('nppesState').innerHTML = '<option value="">Choose state</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
+  $('nppesState').value = nppesSelected;
   $('rows').innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`).join('') : '<tr><td colspan="10" class="empty">No matching records.</td></tr>';
   const first = total ? currentPage * PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
@@ -53,24 +56,28 @@ async function refreshKeyStatus() {
   } catch (error) { $('keyStatus').textContent = error.message; }
 }
 function renderMapsResults(places) {
-  if (!places.length) { $('mapsResults').innerHTML = '<div class="empty">No hospitals found for this query. Try a city or metro area.</div>'; return; }
+  if (!places.length) { $('mapsResults').innerHTML = '<div class="empty">No new healthcare places found. Try a more specific doctor, clinic or city search.</div>'; return; }
   $('mapsResults').innerHTML = places.map(place => `<article class="placeCard">
-    <div class="placeInfo"><h3>${esc(place.name || 'Hospital')}</h3><p>${esc(place.address)}</p><p>${esc(place.phone || 'Phone not listed')} ${place.type ? `· ${esc(place.type)}` : ''}</p>${place.website ? `<p><a href="#" class="externalLink" data-url="${esc(place.website)}">Official website</a></p>` : ''}</div>
-    <div class="placeActions"><button class="secondary mapOpen" data-url="${esc(place.mapsUrl)}">Open in Google Maps</button><button class="secondary savePlaceId" data-id="${esc(place.id)}">Save Place ID</button></div>
+    <div class="placeInfo"><h3>${esc(place.name || 'Healthcare provider')}</h3><p>${esc(place.address)}</p><p>${esc(place.phone || 'Phone not listed')} ${place.type ? `· ${esc(place.type)}` : ''}</p>${place.website ? `<p><a href="#" class="externalLink" data-url="${esc(place.website)}">Official website</a></p>` : ''}</div>
+    <div class="placeActions"><button class="secondary mapOpen" data-url="${esc(place.mapsUrl)}">Open in Google Maps</button><span class="sourceTag">CAPTURED · NO REPEATS</span></div>
   </article>`).join('');
 }
 async function searchMaps(useNextPage = false) {
   const query = $('mapsQuery').value.trim();
-  if (query.length < 3) { $('mapsStatus').textContent = 'Enter a city/state or hospital search phrase.'; return; }
+  if (query.length < 3) { $('mapsStatus').textContent = 'Enter a doctor, clinic, hospital or city search phrase.'; return; }
   if (busy) return;
-  busy = true; $('mapsSearchBtn').disabled = true; $('mapsStatus').textContent = 'Searching Google Places…';
+  busy = true; $('mapsSearchBtn').disabled = true; $('mapsStatus').textContent = 'Searching Google Places for healthcare businesses…';
   try {
     if (!useNextPage || query !== lastMapsQuery) nextPageToken = null;
     lastMapsQuery = query;
     const result = await window.pioneer.searchPlaces({ query, nextPageToken: useNextPage ? nextPageToken : null });
     nextPageToken = result.nextPageToken;
     renderMapsResults(result.places || []);
-    $('mapsStatus').textContent = `${(result.places || []).length} live result(s). Google Maps data is not saved to your CRM.`;
+    const shown = (result.places || []).length;
+    const skipped = Number(result.duplicateCount || 0);
+    $('mapsStatus').textContent = shown
+      ? `${shown} new healthcare place(s) found. ${skipped ? skipped + ' previously captured duplicate(s) hidden.' : ''} Place IDs are remembered so these results will not be shown again.`
+      : `No new healthcare places in this result page. ${skipped} previously captured duplicate(s) were hidden. Try another city or search phrase.`;
     $('nextMapsPage').classList.toggle('hidden', !nextPageToken);
   } catch (error) {
     $('mapsStatus').textContent = error.message;
@@ -81,6 +88,38 @@ for (const button of document.querySelectorAll('.nav')) button.addEventListener(
 $('filterBtn').addEventListener('click', () => refresh(true).catch(e => setStatus(e.message)));
 $('prevPage').addEventListener('click', () => { if (currentPage > 0) { currentPage--; refresh().catch(e => setStatus(e.message)); } });
 $('nextPage').addEventListener('click', () => { currentPage++; refresh().catch(e => setStatus(e.message)); });
+$('checkUpdatesBtn').addEventListener('click', async () => {
+  const button = $('checkUpdatesBtn');
+  button.disabled = true;
+  $('updateStatus').textContent = 'Checking for application updates…';
+  try {
+    const result = await window.pioneer.checkForUpdates();
+    if (!result.supported) $('updateStatus').textContent = result.message;
+    else $('updateStatus').textContent = result.updateInfo?.version
+      ? 'Update check started. Latest version: ' + result.updateInfo.version
+      : 'Update check started. Waiting for the update service…';
+  } catch (error) { $('updateStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+$('installUpdateBtn').addEventListener('click', async () => {
+  const button = $('installUpdateBtn');
+  button.disabled = true;
+  $('updateStatus').textContent = 'Restarting to install the downloaded update…';
+  try { await window.pioneer.installUpdate(); }
+  catch (error) { $('updateStatus').textContent = error.message; button.disabled = false; }
+});
+window.pioneer.onUpdateStatus(update => {
+  if (!update) return;
+  if (update.status === 'checking') $('updateStatus').textContent = 'Checking for updates…';
+  else if (update.status === 'available') $('updateStatus').textContent = 'Version ' + update.version + ' found. Downloading automatically…';
+  else if (update.status === 'not-available') $('updateStatus').textContent = 'You are using the latest available version (' + update.version + ').';
+  else if (update.status === 'downloading') $('updateStatus').textContent = 'Downloading update… ' + update.percent + '%';
+  else if (update.status === 'downloaded') {
+    $('updateStatus').textContent = 'Version ' + update.version + ' is downloaded and ready to install.';
+    $('installUpdateBtn').classList.remove('hidden');
+    $('checkUpdatesBtn').classList.add('hidden');
+  } else if (update.status === 'error') $('updateStatus').textContent = 'Update service: ' + update.message;
+});
 $('backupBtn').addEventListener('click', async () => {
   if (busy) return;
   busy = true; $('backupBtn').disabled = true;
@@ -90,13 +129,13 @@ $('backupBtn').addEventListener('click', async () => {
 });
 $('restoreBtn').addEventListener('click', async () => {
   if (busy) return;
-  const confirmed = window.confirm('Restore a database backup? The current database will first be backed up automatically. The selected backup will replace the current hospital records and CRM notes.');
+  const confirmed = window.confirm('Restore a database backup? The current database will first be backed up automatically. The selected backup will replace the current healthcare lead records and CRM notes.');
   if (!confirmed) return;
   const button = $('restoreBtn'); busy = true; button.disabled = true; setStatus('Validating and restoring the selected database…');
   try {
     const result = await window.pioneer.restoreDatabase();
     if (!result.cancelled) {
-      setStatus(`Database restored: ${result.hospitalCount.toLocaleString()} hospital records. Automatic safety backup: ${result.backupPath}`);
+      setStatus(`Database restored: ${result.hospitalCount.toLocaleString()} healthcare lead records. Automatic safety backup: ${result.backupPath}`);
       await refresh(true);
     }
   } catch (error) { setStatus(`Restore failed: ${error.message}`); }
@@ -121,6 +160,22 @@ $('exportBtn').addEventListener('click', async () => {
   try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} hospital records to ${result.filePath}`); }
   catch (error) { setStatus(`Export failed: ${error.message}`); }
 });
+$('nppesCategory').addEventListener('change', () => {
+  $('nppesSpecialty').classList.toggle('hidden', $('nppesCategory').value !== 'doctor');
+});
+$('searchNppesBtn').addEventListener('click', async () => {
+  if (busy) return;
+  const category = $('nppesCategory').value, state = $('nppesState').value, city = $('nppesCity').value.trim(), specialty = $('nppesSpecialty').value;
+  if (!state) { $('nppesSearchStatus').textContent = 'Choose a US state first.'; return; }
+  busy = true; $('searchNppesBtn').disabled = true; $('nppesSearchStatus').textContent = 'Searching official NPPES records…';
+  try {
+    const result = await window.pioneer.searchNppes({ category, state, city, specialty });
+    $('nppesSearchStatus').textContent = result.saved.toLocaleString() + ' ' + (category === 'clinic' ? 'clinic' : specialty + ' doctor') + ' record(s) saved/updated from ' + result.fetched.toLocaleString() + ' NPPES results. ' + (result.capped ? 'NPPES limit: up to 1,200 results for this exact search; refine by city or specialty for more.' : '');
+    await refresh(true);
+  } catch (error) { $('nppesSearchStatus').textContent = error.message; }
+  finally { busy = false; $('searchNppesBtn').disabled = false; }
+});
+
 $('mapsSearchBtn').addEventListener('click', () => searchMaps(false));
 $('mapsQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchMaps(false); });
 $('saveGoogleKey').addEventListener('click', async () => {
@@ -141,10 +196,8 @@ $('rows').addEventListener('click', async event => {
 });
 $('mapsResults').addEventListener('click', async event => {
   const mapButton = event.target.closest('.mapOpen');
-  const saveButton = event.target.closest('.savePlaceId');
   try {
     if (mapButton) await window.pioneer.openExternal(mapButton.dataset.url);
-    if (saveButton) { await window.pioneer.savePlaceId(saveButton.dataset.id); saveButton.textContent = 'Place ID saved'; saveButton.disabled = true; }
   } catch (error) { $('mapsStatus').textContent = error.message; }
 });
 $('saveSheetsConfig').addEventListener('click', async () => {

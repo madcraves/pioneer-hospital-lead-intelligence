@@ -1,6 +1,6 @@
 {
   "name": "pioneer-hospital-lead-intelligence",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "description": "Pioneer Billing nationwide hospital lead intelligence desktop app",
   "main": "src/main.cjs",
   "author": "Pioneer Billing",
@@ -13,7 +13,7 @@
     "dist:dir": "electron-builder --dir",
     "test": "npm run test:unit",
     "release": "electron-builder --win nsis --publish always",
-    "test:unit": "node --test test/cms-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/google-sheets.test.cjs test/syntax.test.cjs",
+    "test:unit": "node --test test/cms-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/google-sheets.test.cjs test/syntax.test.cjs test/places-dedupe.test.cjs test/nppes-leads.test.cjs",
     "test:live": "node --test test/live-sources.test.cjs"
   },
   "devDependencies": {

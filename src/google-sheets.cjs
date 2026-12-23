@@ -37,12 +37,13 @@ async function syncRows(client, spreadsheetUrl, records) {
   const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(spreadsheetId) + '/values/';
   const read = await googleRequest(client, base + encodeURIComponent('A:N'));
   const values = Array.isArray(read.values) ? read.values : [];
-  const headers = ['Hospital ID','Hospital Name','Address','City','State','ZIP','County','Phone','Hospital Type','Ownership','Rating','Website','Source','Lead Status'];
+  const headers = ['NPI / Facility ID','Provider / Facility Name','Address','City','State','ZIP','County','Practice Phone','Provider / Facility Type','Ownership','Rating','Website','Source','Lead Status'];
+  const legacyHeaders = ['Hospital ID','Hospital Name','Address','City','State','ZIP','County','Phone','Hospital Type','Ownership','Rating','Website','Source','Lead Status'];
   if (!values.length) {
     await googleRequest(client, base + encodeURIComponent('A1:N1') + '?valueInputOption=RAW', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: [headers] })
     });
-  } else if (headers.some((header, index) => String(values[0]?.[index] || '').trim() !== header)) {
+  } else if (![headers, legacyHeaders].some(expected => expected.every((header, index) => String(values[0]?.[index] || '').trim() === header))) {
     throw new Error('The sheet has different headers in row 1. Use a blank sheet or restore the Pioneer Billing header row.');
   }
   const existing = new Map();
@@ -54,7 +55,7 @@ async function syncRows(client, spreadsheetUrl, records) {
   let duplicatesSkipped = 0;
   for (const row of records) {
     const id = String(row.facility_id || '').trim();
-    if (!id) throw new Error('A CRM record is missing its Hospital ID; no further records were synced.');
+    if (!id) throw new Error('A CRM record is missing its NPI / Facility ID; no further records were synced.');
     if (seen.has(id)) { duplicatesSkipped++; continue; }
     seen.add(id);
     const sheetRow = [
