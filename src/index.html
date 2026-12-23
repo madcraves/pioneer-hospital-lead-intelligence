@@ -28,6 +28,8 @@
       <article><small>Healthcare leads saved</small><strong id="total">0</strong><span>Hospitals, clinics & providers</span></article>
       <article><small>States / jurisdictions</small><strong id="states">0 / 51</strong><span>CMS coverage represented in database</span></article>
       <article><small>Last CMS sync</small><strong id="lastImport">Never</strong><span id="importStatus">Awaiting first sync</span></article>
+      <article><small>High-potential leads</small><strong id="highPotential">0</strong><span>Scored 60+ based on profile completeness</span></article>
+      <article><small>Follow-ups due today</small><strong id="followUpsToday">0</strong><span id="followUpsOverdue">0 overdue follow-ups</span></article>
     </section>
 
     <section id="databaseView" class="view panel">
@@ -38,10 +40,11 @@
         <input id="type" placeholder="Provider / facility type or specialty" aria-label="Filter by provider or facility type or specialty">
         <select id="leadStatusFilter" aria-label="Filter by lead status"><option value="">All lead statuses</option><option>New</option><option>Qualified</option><option>Contacted</option><option>Meeting Booked</option><option>Proposal Sent</option><option>Won</option><option>Lost</option></select>
         <select id="sourceFilter" aria-label="Filter by data source"><option value="">All data sources</option><option value="CMS Hospital General Information">CMS</option><option value="NPPES NPI Registry">NPPES</option></select><input id="importMonth" type="month" aria-label="Filter by import month" title="Filter records by month imported"><select id="freshnessFilter" aria-label="Filter by last checked"><option value="">Any last checked date</option><option value="7">Checked in last 7 days</option><option value="30">Checked in last 30 days</option><option value="90">Checked in last 90 days</option></select>
+        <select id="followUpFilter" aria-label="Filter by follow-up date"><option value="">All follow-ups</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="none">No follow-up scheduled</option></select>
         <button id="filterBtn" class="primary">Apply filters</button><button id="clearFiltersBtn" class="secondary" type="button">Clear filters</button>
       </div>
       <div id="status" class="status" role="status">Sync CMS data to populate the database.</div>
-      <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead status</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
+      <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Contact email</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
       <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer>
       <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
     </section>
