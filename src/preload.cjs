@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   stats: () => ipcRenderer.invoke('dashboard:stats'),
   list: filters => ipcRenderer.invoke('hospitals:list', filters),
+  count: filters => ipcRenderer.invoke('hospitals:count', filters),
   updateLead: input => ipcRenderer.invoke('hospitals:update-lead', input),
   states: () => ipcRenderer.invoke('hospitals:states'),
   importCms: () => ipcRenderer.invoke('cms:import'),
