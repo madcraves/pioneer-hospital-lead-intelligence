@@ -524,6 +524,32 @@ function registerIpc() {
     fs.writeFileSync(filePath, String.fromCharCode(0xFEFF) + csv, 'utf8');
     return { cancelled: false, count: rows.length, filePath };
   });
+  ipcMain.handle('hospitals:export-excel', async (event, filters) => {
+    assertTrustedSender(event);
+    const rows = queryHospitals(filters || {}, 100000, 0);
+    if (!rows.length) return { cancelled: true, message: 'No records match these filters.' };
+    const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: 'pioneer-healthcare-leads.xls',
+      filters: [{ name: 'Excel Workbook (Excel 97-2003 XML)', extensions: ['xls'] }]
+    });
+    if (canceled || !filePath) return { cancelled: true };
+    const headers = Object.keys(rows[0]);
+    const xmlEscape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+    const cell = (value, style = '') => {
+      let safe = String(value ?? '');
+      if (/^[\\x00-\\x20]*[=+\\-@]/.test(safe)) safe = "'" + safe;
+      return `<Cell${style ? ` ss:StyleID="${style}"` : ''}><Data ss:Type="String">${xmlEscape(safe)}</Data></Cell>`;
+    };
+    const headerRow = `<Row>${headers.map(key => cell(key, 'Header')).join('')}</Row>`;
+    const dataRows = rows.map(row => `<Row>${headers.map(key => cell(row[key])).join('')}</Row>`).join('');
+    const workbook = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Aptos" ss:Size="10"/></Style><Style ss:ID="Header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#173E73" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/></Style></Styles>
+<Worksheet ss:Name="Healthcare Leads"><Table><Row ss:Height="26"/>${headerRow}${dataRows}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>2</SplitHorizontal><TopRowBottomPane>2</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet></Workbook>`;
+    fs.writeFileSync(filePath, workbook, 'utf8');
+    return { cancelled: false, count: rows.length, filePath };
+  });
 }
 function createWindow() {
   mainWindow = new BrowserWindow({
