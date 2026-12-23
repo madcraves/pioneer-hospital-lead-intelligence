@@ -60,6 +60,7 @@ The SQLite database is stored under Electron's application user-data directory i
 - Add additional authoritative registries for non-Medicare hospitals and verify coverage across all 50 states.
 - Add integration tests for CMS pagination, Google API errors/quotas, database migrations, backup/restore, and clean-machine installer behavior.
 - Sign the Windows installer and configure a trusted update feed before distributing automatic updates.
+- Publish accessible Terms of Use and Privacy Policy pages that incorporate Google Maps Platform terms/privacy requirements.
 - Review Google Maps Platform terms and attribution requirements before each release.
 
 ## Sources
