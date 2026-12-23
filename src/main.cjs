@@ -9,6 +9,7 @@ const { autoUpdater } = require('electron-updater');
 const { parseSpreadsheetId, createOAuthClient, syncRows } = require('./google-sheets.cjs');
 const { normalizeCmsRow, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('./cms-utils.cjs');
 const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('./cms-source.cjs');
+const { validateHospitalDatabase } = require('./database-safety.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -26,8 +27,9 @@ function dataDir() {
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
+function databaseFilePath() { return path.join(dataDir(), 'pioneer-hospitals.sqlite'); }
 function initDb() {
-  db = new Database(path.join(dataDir(), 'pioneer-hospitals.sqlite'));
+  db = new Database(databaseFilePath());
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
@@ -160,6 +162,44 @@ async function importNppes() {
   }
 }
 
+async function restoreDatabase(sourcePath) {
+  const activePath = databaseFilePath();
+  const selectedPath = path.resolve(String(sourcePath || ''));
+  if (!selectedPath || selectedPath === path.resolve(activePath)) throw new Error('Choose a separate SQLite backup file, not the currently open database.');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const stagingPath = path.join(dataDir(), `restore-staging-${stamp}.sqlite`);
+  const backupPath = path.join(dataDir(), `automatic-pre-restore-backup-${stamp}.sqlite`);
+  const rollbackPath = path.join(dataDir(), `rollback-${stamp}.sqlite`);
+  let databaseClosed = false;
+  try {
+    fs.copyFileSync(selectedPath, stagingPath);
+    const validation = validateHospitalDatabase(stagingPath);
+    await db.backup(backupPath);
+    db.pragma('wal_checkpoint(TRUNCATE)');
+    db.close();
+    databaseClosed = true;
+    fs.renameSync(activePath, rollbackPath);
+    fs.renameSync(stagingPath, activePath);
+    try {
+      initDb();
+    } catch (error) {
+      try { if (db?.open) db.close(); } catch {}
+      try { if (fs.existsSync(activePath)) fs.renameSync(activePath, stagingPath); } catch {}
+      fs.renameSync(rollbackPath, activePath);
+      initDb();
+      throw error;
+    }
+    try { fs.rmSync(rollbackPath, { force: true }); } catch {}
+    return { restored: true, hospitalCount: validation.hospitalCount, backupPath };
+  } catch (error) {
+    if (databaseClosed && (!db || !db.open) && fs.existsSync(activePath)) {
+      try { initDb(); } catch {}
+    }
+    throw new Error('Database restore failed: ' + String(error.message || error) + (fs.existsSync(backupPath) ? ' Your pre-restore backup is saved at ' + backupPath : ''));
+  } finally {
+    try { fs.rmSync(stagingPath, { force: true }); } catch {}
+  }
+}
 function queryHospitals(filters = {}) {
   const clauses = [], params = {};
   if (filters.state) { clauses.push('state=@state'); params.state = filters.state; }
@@ -342,6 +382,15 @@ function registerIpc() {
     if (canceled || !filePath) return { cancelled: true };
     await db.backup(filePath);
     return { cancelled: false, filePath };
+  });
+  ipcMain.handle('database:restore', async event => {
+    assertTrustedSender(event);
+    const { filePaths, canceled } = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      filters: [{ name: 'SQLite database backup', extensions: ['sqlite','db'] }]
+    });
+    if (canceled || !filePaths?.[0]) return { cancelled: true };
+    return restoreDatabase(filePaths[0]);
   });
   ipcMain.handle('hospitals:export', async (event, filters) => {
     assertTrustedSender(event);
