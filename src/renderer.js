@@ -22,7 +22,7 @@ async function refresh() {
   const selected = $('state').value;
   $('state').innerHTML = '<option value="">All states</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
   $('state').value = selected;
-  $('rows').innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No matching records.</td></tr>';
+  $('rows').innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`).join('') : '<tr><td colspan="10" class="empty">No matching records.</td></tr>';
   $('shown').textContent = `${rows.length.toLocaleString()} records`;
 }
 async function refreshSheetsStatus() {
@@ -67,14 +67,17 @@ async function searchMaps(useNextPage = false) {
 for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => showView(button.dataset.view));
 $('filterBtn').addEventListener('click', () => refresh().catch(e => setStatus(e.message)));
 $('backupBtn').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true; $('backupBtn').disabled = true;
   try { const result = await window.pioneer.backupDatabase(); if (!result.cancelled) setStatus(`Database backup saved: ${result.filePath}`); }
   catch (error) { setStatus(`Backup failed: ${error.message}`); }
+  finally { busy = false; $('backupBtn').disabled = false; }
 });
 $('restoreBtn').addEventListener('click', async () => {
   if (busy) return;
   const confirmed = window.confirm('Restore a database backup? The current database will first be backed up automatically. The selected backup will replace the current hospital records and CRM notes.');
   if (!confirmed) return;
-  const button = $('restoreBtn'); button.disabled = true; setStatus('Validating and restoring the selected database…');
+  const button = $('restoreBtn'); busy = true; button.disabled = true; setStatus('Validating and restoring the selected database…');
   try {
     const result = await window.pioneer.restoreDatabase();
     if (!result.cancelled) {
@@ -82,7 +85,7 @@ $('restoreBtn').addEventListener('click', async () => {
       await refresh();
     }
   } catch (error) { setStatus(`Restore failed: ${error.message}`); }
-  finally { button.disabled = false; }
+  finally { busy = false; button.disabled = false; }
 });
 $('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh().catch(err => setStatus(err.message)); });
 $('nppesBtn').addEventListener('click', async () => {
@@ -146,12 +149,13 @@ $('connectSheets').addEventListener('click', async () => {
   finally { button.disabled = false; }
 });
 $('syncSheets').addEventListener('click', async () => {
-  const button = $('syncSheets'); button.disabled = true; $('sheetsStatus').textContent = 'Syncing local hospital records to Google Sheets…';
+  if (busy) return;
+  const button = $('syncSheets'); busy = true; button.disabled = true; $('sheetsStatus').textContent = 'Syncing local hospital records to Google Sheets…';
   try {
     const result = await window.pioneer.syncSheets(filters());
     $('sheetsStatus').textContent = `Sync complete: ${result.appended.toLocaleString()} rows added; ${(result.updated || 0).toLocaleString()} existing rows updated from ${result.scanned.toLocaleString()} records; ${result.duplicatesSkipped || 0} duplicate IDs skipped.`;
   } catch (error) { $('sheetsStatus').textContent = 'Google Sheets sync failed: ' + error.message; }
-  finally { button.disabled = false; }
+  finally { busy = false; button.disabled = false; }
 });
 document.addEventListener('click', event => {
   const external = event.target.closest('.externalLink');
