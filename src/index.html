@@ -37,7 +37,7 @@
         <select id="state" aria-label="Filter by state"><option value="">All states</option></select>
         <input id="type" placeholder="Provider / facility type or specialty" aria-label="Filter by provider or facility type or specialty">
         <select id="leadStatusFilter" aria-label="Filter by lead status"><option value="">All lead statuses</option><option>New</option><option>Qualified</option><option>Contacted</option><option>Meeting Booked</option><option>Proposal Sent</option><option>Won</option><option>Lost</option></select>
-        <select id="sourceFilter" aria-label="Filter by data source"><option value="">All data sources</option><option value="CMS Hospital General Information">CMS</option><option value="NPPES NPI Registry">NPPES</option></select>
+        <select id="sourceFilter" aria-label="Filter by data source"><option value="">All data sources</option><option value="CMS Hospital General Information">CMS</option><option value="NPPES NPI Registry">NPPES</option></select><select id="freshnessFilter" aria-label="Filter by last checked"><option value="">Any last checked date</option><option value="7">Checked in last 7 days</option><option value="30">Checked in last 30 days</option><option value="90">Checked in last 90 days</option></select>
         <button id="filterBtn" class="secondary">Apply filters</button>
       </div>
       <div id="status" class="status" role="status">Sync CMS data to populate the database.</div>
