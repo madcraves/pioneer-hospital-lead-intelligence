@@ -13,7 +13,7 @@
     "dist:dir": "electron-builder --dir",
     "test": "npm run test:unit",
     "release": "electron-builder --win nsis --publish always",
-    "test:unit": "node --test test/cms-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/google-sheets.test.cjs",
+    "test:unit": "node --test test/cms-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/google-sheets.test.cjs test/syntax.test.cjs",
     "test:live": "node --test test/live-sources.test.cjs"
   },
   "devDependencies": {
