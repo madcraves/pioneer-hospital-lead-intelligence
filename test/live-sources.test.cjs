@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('../src/cms-source.cjs');
+const { normalizeCmsRow, isValidHospitalRecord } = require('../src/cms-utils.cjs');
 
 test('CMS Hospital General Information resolves its official CSV and returns facility records', async () => {
   const headers = {
@@ -18,7 +19,8 @@ test('CMS Hospital General Information resolves its official CSV and returns fac
   assert.equal(csvResponse.ok, true, `CMS hospital CSV returned HTTP ${csvResponse.status}`);
   const rows = parseCsv(await csvResponse.text());
   assert.ok(rows.length > 1000, `CMS returned an unexpectedly small hospital dataset: ${rows.length} rows`);
-  assert.ok(rows.some(row => row.facility_id && row.facility_name && /^[A-Z]{2}$/.test(row.state || '')), 'CMS CSV did not contain valid facility ID/name/state fields');
+  const normalized = rows.map(normalizeCmsRow);
+  assert.ok(normalized.some(isValidHospitalRecord), 'CMS CSV rows did not normalize to valid facility ID/name/state fields. Headers: ' + Object.keys(rows[0] || {}).join(', '));
 });
 
 test('NPPES API supports state-filtered hospital organization lookup', async () => {
