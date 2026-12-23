@@ -9,7 +9,7 @@ function normalizeNppesLeadRow(item, fallbackState, importedAt) {
   const individual = item?.enumeration_type === 'NPI-1' || (!item?.basic?.organization_name && item?.basic?.last_name);
   const basic = item?.basic || {};
   const name = individual
-    ? [basic.name_prefix, basic.first_name, basic.middle_name, basic.last_name, basic.name_suffix].filter(Boolean).join(' ').trim()
+    ? [basic.name_prefix, basic.first_name, basic.middle_name, basic.last_name, basic.name_suffix, basic.credential].filter(Boolean).join(' ').trim()
     : String(basic.organization_name || '').trim();
   if (!/^\d{10}$/.test(npi) || !name || !taxonomy.desc) return null;
   return {
