@@ -11,6 +11,7 @@ const { normalizeCmsRow, isValidHospitalRecord, normalizeNppesRow, isValidNppesH
 const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('./cms-source.cjs');
 const { validateHospitalDatabase } = require('./database-safety.cjs');
 const { selectUnseenPlaces } = require('./places-dedupe.cjs');
+const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -161,6 +162,57 @@ async function importNppes() {
       .run(String(error.message || error).slice(0,1000),run.lastInsertRowid);
     throw error;
   }
+}
+
+
+async function searchNppesLeads(input = {}) {
+  const category = String(input.category || '').trim().toLowerCase();
+  const state = String(input.state || '').trim().toUpperCase();
+  const city = String(input.city || '').trim().slice(0, 80);
+  const specialty = String(input.specialty || '').trim().slice(0, 80);
+  if (!['clinic', 'doctor'].includes(category)) throw new Error('Choose Clinic or Individual Doctor.');
+  if (!US_STATES.some(([code]) => code === state)) throw new Error('Choose a valid US state or DC.');
+  if (city && city.length < 2) throw new Error('Enter at least two characters for the city.');
+  if (category === 'doctor' && specialty.length < 2) throw new Error('Choose or enter a physician specialty, such as Family Medicine.');
+  const enumerationType = category === 'clinic' ? 'NPI-2' : 'NPI-1';
+  const taxonomy = category === 'clinic' ? 'Clinic/Center' : specialty;
+  const records = [];
+  let fetched = 0, total = 0;
+  for (let skip = 0; skip <= 1000; skip += 200) {
+    const url = new URL('https://npiregistry.cms.hhs.gov/api/');
+    url.searchParams.set('version', '2.1');
+    url.searchParams.set('enumeration_type', enumerationType);
+    url.searchParams.set('taxonomy_description', taxonomy);
+    url.searchParams.set('state', state);
+    if (city) url.searchParams.set('city', city);
+    url.searchParams.set('limit', '200');
+    url.searchParams.set('skip', String(skip));
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.2 (+https://pioneerbilling.com)' },
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!response.ok) throw new Error(`NPPES returned HTTP ${response.status}. No records from this search were saved.`);
+    const payload = await response.json();
+    const rows = Array.isArray(payload.results) ? payload.results : [];
+    fetched += rows.length;
+    total = Number(payload.result_count || total);
+    for (const item of rows) {
+      const record = normalizeNppesLeadRow(item, state, new Date().toISOString());
+      if (isValidNppesLeadRecord(record)) records.push(record);
+    }
+    if (rows.length < 200 || skip + rows.length >= total) break;
+    if (skip === 1000) break;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  if (!records.length) return { saved: 0, fetched, total, capped: total > 1200, category, taxonomy, state, city };
+  const upsert = db.prepare(`INSERT INTO hospitals
+    (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
+    VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
+    ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
+    city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
+    hospital_type=excluded.hospital_type,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+  const saved = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(records);
+  return { saved, fetched, total, capped: total > 1200, category, taxonomy, state, city };
 }
 
 async function restoreDatabase(sourcePath) {
@@ -346,6 +398,7 @@ function registerIpc() {
   });
   ipcMain.handle('cms:import', event => { assertTrustedSender(event); return importCms(); });
   ipcMain.handle('nppes:import', event => { assertTrustedSender(event); return importNppes(); });
+  ipcMain.handle('nppes:search', (event, input) => { assertTrustedSender(event); return searchNppesLeads(input); });
   ipcMain.handle('sheets:status', event => {
     assertTrustedSender(event); const state = readSheetsState();
     return { configured: !!(state?.clientId && state?.clientSecret && state?.spreadsheetUrl), connected: !!state?.tokens?.refresh_token, spreadsheetUrl: state?.spreadsheetUrl || '' };
@@ -391,7 +444,7 @@ function registerIpc() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': PLACES_FIELD_MASK },
       body: JSON.stringify({
-        textQuery: query, pageSize: 20, includedType: 'hospital', strictTypeFiltering: true, regionCode: 'US',
+        textQuery: query, pageSize: 20, regionCode: 'US',
         ...(typeof input?.nextPageToken === 'string' && input.nextPageToken ? { pageToken: input.nextPageToken } : {})
       }),
       signal: AbortSignal.timeout(20000)
