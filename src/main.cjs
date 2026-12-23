@@ -213,7 +213,7 @@ async function searchNppesLeads(input = {}) {
     VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
     ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
     city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
-    hospital_type=excluded.hospital_type,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+    hospital_type=excluded.hospital_type,ownership=excluded.ownership,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
   const saved = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(uniqueRecords);
   return { saved, newRecords, refreshedRecords: saved - newRecords, duplicatesInResponse, fetched, total, capped: total > 1200, category, taxonomy, state, city };
 }
