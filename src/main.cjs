@@ -269,6 +269,8 @@ function hospitalFilter(filters = {}) {
   if (filters.type) { clauses.push('hospital_type LIKE @type'); params.type = `%${String(filters.type).slice(0,100)}%`; }
   if (filters.leadStatus) { clauses.push('lead_status=@leadStatus'); params.leadStatus = String(filters.leadStatus).slice(0,40); }
   if (filters.source) { clauses.push('source=@source'); params.source = String(filters.source).slice(0,100); }
+  const importMonth = String(filters.importMonth || '');
+  if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
   const freshnessDays = Number(filters.freshnessDays);
   if ([7,30,90].includes(freshnessDays)) { clauses.push("imported_at >= datetime('now', '-' || @freshnessDays || ' days')"); params.freshnessDays = freshnessDays; }
   if (filters.search) {
@@ -284,11 +286,13 @@ function nppesRegistryFilter(filters = {}) {
   const city = String(filters.city || '').trim().slice(0, 80);
   const category = String(filters.category || '').trim().toLowerCase();
   const specialty = String(filters.specialty || '').trim().slice(0, 80);
+  const importMonth = String(filters.importMonth || '');
+  if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
   if (state && US_STATES.some(([code]) => code === state)) { clauses.push('state=@state'); params.state = state; }
   if (city) { clauses.push('city LIKE @city'); params.city = '%' + city + '%'; }
-  if (category === 'clinic') clauses.push("hospital_type LIKE '%Clinic/Center%'");
+  if (category === 'clinic') { clauses.push("ownership='NPI-2'"); clauses.push("hospital_type LIKE '%Clinic/Center%'"); }
   else if (category === 'doctor') {
-    clauses.push("facility_id LIKE 'NPI-%'");
+    clauses.push("ownership='NPI-1'");
     if (specialty) { clauses.push('hospital_type LIKE @specialty'); params.specialty = '%' + specialty + '%'; }
   }
   return { where: 'WHERE ' + clauses.join(' AND '), params };
