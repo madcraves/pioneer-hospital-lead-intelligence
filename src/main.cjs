@@ -226,9 +226,19 @@ function readSheetsState() {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable.');
   return JSON.parse(safeStorage.decryptString(fs.readFileSync(file)));
 }
+function writeEncryptedFile(filePath, value, unavailableMessage) {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error(unavailableMessage);
+  const temporaryPath = filePath + '.tmp-' + crypto.randomBytes(8).toString('hex');
+  try {
+    fs.writeFileSync(temporaryPath, safeStorage.encryptString(value), { mode: 0o600, flag: 'wx' });
+    fs.renameSync(temporaryPath, filePath);
+  } catch (error) {
+    try { fs.rmSync(temporaryPath, { force: true }); } catch {}
+    throw error;
+  }
+}
 function writeSheetsState(state) {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable; Google credentials were not saved.');
-  fs.writeFileSync(sheetsStatePath(), safeStorage.encryptString(JSON.stringify(state)), { mode: 0o600 });
+  writeEncryptedFile(sheetsStatePath(), JSON.stringify(state), 'Windows secure storage is unavailable; Google credentials were not saved.');
 }
 async function connectGoogleSheets() {
   const state = readSheetsState();
@@ -242,8 +252,9 @@ async function connectGoogleSheets() {
   const client = createOAuthClient(state, redirectUri);
   const pkce = await client.generateCodeVerifierAsync();
   const authUrl = client.generateAuthUrl({ access_type: 'offline', prompt: 'consent', scope: ['https://www.googleapis.com/auth/spreadsheets'], state: nonce, code_challenge: pkce.codeChallenge, code_challenge_method: 'S256' });
+  let timeout;
   const result = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { server.close(); reject(new Error('Google sign-in timed out. Please try Connect again.')); }, 5 * 60 * 1000);
+    timeout = setTimeout(() => { server.close(); reject(new Error('Google sign-in timed out. Please try Connect again.')); }, 5 * 60 * 1000);
     server.on('request', async (req, res) => {
       try {
         const url = new URL(req.url, redirectUri);
@@ -255,11 +266,12 @@ async function connectGoogleSheets() {
         if (!tokenResponse.tokens.refresh_token) throw new Error('Google did not issue a refresh token. Revoke this app in Google Account permissions and reconnect.');
         writeSheetsState({ ...state, tokens: tokenResponse.tokens });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end('<!doctype html><title>Connected</title><h2>Google Sheets connected.</h2><p>You can close this window and return to Pioneer Billing.</p>');
-        clearTimeout(timer); server.close(); resolve({ connected: true });
-      } catch (error) { res.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error.message || error)); clearTimeout(timer); server.close(); reject(error); }
+        clearTimeout(timeout); server.close(); resolve({ connected: true });
+      } catch (error) { res.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error.message || error)); clearTimeout(timeout); server.close(); reject(error); }
     });
   });
-  await shell.openExternal(authUrl); return result;
+  try { await shell.openExternal(authUrl); } catch (error) { clearTimeout(timeout); server.close(); throw new Error('Could not open Google sign-in in your browser: ' + String(error.message || error)); }
+  return result;
 }
 function keyPath() { return path.join(app.getPath('userData'), 'google-places-key.enc'); }
 function readPlacesKey() {
@@ -270,7 +282,7 @@ function readPlacesKey() {
 }
 function savePlacesKey(key) {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable; API key was not saved.');
-  fs.writeFileSync(keyPath(), safeStorage.encryptString(key), { mode: 0o600 });
+  writeEncryptedFile(keyPath(), key, 'Windows secure storage is unavailable; API key was not saved.');
 }
 function assertTrustedSender(event) {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) throw new Error('Untrusted IPC sender');
