@@ -11,9 +11,9 @@
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
     "dist": "electron-builder --win nsis --publish never",
     "dist:dir": "electron-builder --dir",
-    "test": "node --test test/cms-utils.test.cjs",
+    "test": "node --test test/*.test.cjs",
     "release": "electron-builder --win nsis --publish always",
-    "test:unit": "node --test test/cms-utils.test.cjs",
+    "test:unit": "node --test test/*.test.cjs",
     "test:live": "node --test test/live-sources.test.cjs"
   },
   "devDependencies": {
