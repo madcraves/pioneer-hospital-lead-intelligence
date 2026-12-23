@@ -9,7 +9,7 @@ function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   for (const view of ['database','nppes','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
-  if (name === 'settings') { refreshKeyStatus(); refreshSheetsStatus(); }
+  if (name === 'settings') refreshKeyStatus();
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 }
 async function refresh(resetPage = false) {
@@ -71,13 +71,6 @@ async function refreshNppes(resetPage = false) {
     ? `${total.toLocaleString()} saved official NPPES record(s) match the selected category and filters. Export includes all matching records, not just this page.`
     : 'No saved NPPES records match these filters yet.';
 }
-async function refreshSheetsStatus() {
-  try {
-    const state = await window.pioneer.sheetsStatus();
-    $('sheetsStatus').textContent = state.connected ? 'Google account connected. Destination sheet: ' + state.spreadsheetUrl : state.configured ? 'Settings saved. Connect your Google account to authorize spreadsheet access.' : 'Enter OAuth credentials and a Google Sheet URL, then save settings.';
-    if (state.spreadsheetUrl) $('sheetsUrl').value = state.spreadsheetUrl;
-  } catch (error) { $('sheetsStatus').textContent = error.message; }
-}
 async function refreshKeyStatus() {
   try {
     const status = await window.pioneer.placesKeyStatus();
@@ -93,8 +86,11 @@ function renderMapsResults(places) {
   </article>`).join('');
 }
 async function searchMaps(useNextPage = false) {
-  const query = $('mapsQuery').value.trim();
-  if (query.length < 3) { $('mapsStatus').textContent = 'Enter a doctor, clinic, hospital or city search phrase.'; return; }
+  const category = $('mapsCategory').value;
+  const keywords = $('mapsQuery').value.trim();
+  const location = $('mapsLocation').value.trim();
+  const query = [category === 'all' ? 'healthcare providers' : category, keywords, location ? 'in ' + location : ''].filter(Boolean).join(' ').trim();
+  if (query.length < 3 || (location && location.length < 2)) { $('mapsStatus').textContent = 'Enter a city/state and/or a healthcare search phrase.'; return; }
   if (busy) return;
   busy = true; $('mapsSearchBtn').disabled = true; $('mapsStatus').textContent = 'Searching Google Places for healthcare businesses…';
   try {
@@ -253,31 +249,6 @@ $('mapsResults').addEventListener('click', async event => {
   try {
     if (mapButton) await window.pioneer.openExternal(mapButton.dataset.url);
   } catch (error) { $('mapsStatus').textContent = error.message; }
-});
-$('saveSheetsConfig').addEventListener('click', async () => {
-  const button = $('saveSheetsConfig'); button.disabled = true;
-  try {
-    await window.pioneer.saveSheetsConfig({ clientId: $('sheetsClientId').value.trim(), clientSecret: $('sheetsClientSecret').value.trim(), spreadsheetUrl: $('sheetsUrl').value.trim() });
-    $('sheetsClientSecret').value = '';
-    $('sheetsStatus').textContent = 'Google Sheets settings saved securely.';
-    await refreshSheetsStatus();
-  } catch (error) { $('sheetsStatus').textContent = error.message; }
-  finally { button.disabled = false; }
-});
-$('connectSheets').addEventListener('click', async () => {
-  const button = $('connectSheets'); button.disabled = true; $('sheetsStatus').textContent = 'Opening Google sign-in…';
-  try { await window.pioneer.connectSheets(); $('sheetsStatus').textContent = 'Google account connected successfully.'; await refreshSheetsStatus(); }
-  catch (error) { $('sheetsStatus').textContent = error.message; }
-  finally { button.disabled = false; }
-});
-$('syncSheets').addEventListener('click', async () => {
-  if (busy) return;
-  const button = $('syncSheets'); busy = true; button.disabled = true; $('sheetsStatus').textContent = 'Syncing local hospital records to Google Sheets…';
-  try {
-    const result = await window.pioneer.syncSheets(filters());
-    $('sheetsStatus').textContent = `Sync complete: ${result.appended.toLocaleString()} rows added; ${(result.updated || 0).toLocaleString()} existing rows updated from ${result.scanned.toLocaleString()} records; ${result.duplicatesSkipped || 0} duplicate IDs skipped.`;
-  } catch (error) { $('sheetsStatus').textContent = 'Google Sheets sync failed: ' + error.message; }
-  finally { busy = false; button.disabled = false; }
 });
 document.addEventListener('click', event => {
   const external = event.target.closest('.externalLink');
