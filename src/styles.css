@@ -5,3 +5,5 @@
 .headerActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
 .leadStatus{min-width:135px;padding:8px;border:1px solid #dce2ec;border-radius:6px;background:#fff}.leadNotes{width:180px;min-height:42px;max-height:110px;resize:vertical;padding:8px;border:1px solid #dce2ec;border-radius:6px;font:12px inherit}
+
+.wideInput{display:block;width:100%;max-width:760px;padding:12px;border:1px solid #dce2ec;border-radius:7px;background:#fff;color:#27344a}.sheetsButtons{margin-top:16px;flex-wrap:wrap}.sheetsButtons button{flex:0 0 auto}
