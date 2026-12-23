@@ -39,7 +39,7 @@ function normalizeNppesRow(item, fallbackState, importedAt) {
   const address = addresses.find(a => a.address_purpose === 'LOCATION') || addresses[0] || {};
   const npi = String(item?.number || '');
   const name = String(item?.basic?.organization_name || '').trim();
-  if (!/^\\d{10}$/.test(npi) || !name || !taxonomy) return null;
+  if (!/^\d{10}$/.test(npi) || !name || !taxonomy) return null;
   return {
     facility_id: `NPI-${npi}`, facility_name: name,
     address: [address.address_1, address.address_2].filter(Boolean).join(', '),
@@ -51,7 +51,7 @@ function normalizeNppesRow(item, fallbackState, importedAt) {
   };
 }
 function isValidNppesHospitalRecord(record) {
-  return Boolean(record && /^NPI-\\d{10}$/.test(record.facility_id || '')
+  return Boolean(record && /^NPI-\d{10}$/.test(record.facility_id || '')
     && record.facility_name && /^[A-Z]{2}$/.test(record.state || ''));
 }
 module.exports = { pick, normalizeCmsRow, extractRows, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord };
