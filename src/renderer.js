@@ -1,28 +1,101 @@
+'use strict';
 const $ = id => document.getElementById(id);
-let busy = false;
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function filters(){return {search:$('search').value.trim(),state:$('state').value,type:$('type').value.trim()};}
-function setStatus(msg){$('status').textContent=msg;}
-async function refresh(){
-  const [stats,states,rows]=await Promise.all([window.pioneer.stats(),window.pioneer.states(),window.pioneer.list(filters())]);
-  $('total').textContent=stats.total.toLocaleString();$('states').textContent=stats.states;
-  if(stats.lastImport){$('lastImport').textContent=new Date(stats.lastImport.started_at+'Z').toLocaleDateString();$('importStatus').textContent=stats.lastImport.status+' · '+stats.lastImport.imported+' records';}
-  const selected=$('state').value;
-  $('state').innerHTML='<option value="">All states</option>'+states.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  $('state').value=selected;
-  $('rows').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No matching records.</td></tr>';
-  $('shown').textContent=rows.length.toLocaleString()+' records';
+let busy = false, nextPageToken = null, lastMapsQuery = '';
+function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim() }; }
+function setStatus(message) { $('status').textContent = message; }
+function showView(name) {
+  for (const view of ['database','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
+  document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
+  if (name === 'settings') refreshKeyStatus();
 }
-$('filterBtn').addEventListener('click',refresh);
-$('search').addEventListener('keydown',e=>{if(e.key==='Enter')refresh();});
-$('importBtn').addEventListener('click',async()=>{
-  if(busy)return;busy=true;$('importBtn').disabled=true;setStatus('Connecting to CMS and importing the latest hospital dataset…');
-  try{const r=await window.pioneer.importCms();setStatus(`Import complete: ${r.imported.toLocaleString()} hospital records saved. ${r.received} rows received.`);await refresh();}
-  catch(e){setStatus('Import failed: '+e.message+' — your existing local data has been preserved.');}
-  finally{busy=false;$('importBtn').disabled=false;}
+async function refresh() {
+  const [stats, states, rows] = await Promise.all([window.pioneer.stats(), window.pioneer.states(), window.pioneer.list(filters())]);
+  $('total').textContent = stats.total.toLocaleString();
+  $('states').textContent = `${stats.states} / ${stats.stateCount}`;
+  if (stats.lastImport) {
+    const date = new Date(stats.lastImport.started_at + 'Z');
+    $('lastImport').textContent = Number.isNaN(date.getTime()) ? 'Available' : date.toLocaleDateString();
+    $('importStatus').textContent = `${stats.lastImport.status} · ${stats.lastImport.imported.toLocaleString()} records`;
+  }
+  const selected = $('state').value;
+  $('state').innerHTML = '<option value="">All states</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
+  $('state').value = selected;
+  $('rows').innerHTML = rows.length ? rows.map(r => `<tr><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No matching records.</td></tr>';
+  $('shown').textContent = `${rows.length.toLocaleString()} records`;
+}
+async function refreshKeyStatus() {
+  try {
+    const status = await window.pioneer.placesKeyStatus();
+    $('keyStatus').textContent = status.configured ? 'Google Places API key is saved securely.' : 'No API key configured.';
+    if (!status.secureStorage) $('keyStatus').textContent = 'Windows secure storage is unavailable. Key cannot be saved safely.';
+  } catch (error) { $('keyStatus').textContent = error.message; }
+}
+function renderMapsResults(places) {
+  if (!places.length) { $('mapsResults').innerHTML = '<div class="empty">No hospitals found for this query. Try a city or metro area.</div>'; return; }
+  $('mapsResults').innerHTML = places.map(place => `<article class="placeCard">
+    <div class="placeInfo"><h3>${esc(place.name || 'Hospital')}</h3><p>${esc(place.address)}</p><p>${esc(place.phone || 'Phone not listed')} ${place.type ? `· ${esc(place.type)}` : ''}</p>${place.website ? `<p><a href="#" class="externalLink" data-url="${esc(place.website)}">Official website</a></p>` : ''}</div>
+    <div class="placeActions"><button class="secondary mapOpen" data-url="${esc(place.mapsUrl)}">Open in Google Maps</button><button class="secondary savePlaceId" data-id="${esc(place.id)}">Save Place ID</button></div>
+  </article>`).join('');
+}
+async function searchMaps(useNextPage = false) {
+  const query = $('mapsQuery').value.trim();
+  if (query.length < 3) { $('mapsStatus').textContent = 'Enter a city/state or hospital search phrase.'; return; }
+  if (busy) return;
+  busy = true; $('mapsSearchBtn').disabled = true; $('mapsStatus').textContent = 'Searching Google Places…';
+  try {
+    if (!useNextPage || query !== lastMapsQuery) nextPageToken = null;
+    lastMapsQuery = query;
+    const result = await window.pioneer.searchPlaces({ query, nextPageToken: useNextPage ? nextPageToken : null });
+    nextPageToken = result.nextPageToken;
+    renderMapsResults(result.places || []);
+    $('mapsStatus').textContent = `${(result.places || []).length} live result(s). Google Maps data is not saved to your CRM.`;
+    $('nextMapsPage').classList.toggle('hidden', !nextPageToken);
+  } catch (error) {
+    $('mapsStatus').textContent = error.message;
+    $('mapsResults').innerHTML = '<div class="empty">Search could not be completed.</div>';
+  } finally { busy = false; $('mapsSearchBtn').disabled = false; }
+}
+for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => showView(button.dataset.view));
+$('filterBtn').addEventListener('click', () => refresh().catch(e => setStatus(e.message)));
+$('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh().catch(err => setStatus(err.message)); });
+$('importBtn').addEventListener('click', async () => {
+  if (busy) return; busy = true; $('importBtn').disabled = true;
+  setStatus('Connecting to CMS and syncing the latest hospital records…');
+  try { const result = await window.pioneer.importCms(); setStatus(`CMS sync complete: ${result.imported.toLocaleString()} records saved from ${result.received.toLocaleString()} rows.`); await refresh(); }
+  catch (error) { setStatus(`CMS sync failed: ${error.message}. Existing records have been preserved.`); }
+  finally { busy = false; $('importBtn').disabled = false; }
 });
-$('exportBtn').addEventListener('click',async()=>{
-  try{const r=await window.pioneer.exportCsv(filters());if(!r.cancelled)setStatus(`Exported ${r.count} records to ${r.filePath}`);}
-  catch(e){setStatus('Export failed: '+e.message);}
+$('exportBtn').addEventListener('click', async () => {
+  try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} CMS records to ${result.filePath}`); }
+  catch (error) { setStatus(`Export failed: ${error.message}`); }
 });
-refresh().catch(e=>setStatus('Database error: '+e.message));
+$('mapsSearchBtn').addEventListener('click', () => searchMaps(false));
+$('mapsQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchMaps(false); });
+$('saveGoogleKey').addEventListener('click', async () => {
+  try {
+    await window.pioneer.savePlacesKey($('googleKey').value.trim());
+    $('googleKey').value = '';
+    $('keyStatus').textContent = 'Google Places API key saved securely.';
+  } catch (error) { $('keyStatus').textContent = error.message; }
+});
+$('mapsResults').addEventListener('click', async event => {
+  const mapButton = event.target.closest('.mapOpen');
+  const saveButton = event.target.closest('.savePlaceId');
+  try {
+    if (mapButton) await window.pioneer.openExternal(mapButton.dataset.url);
+    if (saveButton) { await window.pioneer.savePlaceId(saveButton.dataset.id); saveButton.textContent = 'Place ID saved'; saveButton.disabled = true; }
+  } catch (error) { $('mapsStatus').textContent = error.message; }
+});
+document.addEventListener('click', event => {
+  const external = event.target.closest('.externalLink');
+  if (external) {
+    event.preventDefault();
+    try { const url = new URL(external.dataset.url); if (url.protocol === 'https:') window.pioneer.openExternal(url.href).catch(() => {}); } catch {}
+  }
+});
+const next = document.createElement('button');
+next.id = 'nextMapsPage'; next.className = 'secondary hidden'; next.textContent = 'Next results'; next.addEventListener('click', () => searchMaps(true));
+$('mapsResults').after(next);
+$('googlePolicyLink').addEventListener('click', event => { event.preventDefault(); window.pioneer.openExternal('https://developers.google.com/maps/documentation/places/web-service/policies').catch(() => {}); });
+refresh().catch(error => setStatus(`Database error: ${error.message}`));
