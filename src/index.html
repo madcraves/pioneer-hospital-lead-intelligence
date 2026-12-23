@@ -66,7 +66,7 @@
         <input id="sheetsUrl" class="wideInput" type="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/.../edit">
         <div class="keyrow sheetsButtons"><button id="saveSheetsConfig" class="secondary">Save settings securely</button><button id="connectSheets" class="primary">Connect Google account</button><button id="syncSheets" class="primary">Sync records to Sheet</button></div>
         <div id="sheetsStatus" class="status" role="status">Google Sheets is not configured.</div>
-        <small class="muted">Create an OAuth 2.0 Client ID with application type Desktop app in Google Cloud Console and enable Google Sheets API. Credentials and refresh tokens are encrypted with Windows secure storage. The first sync creates Pioneer Billing headers in a blank sheet; existing matching Hospital IDs are skipped.</small>
+        <small class="muted">Create an OAuth 2.0 Client ID with application type Desktop app in Google Cloud Console and enable Google Sheets API. Credentials and refresh tokens are encrypted with Windows secure storage. The first sync creates Pioneer Billing headers in a blank sheet; existing Hospital IDs are updated and new IDs are appended.</small>
       </div>
       <div class="settingsCard">
         <h3>Google Places API (New)</h3>
