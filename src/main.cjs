@@ -20,7 +20,7 @@ const PLACES_FIELD_MASK = [
 const US_STATES = [
   ['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming'],['DC','District of Columbia']
 ];
-let db, mainWindow, lastPlacesRequestAt = 0;
+let db, mainWindow, lastPlacesRequestAt = 0, updateDownloaded = false;
 
 function dataDir() {
   const dir = path.join(app.getPath('userData'), 'data');
@@ -297,6 +297,22 @@ function assertTrustedSender(event) {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) throw new Error('Untrusted IPC sender');
 }
 function registerIpc() {
+  ipcMain.handle('updater:check', async event => {
+    assertTrustedSender(event);
+    if (!app.isPackaged) return { supported: false, message: 'Auto update is available in the installed Windows application, not in development mode.' };
+    try {
+      const result = await autoUpdater.checkForUpdates();
+      return { supported: true, updateInfo: result?.updateInfo || null };
+    } catch (error) {
+      throw new Error('Update check failed: ' + String(error.message || error));
+    }
+  });
+  ipcMain.handle('updater:install', event => {
+    assertTrustedSender(event);
+    if (!app.isPackaged || !updateDownloaded) throw new Error('No downloaded update is ready to install.');
+    autoUpdater.quitAndInstall(false, true);
+    return { installing: true };
+  });
   ipcMain.handle('dashboard:stats', event => {
     assertTrustedSender(event);
     return {
@@ -381,13 +397,25 @@ function registerIpc() {
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(String(payload?.error?.message || `Google Places returned HTTP ${response.status}`).slice(0, 500));
-    // Google Places content is live-only. It is intentionally not persisted or exported.
+    // Persist Place IDs only (per Google Places policy) so a discovered place is not shown again.
+    // No Google Places names, addresses, phone numbers or other place content is stored.
+    const incoming = (payload.places || []).filter(place => typeof place.id === 'string' && /^[A-Za-z0-9_-]{10,200}$/.test(place.id));
+    const captureNewIds = db.transaction(items => {
+      const insert = db.prepare('INSERT OR IGNORE INTO google_place_ids(place_id) VALUES (?)');
+      const fresh = [];
+      for (const place of items) {
+        if (insert.run(place.id).changes === 1) fresh.push(place);
+      }
+      return fresh;
+    });
+    const freshPlaces = captureNewIds(incoming);
     return {
-      places: (payload.places || []).map(place => ({
-        id: place.id || '', name: place.displayName?.text || '', address: place.formattedAddress || '',
+      places: freshPlaces.map(place => ({
+        id: place.id, name: place.displayName?.text || '', address: place.formattedAddress || '',
         phone: place.nationalPhoneNumber || '', website: place.websiteUri || '',
         mapsUrl: place.googleMapsUri || '', type: place.primaryType || '', status: place.businessStatus || ''
       })),
+      duplicateCount: incoming.length - freshPlaces.length,
       nextPageToken: payload.nextPageToken || null,
       attribution: 'Google Maps'
     };
@@ -465,8 +493,17 @@ else {
     createWindow();
     if (app.isPackaged) {
       autoUpdater.autoDownload = true;
-      autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.autoInstallOnAppQuit = false;
+      const sendUpdateStatus = (status, details = {}) => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updater:status', { status, ...details });
+      };
+      autoUpdater.on('checking-for-update', () => sendUpdateStatus('checking'));
+      autoUpdater.on('update-available', info => sendUpdateStatus('available', { version: info.version }));
+      autoUpdater.on('update-not-available', info => sendUpdateStatus('not-available', { version: info.version }));
+      autoUpdater.on('download-progress', progress => sendUpdateStatus('downloading', { percent: Math.round(progress.percent || 0) }));
+      autoUpdater.on('update-downloaded', info => { updateDownloaded = true; sendUpdateStatus('downloaded', { version: info.version }); });
       autoUpdater.on('error', error => {
+        sendUpdateStatus('error', { message: String(error?.message || error) });
         try {
           const logPath = path.join(app.getPath('userData'), 'updater-errors.log');
           fs.appendFileSync(logPath, `[${new Date().toISOString()}] ${String(error?.stack || error)}\\n`, 'utf8');
