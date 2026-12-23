@@ -9,7 +9,7 @@ Windows desktop application for researching US hospital prospects. Version `0.3.
 - Live CMS Hospital General Information CSV discovery from the official dataset page, robust CSV parsing, field normalization, validation, transactional upserts, import history, state/type/search filters, and CSV export.
 - Supplementary NPPES NPI Registry discovery for hospital-taxonomy organizations across US states and DC, with source attribution and a documented 1,200-record-per-query API cap.
 - Local lead pipeline statuses (New, Qualified, Contacted, Meeting Booked, Proposal Sent, Won, Lost) and notes for CMS/NPPES records.
-- User-triggered SQLite online backup.
+- User-triggered SQLite online backup and restore, with integrity/schema validation, automatic pre-restore backup, and rollback protection.
 - Official Google Places API (New) live hospital search, with secure-at-rest API-key storage through Windows `safeStorage`.
 - Google Maps result display, Google Maps deep links, and optional saving of Google Place IDs.
 - Google Places response fields are transient: Maps names, addresses, phone numbers, websites, and other Places content are not written to the CRM database or CSV export.
@@ -35,7 +35,7 @@ The desktop app can append local CMS/NPPES CRM records to a spreadsheet you own.
 3. Create an OAuth 2.0 Client ID with application type **Desktop app**. Do not create a Web application client.
 4. In the app, open **Settings → Google Sheets CRM Sync**. Enter the Desktop Client ID, client secret, and the full Google Sheet URL; save securely.
 5. Select **Connect Google account** and approve the Sheets permission in the browser.
-6. Select **Sync records to Sheet**. A blank sheet receives a Pioneer Billing header row. Existing rows are checked by Hospital ID and duplicate IDs are skipped.
+6. Select **Sync records to Sheet**. A blank sheet receives a Pioneer Billing header row. Existing rows are updated by Hospital ID, new IDs are appended, and duplicate IDs within the same CRM sync batch are skipped.
 
 The OAuth client secret and refresh/access tokens are encrypted using Windows secure storage and are not committed to the repository. The OAuth flow uses a loopback callback on 127.0.0.1 and PKCE. Keep the spreadsheet private and share it only with authorized staff. The sync sends CRM records matching the current database filters. Google Places live-search details are deliberately excluded. The sync is an ID-based upsert: existing hospital rows are updated in place and new hospital IDs are appended. It does not delete rows from the spreadsheet.
 
@@ -71,7 +71,7 @@ The NSIS installer is generated under `release/`. CI runs tests and builds a Win
 
 ## Local data and backup
 
-Use the in-app **Backup database** control to create a consistent SQLite backup. Keep backups in a secure location and test restoration before relying on them.
+Use **Backup database** to create a consistent SQLite backup. **Restore database** validates the selected file, creates an automatic pre-restore backup, and restores the selected database. Keep backup files in a secure location.
 
 The SQLite database is stored under Electron's application user-data directory in `data/pioneer-hospitals.sqlite`. Back up the database before reinstalling or changing machines. The encrypted Google API key is stored separately in the same user-data directory and is not part of the repository or database export.
 
