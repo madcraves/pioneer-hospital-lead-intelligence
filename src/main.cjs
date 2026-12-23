@@ -48,6 +48,9 @@ function initDb() {
       last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
+  const hospitalColumns = new Set(db.pragma('table_info(hospitals)').map(column => column.name));
+  if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
+  if (!hospitalColumns.has('lead_notes')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_notes TEXT NOT NULL DEFAULT ''");
 }
 async function fetchCmsPage(offset, size) {
   const url = new URL(CMS_URL);
@@ -108,7 +111,7 @@ function queryHospitals(filters = {}) {
     params.search = `%${String(filters.search).slice(0,120)}%`;
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at FROM hospitals ${where} ORDER BY state,facility_name LIMIT 5000`).all(params);
+  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals ${where} ORDER BY state,facility_name LIMIT 5000`).all(params);
 }
 function keyPath() { return path.join(app.getPath('userData'), 'google-places-key.enc'); }
 function readPlacesKey() {
@@ -137,6 +140,19 @@ function registerIpc() {
   });
   ipcMain.handle('hospitals:list', (event, filters) => { assertTrustedSender(event); return queryHospitals(filters || {}); });
   ipcMain.handle('hospitals:states', event => { assertTrustedSender(event); return US_STATES.map(([code,name]) => ({code,name})); });
+  ipcMain.handle('hospitals:update-lead', (event, input) => {
+    assertTrustedSender(event);
+    const id = String(input?.facilityId || '').trim();
+    const status = String(input?.status || '');
+    const notes = String(input?.notes || '');
+    const allowed = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
+    if (!/^\\d{4,12}$/.test(id)) throw new Error('Invalid CMS facility ID.');
+    if (!allowed.includes(status)) throw new Error('Invalid lead status.');
+    if (notes.length > 5000) throw new Error('Notes must be 5,000 characters or fewer.');
+    const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=? WHERE facility_id=?').run(status, notes, id);
+    if (!result.changes) throw new Error('Hospital record was not found.');
+    return { saved: true };
+  });
   ipcMain.handle('cms:import', event => { assertTrustedSender(event); return importCms(); });
   ipcMain.handle('places:key-status', event => {
     assertTrustedSender(event);
