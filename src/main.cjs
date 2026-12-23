@@ -333,6 +333,10 @@ function assertTrustedSender(event) {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) throw new Error('Untrusted IPC sender');
 }
 function registerIpc() {
+  ipcMain.handle('app:version', event => {
+    assertTrustedSender(event);
+    return app.getVersion();
+  });
   ipcMain.handle('updater:check', async event => {
     assertTrustedSender(event);
     if (!app.isPackaged) return { supported: false, message: 'Auto update is available in the installed Windows application, not in development mode.' };
