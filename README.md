@@ -1,6 +1,6 @@
 # Pioneer Billing – Hospital Lead Intelligence
 
-Windows desktop application for researching US hospital prospects. Version `0.3.0` is an advanced release candidate; live integrations and signed distribution still require release validation.
+Windows desktop application for researching US hospital prospects. Version `0.3.1` is an advanced release candidate; live integrations and signed distribution still require release validation.
 
 ## What is implemented
 
