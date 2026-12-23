@@ -33,10 +33,10 @@ jobs:
       - name: Run live CMS and NPPES integration smoke tests
         run: npm run test:live
       - name: Build Windows installer (PR / branch)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') && !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: v')) }}
         run: npm run dist
-      - name: Build and publish tagged release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      - name: Build and publish GitHub Release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: v')) }}
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
