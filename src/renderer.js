@@ -8,7 +8,7 @@ function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   for (const view of ['database','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
-  if (name === 'settings') refreshKeyStatus();
+  if (name === 'settings') { refreshKeyStatus(); refreshSheetsStatus(); }
 }
 async function refresh() {
   const [stats, states, rows] = await Promise.all([window.pioneer.stats(), window.pioneer.states(), window.pioneer.list(filters())]);
@@ -24,6 +24,13 @@ async function refresh() {
   $('state').value = selected;
   $('rows').innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No matching records.</td></tr>';
   $('shown').textContent = `${rows.length.toLocaleString()} records`;
+}
+async function refreshSheetsStatus() {
+  try {
+    const state = await window.pioneer.sheetsStatus();
+    $('sheetsStatus').textContent = state.connected ? 'Google account connected. Destination sheet: ' + state.spreadsheetUrl : state.configured ? 'Settings saved. Connect your Google account to authorize spreadsheet access.' : 'Enter OAuth credentials and a Google Sheet URL, then save settings.';
+    if (state.spreadsheetUrl) $('sheetsUrl').value = state.spreadsheetUrl;
+  } catch (error) { $('sheetsStatus').textContent = error.message; }
 }
 async function refreshKeyStatus() {
   try {
@@ -107,6 +114,30 @@ $('mapsResults').addEventListener('click', async event => {
     if (mapButton) await window.pioneer.openExternal(mapButton.dataset.url);
     if (saveButton) { await window.pioneer.savePlaceId(saveButton.dataset.id); saveButton.textContent = 'Place ID saved'; saveButton.disabled = true; }
   } catch (error) { $('mapsStatus').textContent = error.message; }
+});
+$('saveSheetsConfig').addEventListener('click', async () => {
+  const button = $('saveSheetsConfig'); button.disabled = true;
+  try {
+    await window.pioneer.saveSheetsConfig({ clientId: $('sheetsClientId').value.trim(), clientSecret: $('sheetsClientSecret').value.trim(), spreadsheetUrl: $('sheetsUrl').value.trim() });
+    $('sheetsClientSecret').value = '';
+    $('sheetsStatus').textContent = 'Google Sheets settings saved securely.';
+    await refreshSheetsStatus();
+  } catch (error) { $('sheetsStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+$('connectSheets').addEventListener('click', async () => {
+  const button = $('connectSheets'); button.disabled = true; $('sheetsStatus').textContent = 'Opening Google sign-in…';
+  try { await window.pioneer.connectSheets(); $('sheetsStatus').textContent = 'Google account connected successfully.'; await refreshSheetsStatus(); }
+  catch (error) { $('sheetsStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+$('syncSheets').addEventListener('click', async () => {
+  const button = $('syncSheets'); button.disabled = true; $('sheetsStatus').textContent = 'Syncing local hospital records to Google Sheets…';
+  try {
+    const result = await window.pioneer.syncSheets(filters());
+    $('sheetsStatus').textContent = `Sync complete: ${result.appended.toLocaleString()} new rows added; ${result.duplicatesSkipped.toLocaleString()} duplicates skipped from ${result.scanned.toLocaleString()} records.`;
+  } catch (error) { $('sheetsStatus').textContent = 'Google Sheets sync failed: ' + error.message; }
+  finally { button.disabled = false; }
 });
 document.addEventListener('click', event => {
   const external = event.target.closest('.externalLink');
