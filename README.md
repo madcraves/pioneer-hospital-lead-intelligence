@@ -1,36 +1,70 @@
 # Pioneer Billing – Hospital Lead Intelligence
 
-Windows-first Electron desktop MVP. Local SQLite storage; no cloud login required.
+Windows desktop application for researching US hospital prospects. Version `0.2.0` is a hardened beta foundation, not yet a certified production release.
 
-## Included in this starter
-- CMS Hospital General Information import attempt (public CMS dataset, no API key configured)
-- Local SQLite database with facility-ID upsert/deduplication
-- Search by hospital, city, ZIP and CMS facility ID
-- State and hospital-type filters
-- CSV export
-- Import-run status and local persistence
+## What is implemented
 
-## Requirements
-- Windows 10/11
-- Node.js 20 or 22
-- Internet access for first CMS import
+- Electron desktop shell with context isolation, sandboxed renderer, restrictive Content Security Policy, IPC sender checks, and single-instance lock.
+- Local SQLite database for CMS Hospital General Information records.
+- CMS API pagination, field normalization, validation, transactional upserts, import history, state/type/search filters, and CSV export.
+- Official Google Places API (New) live hospital search, with secure-at-rest API-key storage through Windows `safeStorage`.
+- Google Maps result display, Google Maps deep links, and optional saving of Google Place IDs.
+- Google Places response fields are transient: Maps names, addresses, phone numbers, websites, and other Places content are not written to the CRM database or CSV export.
+- Unit tests for CMS normalization and response-envelope handling.
+- Windows NSIS installer configuration and CI build workflow.
 
-## Run
+## Data coverage and limitations
+
+The CMS Hospital General Information dataset is a public CMS dataset of hospitals registered with Medicare. The Provider Data Catalog currently describes approximately 5,435 records and 38 columns; it is not a complete census of every hospital in the United States. Non-Medicare facilities and additional hospital categories require separate public-source adapters and reconciliation. Never describe the CMS import alone as a complete list of all US hospitals.
+
+Google Places Text Search is a live discovery feature, not a bulk lead-export source. Google Places content is not persisted or exported by this app. Only exempt Google Place IDs may be saved. Google documents a maximum of 60 Text Search results across all pages for a query, subject to change. Use a focused city/state query and review the results in the live view.
+
+## Google Maps setup
+
+1. Open Google Cloud Console and select/create a project.
+2. Enable **Places API (New)** and configure billing.
+3. Create an API key and restrict it to Places API (New).
+4. Set API quotas and budget alerts in Google Cloud Console.
+5. In the app, open **Settings**, paste the key, and select **Save securely**.
+6. Open **Google Maps Search** and query, for example, `hospitals in Austin, Texas`.
+
+The app encrypts the key at rest using Windows secure storage. This is not a substitute for a server-side credential broker: a credential used by a desktop app can potentially be extracted by a sufficiently privileged local user. Restrict the key to the required API and set conservative quotas. The Places search field mask includes phone and website fields, which can trigger higher-priced Places SKUs; review current Google Maps Platform pricing before use.
+
+## Install and run from source
+
+Requirements: Windows 10/11 x64, Node.js 20 or 22, and internet access for data imports/API searches.
+
 ```powershell
 npm install
 npm start
 ```
 
-## Build installer
+## Run tests and build the installer
+
 ```powershell
+npm test
 npm run dist
 ```
-The installer is generated under `release/`.
 
-## Important implementation notes
-1. The CMS public dataset is the initial authoritative source. The import adapter is isolated in `src/main.cjs`; validate the live API response before production rollout because CMS can change response envelopes and field names.
-2. This MVP does not yet claim to collect every US hospital: CMS Hospital General Information covers hospitals registered with Medicare. Non-Medicare, specialty and other hospital categories require additional public-source adapters and reconciliation.
-3. Direct emails, named executives, bed counts, and revenue-cycle contacts are not part of the initial guaranteed dataset. Add them only from public, attributable sources and retain source URL, capture date and verification status.
-4. Back up `%APPDATA%/pioneer-hospital-lead-intelligence/data/pioneer-hospitals.sqlite` before upgrades.
-5. `better-sqlite3` is a native module and is rebuilt for Electron during install. If install fails, run `npx electron-rebuild -f -w better-sqlite3`.
-6. This is an MVP starter, not a signed production installer. Code signing, auto-update hosting, full source reconciliation, NPPES enrichment, and automated tests remain before production release.
+The NSIS installer is generated under `release/`. CI runs tests and builds a Windows installer artifact on pushes and pull requests. Code signing, trusted update hosting, and end-to-end validation on a clean Windows machine are still required before a public production rollout.
+
+## Local data and backup
+
+The SQLite database is stored under Electron's application user-data directory in `data/pioneer-hospitals.sqlite`. Back up the database before reinstalling or changing machines. The encrypted Google API key is stored separately in the same user-data directory and is not part of the repository or database export.
+
+## Security and production checklist
+
+- Keep API keys out of Git, issue reports, and screenshots.
+- Restrict the Google key to Places API (New); configure quotas and budget alerts.
+- Validate the CMS endpoint and field mapping against the live dataset after CMS API changes.
+- Add additional authoritative registries for non-Medicare hospitals and verify coverage across all 50 states.
+- Add integration tests for CMS pagination, Google API errors/quotas, database migrations, backup/restore, and clean-machine installer behavior.
+- Sign the Windows installer and configure a trusted update feed before distributing automatic updates.
+- Review Google Maps Platform terms and attribution requirements before each release.
+
+## Sources
+
+- CMS Hospital General Information: https://data.cms.gov/provider-data/dataset/xubh-q36u
+- Google Places API (New) overview: https://developers.google.com/maps/documentation/places/web-service/op-overview
+- Google Places Text Search: https://developers.google.com/maps/documentation/places/web-service/text-search
+- Google Places policies: https://developers.google.com/maps/documentation/places/web-service/policies
