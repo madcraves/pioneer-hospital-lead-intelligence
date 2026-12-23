@@ -7,7 +7,8 @@ const { autoUpdater } = require('electron-updater');
 const { normalizeCmsRow, extractRows, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('./cms-utils.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
-const CMS_URL = 'https://data.cms.gov/data-api/v1/dataset/xubh-q36u/data';
+const CMS_METADATA_URL = 'https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u?show-reference-ids';
+const CMS_DATASTORE_URL = 'https://data.cms.gov/provider-data/api/1/datastore/query/';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 const PLACES_FIELD_MASK = [
   'places.id','places.displayName','places.formattedAddress','places.nationalPhoneNumber',
@@ -53,24 +54,34 @@ function initDb() {
   if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
   if (!hospitalColumns.has('lead_notes')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_notes TEXT NOT NULL DEFAULT ''");
 }
-async function fetchCmsPage(offset, size) {
-  const url = new URL(CMS_URL);
-  url.searchParams.set('size', String(size));
+async function getCmsDistributionId() {
+  const response = await fetch(CMS_METADATA_URL, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error(`CMS dataset metadata returned HTTP ${response.status}`);
+  const metadata = await response.json();
+  const distribution = (metadata.distribution || []).find(item => item?.identifier || item?.['@id']);
+  const id = distribution?.identifier || distribution?.['@id'];
+  if (!id) throw new Error('CMS dataset metadata did not include a datastore distribution ID.');
+  return id;
+}
+async function fetchCmsPage(distributionId, offset, size) {
+  const url = new URL(encodeURIComponent(distributionId), CMS_DATASTORE_URL);
+  url.searchParams.set('limit', String(size));
   url.searchParams.set('offset', String(offset));
   const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error(`CMS API returned HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`CMS datastore API returned HTTP ${response.status}`);
   return response.json();
 }
 async function importCms() {
   const run = db.prepare("INSERT INTO import_runs(source,status) VALUES ('CMS Hospital General Information','running')").run();
   const started = new Date().toISOString();
   try {
-    const pageSize = 5000;
-    const firstPayload = await fetchCmsPage(0, pageSize);
+    const pageSize = 500;
+    const distributionId = await getCmsDistributionId();
+    const firstPayload = await fetchCmsPage(distributionId, 0, pageSize);
     let rows = extractRows(firstPayload);
     if (!rows.length) throw new Error('CMS API returned no rows. Dataset API format may have changed. Existing records were preserved.');
     for (let offset = rows.length; rows.length >= pageSize && offset < 50000; offset += pageSize) {
-      const page = extractRows(await fetchCmsPage(offset, pageSize));
+      const page = extractRows(await fetchCmsPage(distributionId, offset, pageSize));
       if (!page.length) break;
       rows = rows.concat(page);
       if (page.length < pageSize) break;
