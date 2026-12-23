@@ -192,10 +192,17 @@ async function restoreDatabase(sourcePath) {
     try { fs.rmSync(rollbackPath, { force: true }); } catch {}
     return { restored: true, hospitalCount: validation.hospitalCount, backupPath };
   } catch (error) {
-    if (databaseClosed && (!db || !db.open) && fs.existsSync(activePath)) {
-      try { initDb(); } catch {}
+    let recoveryError = '';
+    if (databaseClosed) {
+      try {
+        if (fs.existsSync(rollbackPath)) {
+          if (fs.existsSync(activePath)) fs.renameSync(activePath, stagingPath);
+          fs.renameSync(rollbackPath, activePath);
+        }
+        if (!db || !db.open) initDb();
+      } catch (restoreError) { recoveryError = ' Automatic rollback also failed: ' + String(restoreError.message || restoreError); }
     }
-    throw new Error('Database restore failed: ' + String(error.message || error) + (fs.existsSync(backupPath) ? ' Your pre-restore backup is saved at ' + backupPath : ''));
+    throw new Error('Database restore failed: ' + String(error.message || error) + recoveryError + (fs.existsSync(backupPath) ? ' Your pre-restore backup is saved at ' + backupPath : ''));
   } finally {
     try { fs.rmSync(stagingPath, { force: true }); } catch {}
   }
