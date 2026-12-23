@@ -58,7 +58,7 @@ function initDb() {
   if (!hospitalColumns.has('lead_notes')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_notes TEXT NOT NULL DEFAULT ''");
 }
 async function getCmsDistributionId() {
-  const response = await fetch(CMS_METADATA_URL, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+  const response = await fetch(CMS_METADATA_URL, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(`CMS dataset metadata returned HTTP ${response.status}`);
   const metadata = await response.json();
   const distribution = (metadata.distribution || []).find(item => item?.identifier || item?.['@id']);
@@ -70,7 +70,7 @@ async function fetchCmsPage(distributionId, offset, size) {
   const url = new URL(encodeURIComponent(distributionId), CMS_DATASTORE_URL);
   url.searchParams.set('limit', String(size));
   url.searchParams.set('offset', String(offset));
-  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+  const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(`CMS datastore API returned HTTP ${response.status}`);
   return response.json();
 }
@@ -135,7 +135,7 @@ async function importNppes() {
           url.searchParams.set('state', state);
           url.searchParams.set('limit', '200');
           url.searchParams.set('skip', String(skip));
-          const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+          const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(30000) });
           if (!response.ok) throw new Error(`NPPES HTTP ${response.status}`);
           const payload = await response.json();
           const rows = Array.isArray(payload.results) ? payload.results : [];
