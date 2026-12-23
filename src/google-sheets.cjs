@@ -45,17 +45,33 @@ async function syncRows(client, spreadsheetUrl, records) {
   } else if (String(values[0]?.[0] || '').trim() !== headers[0] || String(values[0]?.[1] || '').trim() !== headers[1]) {
     throw new Error('The sheet has different headers in row 1. Use a blank sheet or restore the Pioneer Billing header row.');
   }
-  const known = new Set(values.slice(1).map(row => String(row[0] || '').trim()).filter(Boolean));
-  const fresh = records.filter(row => !known.has(String(row.facility_id))).map(row => [
-    row.facility_id, row.facility_name, row.address || '', row.city || '', row.state || '', row.zip_code || '',
-    row.county || '', row.phone || '', row.hospital_type || '', row.ownership || '', row.rating || '',
-    row.website || '', row.source || '', row.lead_status || 'New'
-  ]);
+  const existing = new Map();
+  values.slice(1).forEach((row, index) => {
+    const id = String(row[0] || '').trim();
+    if (id && !existing.has(id)) existing.set(id, index + 2);
+  });
+  const fresh = [], updates = [];
+  for (const row of records) {
+    const sheetRow = [
+      row.facility_id, row.facility_name, row.address || '', row.city || '', row.state || '', row.zip_code || '',
+      row.county || '', row.phone || '', row.hospital_type || '', row.ownership || '', row.rating || '',
+      row.website || '', row.source || '', row.lead_status || 'New'
+    ];
+    const existingRow = existing.get(String(row.facility_id));
+    if (existingRow) updates.push({ range: 'A' + existingRow + ':N' + existingRow, values: [sheetRow] });
+    else fresh.push(sheetRow);
+  }
+  for (let i = 0; i < updates.length; i += 500) {
+    await googleRequest(client, 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(spreadsheetId) + '/values:batchUpdate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ valueInputOption: 'RAW', data: updates.slice(i, i + 500) })
+    });
+  }
   if (fresh.length) {
     await googleRequest(client, base + encodeURIComponent('A:N') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: fresh })
     });
   }
-  return { scanned: records.length, appended: fresh.length, duplicatesSkipped: records.length - fresh.length, spreadsheetId };
+  return { scanned: records.length, appended: fresh.length, updated: updates.length, duplicatesSkipped: 0, spreadsheetId };
 }
 module.exports = { parseSpreadsheetId, createOAuthClient, syncRows };
