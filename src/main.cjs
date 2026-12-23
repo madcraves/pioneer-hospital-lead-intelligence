@@ -128,7 +128,7 @@ async function importNppes() {
           fetched += rows.length;
           stateCount += rows.length;
           for (const item of rows) {
-            const taxonomy = (item.taxonomies || []).find(t => t.primary) || (item.taxonomies || []).find(t => String(t.desc || '').toLowerCase().includes('hospital'));
+            const taxonomy = (item.taxonomies || []).find(t => t.primary && String(t.desc || '').toLowerCase().includes('hospital')) || (item.taxonomies || []).find(t => String(t.desc || '').toLowerCase().includes('hospital'));
             if (!taxonomy || !String(taxonomy.desc || '').toLowerCase().includes('hospital')) continue;
             const address = (item.addresses || []).find(a => a.address_purpose === 'LOCATION') || (item.addresses || [])[0] || {};
             const id = String(item.number || '');
@@ -293,7 +293,7 @@ function registerIpc() {
     assertTrustedSender(event);
     const rows = queryHospitals(filters || {});
     if (!rows.length) return { cancelled: true, message: 'No records match these filters.' };
-    const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, { defaultPath: 'pioneer-cms-hospital-leads.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] });
+    const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, { defaultPath: 'pioneer-hospital-leads.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] });
     if (canceled || !filePath) return { cancelled: true };
     const headers = Object.keys(rows[0]);
     const quote = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
