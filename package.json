@@ -1,12 +1,17 @@
 {
   "name": "pioneer-hospital-lead-intelligence",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pioneer Billing nationwide hospital lead intelligence desktop app",
   "main": "src/main.cjs",
+  "author": "Pioneer Billing",
+  "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
     "postinstall": "electron-rebuild -f -w better-sqlite3",
-    "dist": "electron-builder"
+    "rebuild:native": "electron-rebuild -f -w better-sqlite3",
+    "dist": "electron-builder --win nsis",
+    "dist:dir": "electron-builder --dir",
+    "test": "node --test"
   },
   "devDependencies": {
     "electron": "^34.5.8",
@@ -14,19 +19,24 @@
     "@electron/rebuild": "^3.7.1"
   },
   "dependencies": {
-    "better-sqlite3": "^11.8.1",
-    "csv-stringify": "^6.5.2"
+    "better-sqlite3": "^11.8.1"
   },
   "build": {
     "appId": "com.pioneerbilling.hospitalleads",
-    "productName": "Pioneer Billing Hospital Leads",
+    "productName": "Pioneer Billing Hospital Lead Intelligence",
+    "asar": true,
     "directories": { "output": "release" },
     "files": ["src/**/*", "package.json"],
-    "win": { "target": ["nsis"] },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "Pioneer-Billing-Hospital-Lead-Intelligence-Setup-${version}.${ext}"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": false
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   }
 }
