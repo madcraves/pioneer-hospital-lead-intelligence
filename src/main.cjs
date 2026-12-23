@@ -58,6 +58,9 @@ function initDb() {
   const hospitalColumns = new Set(db.pragma('table_info(hospitals)').map(column => column.name));
   if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
   if (!hospitalColumns.has('lead_notes')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_notes TEXT NOT NULL DEFAULT ''");
+  if (!hospitalColumns.has('follow_up_date')) db.exec("ALTER TABLE hospitals ADD COLUMN follow_up_date TEXT");
+  if (!hospitalColumns.has('contact_email')) db.exec("ALTER TABLE hospitals ADD COLUMN contact_email TEXT NOT NULL DEFAULT ''");
+  if (!hospitalColumns.has('contact_verified_at')) db.exec("ALTER TABLE hospitals ADD COLUMN contact_verified_at TEXT");
 }
 async function fetchCmsRows() {
   const headers = {
@@ -268,6 +271,10 @@ function hospitalFilter(filters = {}) {
   if (filters.state) { clauses.push('state=@state'); params.state = String(filters.state).slice(0,2); }
   if (filters.type) { clauses.push('hospital_type LIKE @type'); params.type = `%${String(filters.type).slice(0,100)}%`; }
   if (filters.leadStatus) { clauses.push('lead_status=@leadStatus'); params.leadStatus = String(filters.leadStatus).slice(0,40); }
+  if (filters.followUp === 'overdue') clauses.push("follow_up_date < date('now','localtime') AND follow_up_date IS NOT NULL");
+  else if (filters.followUp === 'today') clauses.push("follow_up_date = date('now','localtime')");
+  else if (filters.followUp === 'upcoming') clauses.push("follow_up_date > date('now','localtime')");
+  else if (filters.followUp === 'none') clauses.push("(follow_up_date IS NULL OR follow_up_date='')");
   if (filters.source) { clauses.push('source=@source'); params.source = String(filters.source).slice(0,100); }
   const importMonth = String(filters.importMonth || '');
   if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
@@ -312,7 +319,9 @@ function queryHospitals(filters = {}, limit = 200, offset = 0) {
   const { where, params } = hospitalFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals ${where} ORDER BY state,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
+  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,
+    (CASE WHEN COALESCE(phone,'')<>'' THEN 20 ELSE 0 END + CASE WHEN COALESCE(website,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(address,'')<>'' AND COALESCE(city,'')<>'' AND COALESCE(state,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(hospital_type,'')<>'' THEN 10 ELSE 0 END + CASE WHEN imported_at >= datetime('now','-90 days') THEN 10 ELSE 0 END + CASE WHEN lead_status='Qualified' THEN 10 WHEN lead_status IN ('Contacted','Meeting Booked','Proposal Sent','Won') THEN 20 ELSE 0 END) AS lead_score
+    FROM hospitals ${where} ORDER BY lead_score DESC,state,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
 }
 function countHospitals(filters = {}) {
   const { where, params } = hospitalFilter(filters);
@@ -360,6 +369,9 @@ function registerIpc() {
       states: db.prepare('SELECT COUNT(DISTINCT state) n FROM hospitals').get().n,
       stateCount: US_STATES.length,
       savedPlaceIds: db.prepare('SELECT COUNT(*) n FROM google_place_ids').get().n,
+      followUpsToday: db.prepare("SELECT COUNT(*) n FROM hospitals WHERE follow_up_date=date('now','localtime')").get().n,
+      followUpsOverdue: db.prepare("SELECT COUNT(*) n FROM hospitals WHERE follow_up_date < date('now','localtime')").get().n,
+      highPotential: db.prepare("SELECT COUNT(*) n FROM hospitals WHERE (CASE WHEN COALESCE(phone,'')<>'' THEN 20 ELSE 0 END + CASE WHEN COALESCE(website,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(address,'')<>'' AND COALESCE(city,'')<>'' AND COALESCE(state,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(hospital_type,'')<>'' THEN 10 ELSE 0 END + CASE WHEN imported_at >= datetime('now','-90 days') THEN 10 ELSE 0 END + CASE WHEN lead_status='Qualified' THEN 10 WHEN lead_status IN ('Contacted','Meeting Booked','Proposal Sent','Won') THEN 20 ELSE 0 END) >= 60").get().n,
       lastImport: db.prepare("SELECT started_at,finished_at,status,imported,details FROM import_runs WHERE source='CMS Hospital General Information' ORDER BY id DESC LIMIT 1").get() || null
     };
   });
@@ -375,11 +387,15 @@ function registerIpc() {
     const id = String(input?.facilityId || '').trim();
     const status = String(input?.status || '');
     const notes = String(input?.notes || '');
+    const followUpDate = String(input?.followUpDate || '').trim();
+    const contactEmail = String(input?.contactEmail || '').trim().toLowerCase();
     const allowed = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
     if (!/^(?:\d{4,12}|NPI-\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
     if (!allowed.includes(status)) throw new Error('Invalid lead status.');
     if (notes.length > 5000) throw new Error('Notes must be 5,000 characters or fewer.');
-    const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=? WHERE facility_id=?').run(status, notes, id);
+    if (followUpDate && (!/^\d{4}-\d{2}-\d{2}$/.test(followUpDate) || Number.isNaN(Date.parse(followUpDate)))) throw new Error('Enter a valid follow-up date.');
+    if (contactEmail && (contactEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))) throw new Error('Enter a valid email address.');
+    const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=?,follow_up_date=?,contact_email=? WHERE facility_id=?').run(status, notes, followUpDate || null, contactEmail, id);
     if (!result.changes) throw new Error('Hospital record was not found.');
     return { saved: true };
   });
