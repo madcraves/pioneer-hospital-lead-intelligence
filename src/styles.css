@@ -130,3 +130,24 @@ button:focus-visible,a:focus-visible{outline:3px solid #62aaa4;outline-offset:3p
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Alternate premium palette: graphite, indigo and soft lavender */
+:root{--canvas:#f6f6fb;--surface:#fff;--surface-soft:#faf9ff;--ink:#25283a;--muted:#777b91;--line:#e8e7f0;--navy:#20243a;--navy-2:#2c3150;--accent:#6658c8;--accent-hover:#5144ae;--focus:rgba(102,88,200,.17)}
+body{background:var(--canvas);color:var(--ink)}
+.sidebar{background:linear-gradient(160deg,#20243a 0%,#292d49 58%,#35345c 100%);box-shadow:10px 0 30px rgba(32,36,58,.09)}
+.logo{background:linear-gradient(145deg,#fff,#e8e5ff);color:#5144ae}
+.nav:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.08)}
+.nav.active{background:linear-gradient(100deg,rgba(102,88,200,.38),rgba(129,113,205,.22));border-color:rgba(190,181,255,.2);box-shadow:inset 3px 0 #b5aaff}
+.eyebrow{color:#6658c8}h1{color:#272b43}
+.stats article:before{background:linear-gradient(180deg,#897de0,#c0b9f0)}.stats strong{color:#37345f}
+.panelhead h2,.settingsCard h3{color:#343454}
+.primary{background:linear-gradient(135deg,#6658c8,#7968d6);box-shadow:0 3px 10px rgba(102,88,200,.17)}
+.primary:hover{background:linear-gradient(135deg,#5649b5,#6959c6);box-shadow:0 6px 15px rgba(102,88,200,.23)}
+.secondary{background:#f0eff8;color:#4b4b70;border:1px solid #e7e5f2}.secondary:hover{background:#e8e6f5;border-color:#dcd9ef}
+.filters input:focus,.filters select:focus,.keyrow input:focus,.wideInput:focus,.leadStatus:focus,.leadNotes:focus{border-color:#9a90df;box-shadow:0 0 0 3px var(--focus)}
+.status{background:#f8f7fc;border-color:#eae8f4;color:#656780}th{background:#f7f6fc;color:#777792}tbody tr:hover{background:#faf9ff}
+.notice{background:#f5f3fc;border-color:#e9e5f7;color:#62617e}.notice a,.placeCard a,.externalLink{color:#5d50b8}
+.sourceTag{background:#f0edfc;color:#5d50b8;border-color:#e5e0fa}
+.placeCard:hover{border-color:#d8d2f3;box-shadow:0 7px 20px rgba(64,55,126,.08)}button:focus-visible,a:focus-visible{outline-color:#9a90df}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
