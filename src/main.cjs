@@ -1,12 +1,10 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
 const path = require('node:path');
-const http = require('node:http');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const Database = require('better-sqlite3');
 const { autoUpdater } = require('electron-updater');
-const { parseSpreadsheetId, createOAuthClient, syncRows } = require('./google-sheets.cjs');
 const { normalizeCmsRow, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('./cms-utils.cjs');
 const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('./cms-source.cjs');
 const { validateHospitalDatabase } = require('./database-safety.cjs');
@@ -310,59 +308,6 @@ function countHospitals(filters = {}) {
   const { where, params } = hospitalFilter(filters);
   return Number(db.prepare(`SELECT COUNT(*) AS count FROM hospitals ${where}`).get(params).count || 0);
 }
-function sheetsStatePath() { return path.join(app.getPath('userData'), 'google-sheets-state.enc'); }
-function readSheetsState() {
-  const file = sheetsStatePath(); if (!fs.existsSync(file)) return null;
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable.');
-  return JSON.parse(safeStorage.decryptString(fs.readFileSync(file)));
-}
-function writeEncryptedFile(filePath, value, unavailableMessage) {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error(unavailableMessage);
-  const temporaryPath = filePath + '.tmp-' + crypto.randomBytes(8).toString('hex');
-  try {
-    fs.writeFileSync(temporaryPath, safeStorage.encryptString(value), { mode: 0o600, flag: 'wx' });
-    fs.renameSync(temporaryPath, filePath);
-  } catch (error) {
-    try { fs.rmSync(temporaryPath, { force: true }); } catch {}
-    throw error;
-  }
-}
-function writeSheetsState(state) {
-  writeEncryptedFile(sheetsStatePath(), JSON.stringify(state), 'Windows secure storage is unavailable; Google credentials were not saved.');
-}
-async function connectGoogleSheets() {
-  const state = readSheetsState();
-  if (!state?.clientId || !state?.clientSecret || !state?.spreadsheetUrl) throw new Error('Save your Google OAuth Client ID, client secret and Google Sheet URL first.');
-  parseSpreadsheetId(state.spreadsheetUrl);
-  const nonce = crypto.randomBytes(24).toString('hex');
-  const server = http.createServer();
-  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-  const port = server.address().port;
-  const redirectUri = 'http://127.0.0.1:' + port + '/oauth2callback';
-  const client = createOAuthClient(state, redirectUri);
-  const pkce = await client.generateCodeVerifierAsync();
-  const authUrl = client.generateAuthUrl({ access_type: 'offline', prompt: 'consent', scope: ['https://www.googleapis.com/auth/spreadsheets'], state: nonce, code_challenge: pkce.codeChallenge, code_challenge_method: 'S256' });
-  let timeout;
-  const result = new Promise((resolve, reject) => {
-    timeout = setTimeout(() => { server.close(); reject(new Error('Google sign-in timed out. Please try Connect again.')); }, 5 * 60 * 1000);
-    server.on('request', async (req, res) => {
-      try {
-        const url = new URL(req.url, redirectUri);
-        if (url.pathname !== '/oauth2callback') { res.writeHead(404).end('Not found'); return; }
-        if (url.searchParams.get('state') !== nonce) throw new Error('Google OAuth state validation failed.');
-        if (url.searchParams.get('error')) throw new Error('Google authorization was denied: ' + url.searchParams.get('error'));
-        const code = url.searchParams.get('code'); if (!code) throw new Error('Google did not return an authorization code.');
-        const tokenResponse = await client.getToken({ code, codeVerifier: pkce.codeVerifier });
-        if (!tokenResponse.tokens.refresh_token) throw new Error('Google did not issue a refresh token. Revoke this app in Google Account permissions and reconnect.');
-        writeSheetsState({ ...state, tokens: tokenResponse.tokens });
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end('<!doctype html><title>Connected</title><h2>Google Sheets connected.</h2><p>You can close this window and return to Pioneer Billing.</p>');
-        clearTimeout(timeout); server.close(); resolve({ connected: true });
-      } catch (error) { res.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error.message || error)); clearTimeout(timeout); server.close(); reject(error); }
-    });
-  });
-  try { await shell.openExternal(authUrl); } catch (error) { clearTimeout(timeout); server.close(); throw new Error('Could not open Google sign-in in your browser: ' + String(error.message || error)); }
-  return result;
-}
 function keyPath() { return path.join(app.getPath('userData'), 'google-places-key.enc'); }
 function readPlacesKey() {
   const file = keyPath();
@@ -433,28 +378,6 @@ function registerIpc() {
     return queryNppesRegistry(request, request.limit, request.offset);
   });
   ipcMain.handle('nppes:count', (event, filters) => { assertTrustedSender(event); return countNppesRegistry(filters || {}); });
-  ipcMain.handle('sheets:status', event => {
-    assertTrustedSender(event); const state = readSheetsState();
-    return { configured: !!(state?.clientId && state?.clientSecret && state?.spreadsheetUrl), connected: !!state?.tokens?.refresh_token, spreadsheetUrl: state?.spreadsheetUrl || '' };
-  });
-  ipcMain.handle('sheets:save-config', (event, input) => {
-    assertTrustedSender(event); if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable.');
-    const clientId = String(input?.clientId || '').trim(), clientSecret = String(input?.clientSecret || '').trim(), spreadsheetUrl = String(input?.spreadsheetUrl || '').trim();
-    if (!clientId.endsWith('.apps.googleusercontent.com')) throw new Error('Enter a valid Google OAuth Desktop Client ID.');
-    if (clientSecret.length < 8 || clientSecret.length > 500) throw new Error('Enter a valid Google OAuth client secret.');
-    parseSpreadsheetId(spreadsheetUrl); const previous = readSheetsState() || {};
-    writeSheetsState({ clientId, clientSecret, spreadsheetUrl, tokens: previous.clientId === clientId ? previous.tokens : null }); return { saved: true };
-  });
-  ipcMain.handle('sheets:connect', async event => { assertTrustedSender(event); return connectGoogleSheets(); });
-  ipcMain.handle('sheets:sync', async (event, filters) => {
-    assertTrustedSender(event); const state = readSheetsState();
-    if (!state?.tokens?.refresh_token) throw new Error('Connect your Google account first.');
-    const client = createOAuthClient(state, 'http://127.0.0.1'); client.setCredentials(state.tokens);
-    client.on('tokens', tokens => { try { writeSheetsState({ ...state, tokens: { ...state.tokens, ...tokens } }); } catch {} });
-    const rows = queryHospitals(filters || {}, 100000, 0);
-    if (!rows.length) return { scanned: 0, appended: 0, updated: 0, duplicatesSkipped: 0 };
-    return syncRows(client, state.spreadsheetUrl, rows);
-  });
   ipcMain.handle('places:key-status', event => {
     assertTrustedSender(event);
     return { configured: !!readPlacesKey(), secureStorage: safeStorage.isEncryptionAvailable() };
