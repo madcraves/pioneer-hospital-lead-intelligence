@@ -56,6 +56,19 @@
     <section id="settingsView" class="view panel hidden">
       <div class="panelhead"><div><h2>Settings & integrations</h2><p>Configure your Google Maps Platform connection</p></div></div>
       <div class="settingsCard">
+        <h3>Google Sheets CRM Sync</h3>
+        <p>Connect your Google account, paste the destination spreadsheet link, then sync the hospital records in your local CRM. Only CMS/NPPES CRM records are sent; Google Places results are excluded.</p>
+        <label for="sheetsClientId">Google OAuth Desktop Client ID</label>
+        <input id="sheetsClientId" class="wideInput" type="text" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com">
+        <label for="sheetsClientSecret">Google OAuth Client Secret</label>
+        <input id="sheetsClientSecret" class="wideInput" type="password" autocomplete="off" placeholder="Paste OAuth client secret">
+        <label for="sheetsUrl">Google Sheet URL</label>
+        <input id="sheetsUrl" class="wideInput" type="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/.../edit">
+        <div class="keyrow sheetsButtons"><button id="saveSheetsConfig" class="secondary">Save settings securely</button><button id="connectSheets" class="primary">Connect Google account</button><button id="syncSheets" class="primary">Sync records to Sheet</button></div>
+        <div id="sheetsStatus" class="status" role="status">Google Sheets is not configured.</div>
+        <small class="muted">Create an OAuth 2.0 Client ID with application type Desktop app in Google Cloud Console and enable Google Sheets API. Credentials and refresh tokens are encrypted with Windows secure storage. The first sync creates Pioneer Billing headers in a blank sheet; existing matching Hospital IDs are skipped.</small>
+      </div>
+      <div class="settingsCard">
         <h3>Google Places API (New)</h3>
         <p>Enable Places API (New) and billing in Google Cloud Console. Restrict the API key to Places API (New), set usage quotas and budget alerts, then paste the key below.</p>
         <label for="googleKey">Google Maps Platform API key</label>
