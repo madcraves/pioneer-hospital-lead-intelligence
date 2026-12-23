@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   states: () => ipcRenderer.invoke('hospitals:states'),
   importCms: () => ipcRenderer.invoke('cms:import'),
   exportCsv: filters => ipcRenderer.invoke('hospitals:export', filters),
+  backupDatabase: () => ipcRenderer.invoke('database:backup'),
   placesKeyStatus: () => ipcRenderer.invoke('places:key-status'),
   savePlacesKey: key => ipcRenderer.invoke('places:save-key', key),
   searchPlaces: input => ipcRenderer.invoke('places:search', input),
