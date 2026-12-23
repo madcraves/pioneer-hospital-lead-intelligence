@@ -434,7 +434,7 @@ function registerIpc() {
     const headers = Object.keys(rows[0]);
     const quote = value => {
       let text = String(value ?? '');
-      if (/^[\\u0000-\\u0020]*[=+\\-@]/.test(text)) text = "'" + text;
+      if (/^[\x00-\x20]*[=+\-@]/.test(text)) text = "'" + text;
       return `"${text.replace(/"/g, '""')}"`;
     };
     const csv = [headers.map(quote).join(','), ...rows.map(row => headers.map(key => quote(row[key])).join(','))].join(String.fromCharCode(13,10));
