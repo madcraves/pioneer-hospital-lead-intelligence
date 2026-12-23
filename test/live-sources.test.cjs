@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('../src/cms-source.cjs');
 
-test('CMS Hospital General Information official dataset page exposes a current CSV with facility records', async () => {
+test('CMS Hospital General Information resolves its official CSV and returns facility records', async () => {
   const headers = {
     Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
     'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)'
