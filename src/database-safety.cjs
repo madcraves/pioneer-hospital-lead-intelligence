@@ -1,15 +1,14 @@
 'use strict';
 
 const fs = require('node:fs');
-const Database = require('better-sqlite3');
-
 function validateHospitalDatabase(filePath, DatabaseCtor = Database) {
   if (!filePath || !fs.existsSync(filePath)) throw new Error('The selected database file does not exist.');
   const stat = fs.statSync(filePath);
   if (!stat.isFile() || stat.size < 100) throw new Error('The selected file is empty or is not a valid SQLite database.');
   let candidate;
   try {
-    candidate = new DatabaseCtor(filePath, { readonly: true, fileMustExist: true });
+    const SqliteDatabase = DatabaseCtor || require('better-sqlite3');
+    candidate = new SqliteDatabase(filePath, { readonly: true, fileMustExist: true });
     const integrity = candidate.pragma('integrity_check');
     if (!Array.isArray(integrity) || integrity.length !== 1 || integrity[0].integrity_check !== 'ok') {
       throw new Error('SQLite integrity check failed for the selected database.');
