@@ -1,23 +1,30 @@
 # Pioneer Billing – Hospital Lead Intelligence
 
-Windows desktop application for researching US hospital prospects. Version `0.2.0` is a hardened beta foundation, not yet a certified production release.
+Windows desktop application for researching US hospital prospects. Version `0.3.0` is an advanced release candidate; live integrations and signed distribution still require release validation.
 
 ## What is implemented
 
 - Electron desktop shell with context isolation, sandboxed renderer, restrictive Content Security Policy, IPC sender checks, and single-instance lock.
 - Local SQLite database for CMS Hospital General Information records.
 - CMS API pagination, field normalization, validation, transactional upserts, import history, state/type/search filters, and CSV export.
+- Supplementary NPPES NPI Registry discovery for hospital-taxonomy organizations across US states and DC, with source attribution and a documented 1,200-record-per-query API cap.
+- Local lead pipeline statuses (New, Qualified, Contacted, Meeting Booked, Proposal Sent, Won, Lost) and notes for CMS/NPPES records.
+- User-triggered SQLite online backup.
 - Official Google Places API (New) live hospital search, with secure-at-rest API-key storage through Windows `safeStorage`.
 - Google Maps result display, Google Maps deep links, and optional saving of Google Place IDs.
 - Google Places response fields are transient: Maps names, addresses, phone numbers, websites, and other Places content are not written to the CRM database or CSV export.
 - Unit tests for CMS normalization and response-envelope handling.
-- Windows NSIS installer configuration and CI build workflow.
+- Windows NSIS installer configuration, CI tests/security audit, and GitHub Releases-based automatic update checks for packaged builds.
 
 ## Data coverage and limitations
 
-The CMS Hospital General Information dataset is a public CMS dataset of hospitals registered with Medicare. The Provider Data Catalog currently describes approximately 5,435 records and 38 columns; it is not a complete census of every hospital in the United States. Non-Medicare facilities and additional hospital categories require separate public-source adapters and reconciliation. Never describe the CMS import alone as a complete list of all US hospitals.
+The CMS Hospital General Information dataset lists hospitals registered with Medicare (currently about 5,435 records and 38 columns). It is not a complete census of every US hospital. NPPES adds organizations with hospital-related taxonomy descriptions, but NPI issuance does not verify licensing, accreditation, or current operation. NPPES API queries are limited to 1,200 results per state query; any cap or state failure is reported. Results from CMS and NPPES may overlap and are not yet fully entity-resolved. Do not represent the combined dataset as a guaranteed complete census.
 
 Google Places Text Search is a live discovery feature, not a bulk lead-export source. Google Places content is not persisted or exported by this app. Only exempt Google Place IDs may be saved. Google documents a maximum of 60 Text Search results across all pages for a query, subject to change. Use a focused city/state query and review the results in the live view.
+
+## Automatic updates
+
+Packaged Windows builds check the public GitHub Releases feed and download updates in the background. Tagged releases are published by GitHub Actions. A trusted code-signing certificate and signed installer verification are still required for a professional Windows distribution experience.
 
 ## Google Maps setup
 
@@ -49,6 +56,8 @@ npm run dist
 The NSIS installer is generated under `release/`. CI runs tests and builds a Windows installer artifact on pushes and pull requests. Code signing, trusted update hosting, and end-to-end validation on a clean Windows machine are still required before a public production rollout.
 
 ## Local data and backup
+
+Use the in-app **Backup database** control to create a consistent SQLite backup. Keep backups in a secure location and test restoration before relying on them.
 
 The SQLite database is stored under Electron's application user-data directory in `data/pioneer-hospitals.sqlite`. Back up the database before reinstalling or changing machines. The encrypted Google API key is stored separately in the same user-data directory and is not part of the repository or database export.
 
