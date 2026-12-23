@@ -291,3 +291,7 @@ next.id = 'nextMapsPage'; next.className = 'secondary hidden'; next.textContent 
 $('mapsResults').after(next);
 $('googlePolicyLink').addEventListener('click', event => { event.preventDefault(); window.pioneer.openExternal('https://developers.google.com/maps/documentation/places/web-service/policies').catch(() => {}); });
 refresh(true).catch(error => setStatus(`Database error: ${error.message}`));
+window.pioneer.getAppVersion().then(version => {
+  const footer = document.querySelector('.appfoot');
+  if (footer && version) footer.textContent = `Pioneer Billing Healthcare Lead Intelligence · Version ${version} · Local-first desktop application`;
+}).catch(() => {});
