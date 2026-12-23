@@ -11,10 +11,10 @@ Windows desktop application for researching US hospital prospects. Version `0.3.
 - Local lead pipeline statuses (New, Qualified, Contacted, Meeting Booked, Proposal Sent, Won, Lost) and notes for CMS/NPPES records.
 - User-triggered SQLite online backup and restore, with integrity/schema validation, automatic pre-restore backup, and rollback protection.
 - Official Google Places API (New) live hospital search, with secure-at-rest API-key storage through Windows `safeStorage`.
-- Google Maps result display, Google Maps deep links, and optional saving of Google Place IDs.
+- Google Maps result display and Google Maps deep links. Place IDs are captured automatically and deduplicated across searches; only Place IDs are persisted, not Google Places content.
 - Google Places response fields are transient: Maps names, addresses, phone numbers, websites, and other Places content are not written to the CRM database or CSV export.
 - Deterministic unit tests for CMS CSV discovery/parsing, CMS/NPPES normalization, database restore validation, Google Sheets upsert batching, and JavaScript syntax. Live CMS and NPPES smoke tests run separately from the unit suite.
-- Windows NSIS installer configuration, CI tests/security audit, and GitHub Releases-based automatic update checks for packaged builds.
+- Windows NSIS installer configuration, CI tests/security audit, and GitHub Releases-based automatic update checks for packaged builds. The desktop header includes a manual **Check for updates** action and a restart/install action after a newer build downloads.
 
 ## Data coverage and limitations
 
