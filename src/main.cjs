@@ -295,7 +295,7 @@ function registerIpc() {
       states: db.prepare('SELECT COUNT(DISTINCT state) n FROM hospitals').get().n,
       stateCount: US_STATES.length,
       savedPlaceIds: db.prepare('SELECT COUNT(*) n FROM google_place_ids').get().n,
-      lastImport: db.prepare('SELECT started_at,finished_at,status,imported,details FROM import_runs ORDER BY id DESC LIMIT 1').get() || null
+      lastImport: db.prepare("SELECT started_at,finished_at,status,imported,details FROM import_runs WHERE source='CMS Hospital General Information' ORDER BY id DESC LIMIT 1").get() || null
     };
   });
   ipcMain.handle('hospitals:list', (event, filters) => { assertTrustedSender(event); return queryHospitals(filters || {}); });
@@ -418,7 +418,11 @@ function registerIpc() {
     const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, { defaultPath: 'pioneer-hospital-leads.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] });
     if (canceled || !filePath) return { cancelled: true };
     const headers = Object.keys(rows[0]);
-    const quote = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const quote = value => {
+      let text = String(value ?? '');
+      if (/^[\\u0000-\\u0020]*[=+\\-@]/.test(text)) text = "'" + text;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
     const csv = [headers.map(quote).join(','), ...rows.map(row => headers.map(key => quote(row[key])).join(','))].join(String.fromCharCode(13,10));
     fs.writeFileSync(filePath, String.fromCharCode(0xFEFF) + csv, 'utf8');
     return { cancelled: false, count: rows.length, filePath };
