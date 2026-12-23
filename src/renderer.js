@@ -103,7 +103,7 @@ $('importBtn').addEventListener('click', async () => {
   finally { busy = false; $('importBtn').disabled = false; }
 });
 $('exportBtn').addEventListener('click', async () => {
-  try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} CMS records to ${result.filePath}`); }
+  try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} hospital records to ${result.filePath}`); }
   catch (error) { setStatus(`Export failed: ${error.message}`); }
 });
 $('mapsSearchBtn').addEventListener('click', () => searchMaps(false));
