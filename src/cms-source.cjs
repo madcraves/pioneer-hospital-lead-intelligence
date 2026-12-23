@@ -1,8 +1,9 @@
 'use strict';
 
 const CMS_DATASET_PAGE = 'https://data.cms.gov/provider-data/dataset/xubh-q36u';
+const CMS_CSV_FALLBACK_URL = 'https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv';
 
-function findCmsCsvUrl(html, baseUrl = CMS_DATASET_PAGE) {
+function findCmsCsvUrl(html, baseUrl = CMS_DATASET_PAGE, fallbackUrl = CMS_CSV_FALLBACK_URL) {
   const source = String(html || '').replace(/\\\//g, '/').replace(/&amp;/g, '&');
   const matches = source.match(/(?:https?:\/\/|\/)[^"'\s<>]*?\.csv(?:\?[^"'\s<>]*)?/gi) || [];
   const candidates = new Set();
@@ -14,8 +15,12 @@ function findCmsCsvUrl(html, baseUrl = CMS_DATASET_PAGE) {
   }
   const result = [...candidates].find(url => /hospital.*general.*information/i.test(decodeURIComponent(new URL(url).pathname)))
     || [...candidates][0];
-  if (!result) throw new Error('CMS Hospital General Information CSV link was not found on the official dataset page.');
-  return result;
+  if (result) return result;
+  if (fallbackUrl) {
+    const fallback = new URL(fallbackUrl);
+    if (fallback.protocol === 'https:' && fallback.hostname === 'data.cms.gov' && fallback.pathname.toLowerCase().endsWith('.csv')) return fallback.href;
+  }
+  throw new Error('CMS Hospital General Information CSV link was not found on the official dataset page, and no valid fallback URL is configured.');
 }
 
 function parseCsv(text) {
@@ -48,4 +53,4 @@ function parseCsv(text) {
   return rows.map(values => Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ''])));
 }
 
-module.exports = { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv };
+module.exports = { CMS_DATASET_PAGE, CMS_CSV_FALLBACK_URL, findCmsCsvUrl, parseCsv };
