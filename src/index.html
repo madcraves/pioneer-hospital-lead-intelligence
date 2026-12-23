@@ -43,11 +43,12 @@
     </section>
 
     <section id="mapsView" class="view panel hidden">
-      <div class="panelhead"><div><h2>Google Maps hospital discovery</h2><p>Live search via the official Google Places API (New)</p></div><span class="sourceTag">GOOGLE MAPS</span></div>
+      <div class="panelhead"><div><h2>Google Maps hospital discovery</h2><p>Live search via the official Google Places API (New)</p></div></div>
       <div class="filters mapsfilters"><input id="mapsQuery" placeholder="e.g. hospitals in Austin, Texas" aria-label="Google Maps hospital search"><button id="mapsSearchBtn" class="primary">Search hospitals</button></div>
       <div id="mapsStatus" class="status" role="status">Configure your Google Places API key in Settings to start a live search.</div>
       <div id="mapsResults" class="mapsresults"><div class="empty">Search results will appear here.</div></div>
-      <div class="notice"><b>Google Maps data handling:</b> Google Maps place details are shown live and are not added to your CRM database or CSV exports. Only Google Place IDs may be saved. This follows Google's Places storage restrictions. <a href="https://developers.google.com/maps/documentation/places/web-service/policies" id="googlePolicyLink">Review Google Places policies</a>. Google Maps attribution applies.</div>
+      <div class="googleAttribution" translate="no">Google Maps</div>
+      <div class="notice"><b>Google Maps data handling:</b> Google Maps place details are shown live and are not added to your CRM database or CSV exports. Only Google Place IDs may be saved. This follows Google's Places storage restrictions. <a href="https://developers.google.com/maps/documentation/places/web-service/policies" id="googlePolicyLink">Review Google Places policies</a>. Google Maps results are ranked primarily by relevance, distance, and prominence. Attribution applies.</div>
     </section>
 
     <section id="settingsView" class="view panel hidden">
