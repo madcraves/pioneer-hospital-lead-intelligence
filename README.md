@@ -20,13 +20,13 @@ Windows desktop application for researching US hospitals, clinics, medical group
 
 The CMS Hospital General Information dataset lists hospitals registered with Medicare (currently about 5,435 records and 38 columns). It is not a complete census of every US hospital. NPPES adds organizations with hospital-related taxonomy descriptions, but NPI issuance does not verify licensing, accreditation, or current operation. NPPES API queries are limited to 1,200 results per state query; any cap or state failure is reported. Results from CMS and NPPES may overlap and are not yet fully entity-resolved. Do not represent the combined dataset as a guaranteed complete census.
 
-Google Places Text Search is a live discovery feature, not a bulk lead-export source. Google Places content is not persisted or exported by this app. Only exempt Google Place IDs may be saved. Google documents a maximum of 60 Text Search results across all pages for a query, subject to change. Choose a healthcare category, enter a US city/state and optional specialty keywords, then review only newly discovered place IDs in the live view. Google Places content is transient and is not available for bulk export or CRM storage.
+Google Places Text Search powers the live Google Maps Data Extractor. It is a discovery feature, not a bulk lead-export source. Google Places content is not persisted or exported by this app. Only exempt Google Place IDs may be saved. Google documents a maximum of 60 Text Search results across all pages for a query, subject to change. Choose a healthcare category, enter a US city/state and optional specialty keywords, then review only newly discovered place IDs in the live view. Google Places content is transient and is not available for bulk export or CRM storage.
 
 ## Automatic updates
 
 Packaged Windows builds check the public GitHub Releases feed and download updates in the background. Tagged releases are published by GitHub Actions. A trusted code-signing certificate and signed installer verification are still required for a professional Windows distribution experience.
 
-## Google Maps setup
+## Google Maps Data Extractor setup
 
 1. Open Google Cloud Console and select/create a project.
 2. Enable **Places API (New)** and configure billing.
