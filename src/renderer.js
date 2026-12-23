@@ -70,7 +70,11 @@ async function searchMaps(useNextPage = false) {
     const result = await window.pioneer.searchPlaces({ query, nextPageToken: useNextPage ? nextPageToken : null });
     nextPageToken = result.nextPageToken;
     renderMapsResults(result.places || []);
-    $('mapsStatus').textContent = `${(result.places || []).length} live result(s). Google Maps data is not saved to your CRM.`;
+    const shown = (result.places || []).length;
+    const skipped = Number(result.duplicateCount || 0);
+    $('mapsStatus').textContent = shown
+      ? `${shown} new hospital(s) found. ${skipped ? skipped + ' previously captured duplicate(s) hidden.' : ''} Place IDs are remembered so these results will not be shown again.`
+      : `No new hospitals in this result page. ${skipped} previously captured duplicate(s) were hidden. Try another city or search phrase.`;
     $('nextMapsPage').classList.toggle('hidden', !nextPageToken);
   } catch (error) {
     $('mapsStatus').textContent = error.message;
@@ -81,6 +85,38 @@ for (const button of document.querySelectorAll('.nav')) button.addEventListener(
 $('filterBtn').addEventListener('click', () => refresh(true).catch(e => setStatus(e.message)));
 $('prevPage').addEventListener('click', () => { if (currentPage > 0) { currentPage--; refresh().catch(e => setStatus(e.message)); } });
 $('nextPage').addEventListener('click', () => { currentPage++; refresh().catch(e => setStatus(e.message)); });
+$('checkUpdatesBtn').addEventListener('click', async () => {
+  const button = $('checkUpdatesBtn');
+  button.disabled = true;
+  $('updateStatus').textContent = 'Checking for application updates…';
+  try {
+    const result = await window.pioneer.checkForUpdates();
+    if (!result.supported) $('updateStatus').textContent = result.message;
+    else $('updateStatus').textContent = result.updateInfo?.version
+      ? 'Update check started. Latest version: ' + result.updateInfo.version
+      : 'Update check started. Waiting for the update service…';
+  } catch (error) { $('updateStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+$('installUpdateBtn').addEventListener('click', async () => {
+  const button = $('installUpdateBtn');
+  button.disabled = true;
+  $('updateStatus').textContent = 'Restarting to install the downloaded update…';
+  try { await window.pioneer.installUpdate(); }
+  catch (error) { $('updateStatus').textContent = error.message; button.disabled = false; }
+});
+window.pioneer.onUpdateStatus(update => {
+  if (!update) return;
+  if (update.status === 'checking') $('updateStatus').textContent = 'Checking for updates…';
+  else if (update.status === 'available') $('updateStatus').textContent = 'Version ' + update.version + ' found. Downloading automatically…';
+  else if (update.status === 'not-available') $('updateStatus').textContent = 'You are using the latest available version (' + update.version + ').';
+  else if (update.status === 'downloading') $('updateStatus').textContent = 'Downloading update… ' + update.percent + '%';
+  else if (update.status === 'downloaded') {
+    $('updateStatus').textContent = 'Version ' + update.version + ' is downloaded and ready to install.';
+    $('installUpdateBtn').classList.remove('hidden');
+    $('checkUpdatesBtn').classList.add('hidden');
+  } else if (update.status === 'error') $('updateStatus').textContent = 'Update service: ' + update.message;
+});
 $('backupBtn').addEventListener('click', async () => {
   if (busy) return;
   busy = true; $('backupBtn').disabled = true;
