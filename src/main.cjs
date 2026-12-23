@@ -293,11 +293,12 @@ function queryNppesRegistry(filters = {}, limit = 200, offset = 0) {
   const { where, params } = nppesRegistryFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  return db.prepare(\`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals \${where} ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset\`).all({ ...params, rowLimit, rowOffset });
+  const sql = 'SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals ' + where + ' ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset';
+  return db.prepare(sql).all({ ...params, rowLimit, rowOffset });
 }
 function countNppesRegistry(filters = {}) {
   const { where, params } = nppesRegistryFilter(filters);
-  return db.prepare(\`SELECT COUNT(*) AS count FROM hospitals \${where}\`).get(params).count;
+  return db.prepare('SELECT COUNT(*) AS count FROM hospitals ' + where).get(params).count;
 }
 function queryHospitals(filters = {}, limit = 200, offset = 0) {') + '%'; }
   if (category === 'clinic') clauses.push("hospital_type LIKE '%Clinic/Center%'");
@@ -613,7 +614,9 @@ function registerIpc() {
     const xmlEscape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
     const cell = (value, style = '') => {
       let safe = String(value ?? '');
-      if (/^[\\x00-\\x20]*[=+\\-@]/.test(safe)) safe = "'" + safe;
+      let firstNonControl = 0;
+      while (firstNonControl < safe.length && safe.charCodeAt(firstNonControl) <= 0x20) firstNonControl++;
+      if ('=+-@'.includes(safe[firstNonControl] || '')) safe = "'" + safe;
       return `<Cell${style ? ` ss:StyleID="${style}"` : ''}><Data ss:Type="String">${xmlEscape(safe)}</Data></Cell>`;
     };
     const headerRow = `<Row>${headers.map(key => cell(key, 'Header')).join('')}</Row>`;
