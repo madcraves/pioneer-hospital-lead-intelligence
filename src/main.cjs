@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('ele
 const path = require('node:path');
 const fs = require('node:fs');
 const Database = require('better-sqlite3');
+const { autoUpdater } = require('electron-updater');
 const { normalizeCmsRow, extractRows, isValidHospitalRecord } = require('./cms-utils.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
@@ -248,7 +249,25 @@ function createWindow() {
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
 else {
-  app.whenReady().then(() => { app.setAppUserModelId(APP_ID); initDb(); registerIpc(); createWindow(); });
+  app.whenReady().then(() => {
+    app.setAppUserModelId(APP_ID);
+    initDb();
+    registerIpc();
+    createWindow();
+    if (app.isPackaged) {
+      autoUpdater.autoDownload = true;
+      autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.on('error', error => {
+        try {
+          const logPath = path.join(app.getPath('userData'), 'updater-errors.log');
+          fs.appendFileSync(logPath, `[${new Date().toISOString()}] ${String(error?.stack || error)}\\n`, 'utf8');
+        } catch {}
+      });
+      autoUpdater.checkForUpdatesAndNotify().catch(error => {
+        try { fs.appendFileSync(path.join(app.getPath('userData'), 'updater-errors.log'), `[${new Date().toISOString()}] ${String(error?.stack || error)}\\n`, 'utf8'); } catch {}
+      });
+    }
+  });
   app.on('second-instance', () => { if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); } });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('before-quit', () => { try { if (db?.open) db.close(); } catch {} });
