@@ -103,6 +103,74 @@ async function importCms() {
     throw error;
   }
 }
+
+async function importNppes() {
+  const run = db.prepare("INSERT INTO import_runs(source,status) VALUES ('NPPES Hospital Taxonomy Search','running')").run();
+  const started = new Date().toISOString();
+  let fetched = 0, imported = 0, cappedStates = [], errors = [];
+  const records = [];
+  try {
+    for (const [state] of US_STATES) {
+      let stateCount = 0;
+      try {
+        for (let skip = 0; skip <= 1000; skip += 200) {
+          const url = new URL('https://npiregistry.cms.hhs.gov/api/');
+          url.searchParams.set('version', '2.1');
+          url.searchParams.set('enumeration_type', 'NPI-2');
+          url.searchParams.set('taxonomy_description', 'Hospital');
+          url.searchParams.set('state', state);
+          url.searchParams.set('limit', '200');
+          url.searchParams.set('skip', String(skip));
+          const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+          if (!response.ok) throw new Error(`NPPES HTTP ${response.status}`);
+          const payload = await response.json();
+          const rows = Array.isArray(payload.results) ? payload.results : [];
+          fetched += rows.length;
+          stateCount += rows.length;
+          for (const item of rows) {
+            const taxonomy = (item.taxonomies || []).find(t => t.primary) || (item.taxonomies || []).find(t => String(t.desc || '').toLowerCase().includes('hospital'));
+            if (!taxonomy || !String(taxonomy.desc || '').toLowerCase().includes('hospital')) continue;
+            const address = (item.addresses || []).find(a => a.address_purpose === 'LOCATION') || (item.addresses || [])[0] || {};
+            const id = String(item.number || '');
+            const name = String(item.basic?.organization_name || '').trim();
+            if (!/^\\d{10}$/.test(id) || !name) continue;
+            records.push({
+              facility_id: `NPI-${id}`, facility_name: name,
+              address: [address.address_1, address.address_2].filter(Boolean).join(', '),
+              city: address.city || '', state: address.state || state,
+              zip_code: String(address.postal_code || '').slice(0, 10),
+              county: '', phone: address.telephone_number || '',
+              hospital_type: taxonomy.desc || 'Hospital',
+              ownership: '', rating: '', website: '',
+              source_updated_at: started
+            });
+          }
+          const total = Number(payload.result_count || 0);
+          if (rows.length < 200 || skip + rows.length >= total) break;
+          if (skip === 1000 && total > 1200) cappedStates.push(state);
+          await new Promise(resolve => setTimeout(resolve, 120));
+        }
+      } catch (error) { errors.push(`${state}: ${String(error.message || error).slice(0,160)}`); }
+    }
+    if (!records.length) throw new Error('NPPES returned no matching hospital organizations. Existing records were preserved.');
+    const upsert = db.prepare(`INSERT INTO hospitals
+      (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
+      VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
+      ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
+      city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
+      hospital_type=excluded.hospital_type,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+    imported = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(records);
+    const status = errors.length || cappedStates.length ? 'partial' : 'success';
+    const details = `Fetched ${fetched} NPI records; ${imported} hospital organizations saved. ${errors.length} state errors. ${cappedStates.length ? '1200-result API cap reached: ' + cappedStates.join(', ') : ''} ${errors.join('; ')}`.slice(0,1000);
+    db.prepare('UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,imported=?,status=?,details=? WHERE id=?').run(imported,status,details,run.lastInsertRowid);
+    return { imported, received: fetched, errors, cappedStates, source: 'NPPES NPI Registry' };
+  } catch (error) {
+    db.prepare("UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,status='failed',details=? WHERE id=?")
+      .run(String(error.message || error).slice(0,1000),run.lastInsertRowid);
+    throw error;
+  }
+}
+
 function queryHospitals(filters = {}) {
   const clauses = [], params = {};
   if (filters.state) { clauses.push('state=@state'); params.state = filters.state; }
@@ -147,7 +215,7 @@ function registerIpc() {
     const status = String(input?.status || '');
     const notes = String(input?.notes || '');
     const allowed = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
-    if (!/^\\d{4,12}$/.test(id)) throw new Error('Invalid CMS facility ID.');
+    if (!/^(?:\\d{4,12}|NPI-\\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
     if (!allowed.includes(status)) throw new Error('Invalid lead status.');
     if (notes.length > 5000) throw new Error('Notes must be 5,000 characters or fewer.');
     const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=? WHERE facility_id=?').run(status, notes, id);
@@ -155,6 +223,7 @@ function registerIpc() {
     return { saved: true };
   });
   ipcMain.handle('cms:import', event => { assertTrustedSender(event); return importCms(); });
+  ipcMain.handle('nppes:import', event => { assertTrustedSender(event); return importNppes(); });
   ipcMain.handle('places:key-status', event => {
     assertTrustedSender(event);
     return { configured: !!readPlacesKey(), secureStorage: safeStorage.isEncryptionAvailable() };
