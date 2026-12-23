@@ -62,7 +62,7 @@ function initDb() {
 async function fetchCmsRows() {
   const headers = {
     Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
-    'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)'
+    'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.1 (+https://pioneerbilling.com)'
   };
   const pageResponse = await fetch(CMS_DATASET_PAGE, { headers, signal: AbortSignal.timeout(45000) });
   if (!pageResponse.ok) throw new Error(`CMS dataset page returned HTTP ${pageResponse.status}. Existing records were preserved.`);
@@ -127,7 +127,7 @@ async function importNppes() {
           url.searchParams.set('state', state);
           url.searchParams.set('limit', '200');
           url.searchParams.set('skip', String(skip));
-          const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(30000) });
+          const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.1 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(30000) });
           if (!response.ok) throw new Error(`NPPES HTTP ${response.status}`);
           const payload = await response.json();
           const rows = Array.isArray(payload.results) ? payload.results : [];
