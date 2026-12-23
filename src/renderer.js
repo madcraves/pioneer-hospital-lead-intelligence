@@ -201,6 +201,7 @@ $('exportExcelBtn').addEventListener('click', async () => {
 });
 $('nppesCategory').addEventListener('change', () => {
   $('nppesSpecialty').classList.toggle('hidden', $('nppesCategory').value !== 'doctor');
+  refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 });
 $('nppesState').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
 $('nppesCity').addEventListener('keydown', event => { if (event.key === 'Enter') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }); });
