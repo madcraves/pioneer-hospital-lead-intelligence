@@ -273,6 +273,32 @@ function hospitalFilter(filters = {}) {
   }
   return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
 }
+function nppesRegistryFilter(filters = {}) {
+  const clauses = ["source='NPPES NPI Registry'"];
+  const params = {};
+  const state = String(filters.state || '').trim().toUpperCase();
+  const city = String(filters.city || '').trim().slice(0, 80);
+  const category = String(filters.category || '').trim().toLowerCase();
+  const specialty = String(filters.specialty || '').trim().slice(0, 80);
+  if (state && US_STATES.some(([code]) => code === state)) { clauses.push('state=@state'); params.state = state; }
+  if (city) { clauses.push('city LIKE @city ESCAPE \'\\\''); params.city = '%' + city.replace(/[\\%_]/g, '\\function queryHospitals(filters = {}, limit = 200, offset = 0) {') + '%'; }
+  if (category === 'clinic') clauses.push("hospital_type LIKE '%Clinic/Center%'");
+  else if (category === 'doctor') {
+    clauses.push("facility_id LIKE 'NPI-%'");
+    if (specialty) { clauses.push('hospital_type LIKE @specialty'); params.specialty = '%' + specialty + '%'; }
+  }
+  return { where: 'WHERE ' + clauses.join(' AND '), params };
+}
+function queryNppesRegistry(filters = {}, limit = 200, offset = 0) {
+  const { where, params } = nppesRegistryFilter(filters);
+  const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
+  const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
+  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals ${where} ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
+}
+function countNppesRegistry(filters = {}) {
+  const { where, params } = nppesRegistryFilter(filters);
+  return db.prepare(`SELECT COUNT(*) AS count FROM hospitals ${where}`).get(params).count;
+}
 function queryHospitals(filters = {}, limit = 200, offset = 0) {
   const { where, params } = hospitalFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
@@ -400,6 +426,12 @@ function registerIpc() {
   ipcMain.handle('cms:import', event => { assertTrustedSender(event); return importCms(); });
   ipcMain.handle('nppes:import', event => { assertTrustedSender(event); return importNppes(); });
   ipcMain.handle('nppes:search', (event, input) => { assertTrustedSender(event); return searchNppesLeads(input); });
+  ipcMain.handle('nppes:list', (event, input) => {
+    assertTrustedSender(event);
+    const request = input || {};
+    return queryNppesRegistry(request, request.limit, request.offset);
+  });
+  ipcMain.handle('nppes:count', (event, filters) => { assertTrustedSender(event); return countNppesRegistry(filters || {}); });
   ipcMain.handle('sheets:status', event => {
     assertTrustedSender(event); const state = readSheetsState();
     return { configured: !!(state?.clientId && state?.clientSecret && state?.spreadsheetUrl), connected: !!state?.tokens?.refresh_token, spreadsheetUrl: state?.spreadsheetUrl || '' };
@@ -550,6 +582,33 @@ function registerIpc() {
     fs.writeFileSync(filePath, workbook, 'utf8');
     return { cancelled: false, count: rows.length, filePath };
   });
+  ipcMain.handle('nppes:export-excel', async (event, filters) => {
+    assertTrustedSender(event);
+    const rows = queryNppesRegistry(filters || {}, 100000, 0);
+    if (!rows.length) return { cancelled: true, message: 'No NPPES records match these filters.' };
+    const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: 'pioneer-official-nppes-registry.xls',
+      filters: [{ name: 'Excel Workbook (Excel 97-2003 XML)', extensions: ['xls'] }]
+    });
+    if (canceled || !filePath) return { cancelled: true };
+    const headers = Object.keys(rows[0]);
+    const xmlEscape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+    const cell = (value, style = '') => {
+      let safe = String(value ?? '');
+      if (/^[\\x00-\\x20]*[=+\\-@]/.test(safe)) safe = "'" + safe;
+      return `<Cell${style ? ` ss:StyleID="${style}"` : ''}><Data ss:Type="String">${xmlEscape(safe)}</Data></Cell>`;
+    };
+    const headerRow = `<Row>${headers.map(key => cell(key, 'Header')).join('')}</Row>`;
+    const dataRows = rows.map(row => `<Row>${headers.map(key => cell(row[key])).join('')}</Row>`).join('');
+    const workbook = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Aptos" ss:Size="10"/></Style><Style ss:ID="Header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#173E73" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/></Style></Styles>
+<Worksheet ss:Name="Official NPPES Registry"><Table><Row ss:Height="26"/>${headerRow}${dataRows}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>2</SplitHorizontal><TopRowBottomPane>2</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet></Workbook>`;
+    fs.writeFileSync(filePath, workbook, 'utf8');
+    return { cancelled: false, count: rows.length, filePath };
+  });
+
 }
 function createWindow() {
   mainWindow = new BrowserWindow({
