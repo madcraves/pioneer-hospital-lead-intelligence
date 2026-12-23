@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   importNppes: () => ipcRenderer.invoke('nppes:import'),
   searchNppes: input => ipcRenderer.invoke('nppes:search', input),
   exportCsv: filters => ipcRenderer.invoke('hospitals:export', filters),
+  exportExcel: filters => ipcRenderer.invoke('hospitals:export-excel', filters),
   backupDatabase: () => ipcRenderer.invoke('database:backup'),
   restoreDatabase: () => ipcRenderer.invoke('database:restore'),
   placesKeyStatus: () => ipcRenderer.invoke('places:key-status'),

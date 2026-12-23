@@ -157,8 +157,17 @@ $('importBtn').addEventListener('click', async () => {
   finally { busy = false; $('importBtn').disabled = false; }
 });
 $('exportBtn').addEventListener('click', async () => {
-  try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} hospital records to ${result.filePath}`); }
-  catch (error) { setStatus(`Export failed: ${error.message}`); }
+  try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} filtered records to CSV: ${result.filePath}`); }
+  catch (error) { setStatus(`CSV export failed: ${error.message}`); }
+});
+$('exportExcelBtn').addEventListener('click', async () => {
+  try {
+    $('exportExcelBtn').disabled = true;
+    const result = await window.pioneer.exportExcel(filters());
+    if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} filtered records to Excel: ${result.filePath}`);
+    else if (result.message) setStatus(result.message);
+  } catch (error) { setStatus(`Excel export failed: ${error.message}`); }
+  finally { $('exportExcelBtn').disabled = false; }
 });
 $('nppesCategory').addEventListener('change', () => {
   $('nppesSpecialty').classList.toggle('hidden', $('nppesCategory').value !== 'doctor');

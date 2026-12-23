@@ -6,7 +6,7 @@ Windows desktop application for researching US hospitals, clinics, medical group
 
 - Electron desktop shell with context isolation, sandboxed renderer, restrictive Content Security Policy, IPC sender checks, and single-instance lock.
 - Local SQLite database for CMS Hospital General Information records.
-- Live CMS Hospital General Information CSV discovery from the official dataset page (with a verified current-file fallback when the page omits its download link), robust CSV parsing, field normalization, validation, transactional upserts, import history, state/type/search filters, paginated CRM browsing, complete filtered CSV export, and full-result Google Sheets sync.
+- Live CMS Hospital General Information CSV discovery from the official dataset page (with a verified current-file fallback when the page omits its download link), robust CSV parsing, field normalization, validation, transactional upserts, import history, state/type/search filters, paginated CRM browsing, complete filtered CSV and Excel-compatible `.xls` workbook exports, and full-result Google Sheets sync.
 - Supplementary NPPES NPI Registry search for hospital organizations plus targeted clinic/center organizations and individual physicians by state, optional city, and specialty. Type 1 individual and Type 2 organization NPIs are normalized to practice records with public practice phone numbers and deduplicated by NPI.
 - Local lead pipeline statuses (New, Qualified, Contacted, Meeting Booked, Proposal Sent, Won, Lost) and notes for CMS/NPPES records.
 - User-triggered SQLite online backup and restore, with integrity/schema validation, automatic pre-restore backup, and rollback protection.
@@ -37,7 +37,7 @@ The desktop app can sync all filtered local CMS/NPPES CRM records to a spreadshe
 5. Select **Connect Google account** and approve the Sheets permission in the browser.
 6. Select **Sync records to Sheet**. A blank sheet receives a Pioneer Billing header row. Existing rows are updated by Hospital ID, new IDs are appended, and duplicate IDs within the same CRM sync batch are skipped.
 
-The OAuth client secret and refresh/access tokens are encrypted using Windows secure storage and are not committed to the repository. The OAuth flow uses a loopback callback on 127.0.0.1 and PKCE. Keep the spreadsheet private and share it only with authorized staff. The CRM table displays 200 records per page, while CSV export and Google Sheets sync process all records matching the current filters (not just the visible page). Google Places live-search details are deliberately excluded. The sync is an ID-based upsert: existing hospital rows are updated in place and new hospital IDs are appended. It does not delete rows from the spreadsheet.
+The OAuth client secret and refresh/access tokens are encrypted using Windows secure storage and are not committed to the repository. The OAuth flow uses a loopback callback on 127.0.0.1 and PKCE. Keep the spreadsheet private and share it only with authorized staff. The CRM table displays 200 records per page, while CSV/Excel export and Google Sheets sync process all records matching the current filters (not just the visible page). Google Places live-search details are deliberately excluded. The sync is an ID-based upsert: existing hospital rows are updated in place and new hospital IDs are appended. It does not delete rows from the spreadsheet.
 
 ## Google Maps setup
 
