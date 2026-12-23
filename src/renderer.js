@@ -4,7 +4,7 @@ const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal 
 let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, currentNppesPage = 0;
 const PAGE_SIZE = 200, NPPES_PAGE_SIZE = 100;
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value }; }
+function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, freshnessDays: $('freshnessFilter').value }; }
 function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   for (const view of ['database','nppes','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
