@@ -161,6 +161,8 @@ function queryHospitals(filters = {}) {
   const clauses = [], params = {};
   if (filters.state) { clauses.push('state=@state'); params.state = filters.state; }
   if (filters.type) { clauses.push('hospital_type LIKE @type'); params.type = `%${String(filters.type).slice(0,100)}%`; }
+  if (filters.leadStatus) { clauses.push('lead_status=@leadStatus'); params.leadStatus = filters.leadStatus; }
+  if (filters.source) { clauses.push('source=@source'); params.source = filters.source; }
   if (filters.search) {
     clauses.push('(facility_name LIKE @search OR city LIKE @search OR zip_code LIKE @search OR facility_id LIKE @search)');
     params.search = `%${String(filters.search).slice(0,120)}%`;
