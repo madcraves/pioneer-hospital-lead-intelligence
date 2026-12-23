@@ -537,7 +537,7 @@ function registerIpc() {
     const xmlEscape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
     const cell = (value, style = '') => {
       let safe = String(value ?? '');
-      if (/^[\\x00-\\x20]*[=+\\-@]/.test(safe)) safe = "'" + safe;
+      if (/^[\x00-\x20]*[=+\-@]/.test(safe)) safe = "'" + safe;
       return `<Cell${style ? ` ss:StyleID="${style}"` : ''}><Data ss:Type="String">${xmlEscape(safe)}</Data></Cell>`;
     };
     const headerRow = `<Row>${headers.map(key => cell(key, 'Header')).join('')}</Row>`;
