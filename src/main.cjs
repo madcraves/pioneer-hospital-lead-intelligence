@@ -1,132 +1,408 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+'use strict';
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
 const path = require('node:path');
+const http = require('node:http');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const Database = require('better-sqlite3');
+const { autoUpdater } = require('electron-updater');
+const { parseSpreadsheetId, createOAuthClient, syncRows } = require('./google-sheets.cjs');
+const { normalizeCmsRow, extractRows, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('./cms-utils.cjs');
 
-let db;
-const CMS_URL = 'https://data.cms.gov/data-api/v1/dataset/xubh-q36u/data';
+const APP_ID = 'com.pioneerbilling.hospitalleads';
+const CMS_METADATA_URL = 'https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u?show-reference-ids';
+const CMS_DATASTORE_URL = 'https://data.cms.gov/provider-data/api/1/datastore/query/';
+const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
+const PLACES_FIELD_MASK = [
+  'places.id','places.displayName','places.formattedAddress','places.nationalPhoneNumber',
+  'places.websiteUri','places.googleMapsUri','places.primaryType','places.businessStatus','nextPageToken'
+].join(',');
+const US_STATES = [
+  ['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming'],['DC','District of Columbia']
+];
+let db, mainWindow, lastPlacesRequestAt = 0;
 
-function initDb() {
+function dataDir() {
   const dir = path.join(app.getPath('userData'), 'data');
   fs.mkdirSync(dir, { recursive: true });
-  db = new Database(path.join(dir, 'pioneer-hospitals.sqlite'));
+  return dir;
+}
+function initDb() {
+  db = new Database(path.join(dataDir(), 'pioneer-hospitals.sqlite'));
   db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  db.pragma('busy_timeout = 5000');
   db.exec(`
     CREATE TABLE IF NOT EXISTS hospitals (
-      facility_id TEXT PRIMARY KEY, facility_name TEXT, address TEXT, city TEXT,
+      facility_id TEXT PRIMARY KEY, facility_name TEXT NOT NULL, address TEXT, city TEXT,
       state TEXT, zip_code TEXT, county TEXT, phone TEXT, hospital_type TEXT,
       ownership TEXT, rating TEXT, website TEXT,
-      source TEXT DEFAULT 'CMS Hospital General Information',
-      source_updated_at TEXT, imported_at TEXT DEFAULT CURRENT_TIMESTAMP, raw_json TEXT
+      source TEXT NOT NULL DEFAULT 'CMS Hospital General Information',
+      source_updated_at TEXT, imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_hospitals_state ON hospitals(state);
     CREATE INDEX IF NOT EXISTS idx_hospitals_name ON hospitals(facility_name);
+    CREATE INDEX IF NOT EXISTS idx_hospitals_city ON hospitals(city);
     CREATE TABLE IF NOT EXISTS import_runs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT,
-      started_at TEXT DEFAULT CURRENT_TIMESTAMP, imported INTEGER DEFAULT 0,
-      status TEXT, details TEXT
+      id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL,
+      started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, finished_at TEXT,
+      imported INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, details TEXT
+    );
+    CREATE TABLE IF NOT EXISTS google_place_ids (
+      place_id TEXT PRIMARY KEY, first_saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
+  const hospitalColumns = new Set(db.pragma('table_info(hospitals)').map(column => column.name));
+  if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
+  if (!hospitalColumns.has('lead_notes')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_notes TEXT NOT NULL DEFAULT ''");
 }
-function pick(row, keys) {
-  for (const key of keys) {
-    const found = Object.keys(row).find(k => k.toLowerCase() === key.toLowerCase());
-    if (found && row[found] !== null && row[found] !== undefined) return String(row[found]).trim();
-  }
-  return '';
+async function getCmsDistributionId() {
+  const response = await fetch(CMS_METADATA_URL, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error(`CMS dataset metadata returned HTTP ${response.status}`);
+  const metadata = await response.json();
+  const distribution = (metadata.distribution || []).find(item => item?.identifier || item?.['@id']);
+  const id = distribution?.identifier || distribution?.['@id'];
+  if (!id) throw new Error('CMS dataset metadata did not include a datastore distribution ID.');
+  return id;
 }
-function normalize(row) {
-  return {
-    facility_id: pick(row, ['facility_id','Facility ID','CCN','provider_id']),
-    facility_name: pick(row, ['facility_name','Facility Name','hospital_name']),
-    address: pick(row, ['address','Address']),
-    city: pick(row, ['citytown','city','City/Town']),
-    state: pick(row, ['state','State']),
-    zip_code: pick(row, ['zip_code','ZIP Code','zip']),
-    county: pick(row, ['countyparish','County/Parish','county']),
-    phone: pick(row, ['telephone_number','Telephone Number','phone']),
-    hospital_type: pick(row, ['hospital_type','Hospital Type']),
-    ownership: pick(row, ['hospital_ownership','Hospital Ownership','ownership']),
-    rating: pick(row, ['overall_rating','Hospital overall rating','rating']),
-    website: pick(row, ['website','Website']),
-    raw_json: JSON.stringify(row)
-  };
+async function fetchCmsPage(distributionId, offset, size) {
+  const url = new URL(encodeURIComponent(distributionId), CMS_DATASTORE_URL);
+  url.searchParams.set('limit', String(size));
+  url.searchParams.set('offset', String(offset));
+  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error(`CMS datastore API returned HTTP ${response.status}`);
+  return response.json();
 }
 async function importCms() {
+  const run = db.prepare("INSERT INTO import_runs(source,status) VALUES ('CMS Hospital General Information','running')").run();
   const started = new Date().toISOString();
-  const run = db.prepare("INSERT INTO import_runs(source,status) VALUES (?,?)").run('CMS Hospital General Information','running');
   try {
-    const url = new URL(CMS_URL);
-    url.searchParams.set('size', '10000');
-    const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    if (!response.ok) throw new Error(`CMS returned HTTP ${response.status}`);
-    const payload = await response.json();
-    const rows = Array.isArray(payload) ? payload : (payload.data || payload.results || payload.result || payload.rows || []);
-    if (!Array.isArray(rows) || !rows.length) throw new Error('CMS response did not contain hospital rows. Check the CMS API format or dataset availability.');
-    const upsert = db.prepare(`
-      INSERT INTO hospitals (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,raw_json,source_updated_at)
-      VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,@raw_json,@source_updated_at)
-      ON CONFLICT(facility_id) DO UPDATE SET
-      facility_name=excluded.facility_name,address=excluded.address,city=excluded.city,state=excluded.state,
-      zip_code=excluded.zip_code,county=excluded.county,phone=excluded.phone,hospital_type=excluded.hospital_type,
-      ownership=excluded.ownership,rating=excluded.rating,website=excluded.website,raw_json=excluded.raw_json,
-      source_updated_at=excluded.source_updated_at, imported_at=CURRENT_TIMESTAMP
-    `);
-    const tx = db.transaction(items => {
+    const pageSize = 500;
+    const distributionId = await getCmsDistributionId();
+    const firstPayload = await fetchCmsPage(distributionId, 0, pageSize);
+    let rows = extractRows(firstPayload);
+    if (!rows.length) throw new Error('CMS API returned no rows. Dataset API format may have changed. Existing records were preserved.');
+    for (let offset = rows.length; rows.length >= pageSize && offset < 50000; offset += pageSize) {
+      const page = extractRows(await fetchCmsPage(distributionId, offset, pageSize));
+      if (!page.length) break;
+      rows = rows.concat(page);
+      if (page.length < pageSize) break;
+    }
+    const upsert = db.prepare(`INSERT INTO hospitals
+      (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
+      VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'CMS Hospital General Information',@source_updated_at)
+      ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
+      city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,county=excluded.county,phone=excluded.phone,
+      hospital_type=excluded.hospital_type,ownership=excluded.ownership,rating=excluded.rating,website=excluded.website,
+      source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+    const transaction = db.transaction(items => {
       let count = 0;
-      for (const item of items) {
-        const n = normalize(item);
-        if (!n.facility_id) continue;
-        upsert.run({...n, source_updated_at: started});
+      for (const row of items) {
+        const record = normalizeCmsRow(row);
+        if (!isValidHospitalRecord(record)) continue;
+        upsert.run({ ...record, source_updated_at: started });
         count++;
       }
       return count;
     });
-    const count = tx(rows);
-    db.prepare("UPDATE import_runs SET imported=?,status='success',details=? WHERE id=?").run(count, `Received ${rows.length} rows from CMS`, run.lastInsertRowid);
-    return { imported: count, received: rows.length, source: 'CMS Hospital General Information' };
-  } catch (err) {
-    db.prepare("UPDATE import_runs SET status='failed',details=? WHERE id=?").run(err.message, run.lastInsertRowid);
-    throw err;
+    const imported = transaction(rows);
+    if (!imported) throw new Error('CMS rows did not match expected facility ID/name/state fields. Existing records were preserved.');
+    db.prepare("UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,imported=?,status='success',details=? WHERE id=?")
+      .run(imported, `Fetched ${rows.length} CMS rows; ${imported} valid records upserted.`, run.lastInsertRowid);
+    return { imported, received: rows.length, source: 'CMS Hospital General Information' };
+  } catch (error) {
+    db.prepare("UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,status='failed',details=? WHERE id=?")
+      .run(String(error.message || error).slice(0, 1000), run.lastInsertRowid);
+    throw error;
   }
 }
-function queryHospitals(filters={}) {
+
+async function importNppes() {
+  const run = db.prepare("INSERT INTO import_runs(source,status) VALUES ('NPPES Hospital Taxonomy Search','running')").run();
+  const started = new Date().toISOString();
+  let fetched = 0, imported = 0, cappedStates = [], errors = [];
+  const records = [];
+  try {
+    for (const [state] of US_STATES) {
+      let stateCount = 0;
+      try {
+        for (let skip = 0; skip <= 1000; skip += 200) {
+          const url = new URL('https://npiregistry.cms.hhs.gov/api/');
+          url.searchParams.set('version', '2.1');
+          url.searchParams.set('enumeration_type', 'NPI-2');
+          url.searchParams.set('taxonomy_description', 'Hospital');
+          url.searchParams.set('state', state);
+          url.searchParams.set('limit', '200');
+          url.searchParams.set('skip', String(skip));
+          const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+          if (!response.ok) throw new Error(`NPPES HTTP ${response.status}`);
+          const payload = await response.json();
+          const rows = Array.isArray(payload.results) ? payload.results : [];
+          fetched += rows.length;
+          stateCount += rows.length;
+          for (const item of rows) {
+            const record = normalizeNppesRow(item, state, started);
+            if (isValidNppesHospitalRecord(record)) records.push(record);
+          }
+          const total = Number(payload.result_count || 0);
+          if (rows.length < 200 || skip + rows.length >= total) break;
+          if (skip === 1000 && total > 1200) cappedStates.push(state);
+          await new Promise(resolve => setTimeout(resolve, 120));
+        }
+      } catch (error) { errors.push(`${state}: ${String(error.message || error).slice(0,160)}`); }
+    }
+    if (!records.length) throw new Error('NPPES returned no matching hospital organizations. Existing records were preserved.');
+    const upsert = db.prepare(`INSERT INTO hospitals
+      (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
+      VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
+      ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
+      city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
+      hospital_type=excluded.hospital_type,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+    imported = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(records);
+    const status = errors.length || cappedStates.length ? 'partial' : 'success';
+    const details = `Fetched ${fetched} NPI records; ${imported} hospital organizations saved. ${errors.length} state errors. ${cappedStates.length ? '1200-result API cap reached: ' + cappedStates.join(', ') : ''} ${errors.join('; ')}`.slice(0,1000);
+    db.prepare('UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,imported=?,status=?,details=? WHERE id=?').run(imported,status,details,run.lastInsertRowid);
+    return { imported, received: fetched, errors, cappedStates, source: 'NPPES NPI Registry' };
+  } catch (error) {
+    db.prepare("UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,status='failed',details=? WHERE id=?")
+      .run(String(error.message || error).slice(0,1000),run.lastInsertRowid);
+    throw error;
+  }
+}
+
+function queryHospitals(filters = {}) {
   const clauses = [], params = {};
-  if (filters.state) { clauses.push('state = @state'); params.state = filters.state; }
-  if (filters.type) { clauses.push('hospital_type LIKE @type'); params.type = `%${filters.type}%`; }
+  if (filters.state) { clauses.push('state=@state'); params.state = filters.state; }
+  if (filters.type) { clauses.push('hospital_type LIKE @type'); params.type = `%${String(filters.type).slice(0,100)}%`; }
+  if (filters.leadStatus) { clauses.push('lead_status=@leadStatus'); params.leadStatus = filters.leadStatus; }
+  if (filters.source) { clauses.push('source=@source'); params.source = filters.source; }
   if (filters.search) {
     clauses.push('(facility_name LIKE @search OR city LIKE @search OR zip_code LIKE @search OR facility_id LIKE @search)');
-    params.search = `%${filters.search}%`;
+    params.search = `%${String(filters.search).slice(0,120)}%`;
   }
-  const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : '';
-  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at FROM hospitals ${where} ORDER BY state,facility_name LIMIT 5000`).all(params);
+  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals ${where} ORDER BY state,facility_name LIMIT 5000`).all(params);
 }
-ipcMain.handle('dashboard:stats', () => ({
-  total: db.prepare('SELECT COUNT(*) n FROM hospitals').get().n,
-  states: db.prepare('SELECT COUNT(DISTINCT state) n FROM hospitals').get().n,
-  lastImport: db.prepare('SELECT started_at,status,imported FROM import_runs ORDER BY id DESC LIMIT 1').get() || null
-}));
-ipcMain.handle('hospitals:list', (_e, filters) => queryHospitals(filters || {}));
-ipcMain.handle('hospitals:states', () => db.prepare("SELECT DISTINCT state FROM hospitals WHERE state<>'' ORDER BY state").all().map(x=>x.state));
-ipcMain.handle('cms:import', async () => importCms());
-ipcMain.handle('hospitals:export', async (_e, filters) => {
-  const rows = queryHospitals(filters || {});
-  if (!rows.length) return {cancelled:true, message:'No records match these filters.'};
-  const {filePath,canceled} = await dialog.showSaveDialog({defaultPath:'pioneer-hospital-leads.csv',filters:[{name:'CSV',extensions:['csv']}]});
-  if (canceled || !filePath) return {cancelled:true};
-  const headers = Object.keys(rows[0]);
-  const esc = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
-  const csv = [headers.map(esc).join(','), ...rows.map(r=>headers.map(h=>esc(r[h])).join(','))].join('\r\n');
-  fs.writeFileSync(filePath, '\uFEFF'+csv, 'utf8');
-  return {cancelled:false, count:rows.length, filePath};
-});
-function createWindow() {
-  const win = new BrowserWindow({
-    width: 1440, height: 920, minWidth: 1100, minHeight: 700,
-    backgroundColor:'#f5f7fb',
-    webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}
+function sheetsStatePath() { return path.join(app.getPath('userData'), 'google-sheets-state.enc'); }
+function readSheetsState() {
+  const file = sheetsStatePath(); if (!fs.existsSync(file)) return null;
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable.');
+  return JSON.parse(safeStorage.decryptString(fs.readFileSync(file)));
+}
+function writeSheetsState(state) {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable; Google credentials were not saved.');
+  fs.writeFileSync(sheetsStatePath(), safeStorage.encryptString(JSON.stringify(state)), { mode: 0o600 });
+}
+async function connectGoogleSheets() {
+  const state = readSheetsState();
+  if (!state?.clientId || !state?.clientSecret || !state?.spreadsheetUrl) throw new Error('Save your Google OAuth Client ID, client secret and Google Sheet URL first.');
+  parseSpreadsheetId(state.spreadsheetUrl);
+  const nonce = crypto.randomBytes(24).toString('hex');
+  const server = http.createServer();
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const port = server.address().port;
+  const redirectUri = 'http://127.0.0.1:' + port + '/oauth2callback';
+  const client = createOAuthClient(state, redirectUri);
+  const pkce = await client.generateCodeVerifierAsync();
+  const authUrl = client.generateAuthUrl({ access_type: 'offline', prompt: 'consent', scope: ['https://www.googleapis.com/auth/spreadsheets'], state: nonce, code_challenge: pkce.codeChallenge, code_challenge_method: 'S256' });
+  const result = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { server.close(); reject(new Error('Google sign-in timed out. Please try Connect again.')); }, 5 * 60 * 1000);
+    server.on('request', async (req, res) => {
+      try {
+        const url = new URL(req.url, redirectUri);
+        if (url.pathname !== '/oauth2callback') { res.writeHead(404).end('Not found'); return; }
+        if (url.searchParams.get('state') !== nonce) throw new Error('Google OAuth state validation failed.');
+        if (url.searchParams.get('error')) throw new Error('Google authorization was denied: ' + url.searchParams.get('error'));
+        const code = url.searchParams.get('code'); if (!code) throw new Error('Google did not return an authorization code.');
+        const tokenResponse = await client.getToken({ code, codeVerifier: pkce.codeVerifier });
+        if (!tokenResponse.tokens.refresh_token) throw new Error('Google did not issue a refresh token. Revoke this app in Google Account permissions and reconnect.');
+        writeSheetsState({ ...state, tokens: tokenResponse.tokens });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end('<!doctype html><title>Connected</title><h2>Google Sheets connected.</h2><p>You can close this window and return to Pioneer Billing.</p>');
+        clearTimeout(timer); server.close(); resolve({ connected: true });
+      } catch (error) { res.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error.message || error)); clearTimeout(timer); server.close(); reject(error); }
+    });
   });
-  win.loadFile(path.join(__dirname,'index.html'));
+  await shell.openExternal(authUrl); return result;
 }
-app.whenReady().then(()=>{initDb();createWindow();});
-app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
+function keyPath() { return path.join(app.getPath('userData'), 'google-places-key.enc'); }
+function readPlacesKey() {
+  const file = keyPath();
+  if (!fs.existsSync(file)) return '';
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable.');
+  return safeStorage.decryptString(fs.readFileSync(file));
+}
+function savePlacesKey(key) {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable; API key was not saved.');
+  fs.writeFileSync(keyPath(), safeStorage.encryptString(key), { mode: 0o600 });
+}
+function assertTrustedSender(event) {
+  if (!mainWindow || event.sender.id !== mainWindow.webContents.id) throw new Error('Untrusted IPC sender');
+}
+function registerIpc() {
+  ipcMain.handle('dashboard:stats', event => {
+    assertTrustedSender(event);
+    return {
+      total: db.prepare('SELECT COUNT(*) n FROM hospitals').get().n,
+      states: db.prepare('SELECT COUNT(DISTINCT state) n FROM hospitals').get().n,
+      stateCount: US_STATES.length,
+      savedPlaceIds: db.prepare('SELECT COUNT(*) n FROM google_place_ids').get().n,
+      lastImport: db.prepare('SELECT started_at,finished_at,status,imported,details FROM import_runs ORDER BY id DESC LIMIT 1').get() || null
+    };
+  });
+  ipcMain.handle('hospitals:list', (event, filters) => { assertTrustedSender(event); return queryHospitals(filters || {}); });
+  ipcMain.handle('hospitals:states', event => { assertTrustedSender(event); return US_STATES.map(([code,name]) => ({code,name})); });
+  ipcMain.handle('hospitals:update-lead', (event, input) => {
+    assertTrustedSender(event);
+    const id = String(input?.facilityId || '').trim();
+    const status = String(input?.status || '');
+    const notes = String(input?.notes || '');
+    const allowed = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
+    if (!/^(?:\d{4,12}|NPI-\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
+    if (!allowed.includes(status)) throw new Error('Invalid lead status.');
+    if (notes.length > 5000) throw new Error('Notes must be 5,000 characters or fewer.');
+    const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=? WHERE facility_id=?').run(status, notes, id);
+    if (!result.changes) throw new Error('Hospital record was not found.');
+    return { saved: true };
+  });
+  ipcMain.handle('cms:import', event => { assertTrustedSender(event); return importCms(); });
+  ipcMain.handle('nppes:import', event => { assertTrustedSender(event); return importNppes(); });
+  ipcMain.handle('sheets:status', event => {
+    assertTrustedSender(event); const state = readSheetsState();
+    return { configured: !!(state?.clientId && state?.clientSecret && state?.spreadsheetUrl), connected: !!state?.tokens?.refresh_token, spreadsheetUrl: state?.spreadsheetUrl || '' };
+  });
+  ipcMain.handle('sheets:save-config', (event, input) => {
+    assertTrustedSender(event); if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable.');
+    const clientId = String(input?.clientId || '').trim(), clientSecret = String(input?.clientSecret || '').trim(), spreadsheetUrl = String(input?.spreadsheetUrl || '').trim();
+    if (!clientId.endsWith('.apps.googleusercontent.com')) throw new Error('Enter a valid Google OAuth Desktop Client ID.');
+    if (clientSecret.length < 8 || clientSecret.length > 500) throw new Error('Enter a valid Google OAuth client secret.');
+    parseSpreadsheetId(spreadsheetUrl); const previous = readSheetsState() || {};
+    writeSheetsState({ clientId, clientSecret, spreadsheetUrl, tokens: previous.clientId === clientId ? previous.tokens : null }); return { saved: true };
+  });
+  ipcMain.handle('sheets:connect', async event => { assertTrustedSender(event); return connectGoogleSheets(); });
+  ipcMain.handle('sheets:sync', async (event, filters) => {
+    assertTrustedSender(event); const state = readSheetsState();
+    if (!state?.tokens?.refresh_token) throw new Error('Connect your Google account first.');
+    const client = createOAuthClient(state, 'http://127.0.0.1'); client.setCredentials(state.tokens);
+    client.on('tokens', tokens => { try { writeSheetsState({ ...state, tokens: { ...state.tokens, ...tokens } }); } catch {} });
+    const rows = queryHospitals(filters || {});
+    if (!rows.length) return { scanned: 0, appended: 0, duplicatesSkipped: 0 };
+    return syncRows(client, state.spreadsheetUrl, rows);
+  });
+  ipcMain.handle('places:key-status', event => {
+    assertTrustedSender(event);
+    return { configured: !!readPlacesKey(), secureStorage: safeStorage.isEncryptionAvailable() };
+  });
+  ipcMain.handle('places:save-key', (event, rawKey) => {
+    assertTrustedSender(event);
+    if (typeof rawKey !== 'string' || rawKey.trim().length < 20 || rawKey.length > 300) throw new Error('Enter a valid Google Maps Platform API key.');
+    savePlacesKey(rawKey.trim());
+    return { configured: true };
+  });
+  ipcMain.handle('places:search', async (event, input) => {
+    assertTrustedSender(event);
+    const query = String(input?.query || '').trim();
+    if (query.length < 3 || query.length > 180) throw new Error('Enter a search query between 3 and 180 characters.');
+    const key = readPlacesKey();
+    if (!key) throw new Error('Google Places API key is not configured. Add it in Settings first.');
+    const wait = Math.max(0, 1000 - (Date.now() - lastPlacesRequestAt));
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+    lastPlacesRequestAt = Date.now();
+    const response = await fetch(PLACES_SEARCH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': PLACES_FIELD_MASK },
+      body: JSON.stringify({
+        textQuery: query, pageSize: 20, includedType: 'hospital', strictTypeFiltering: true, regionCode: 'US',
+        ...(typeof input?.nextPageToken === 'string' && input.nextPageToken ? { pageToken: input.nextPageToken } : {})
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(String(payload?.error?.message || `Google Places returned HTTP ${response.status}`).slice(0, 500));
+    // Google Places content is live-only. It is intentionally not persisted or exported.
+    return {
+      places: (payload.places || []).map(place => ({
+        id: place.id || '', name: place.displayName?.text || '', address: place.formattedAddress || '',
+        phone: place.nationalPhoneNumber || '', website: place.websiteUri || '',
+        mapsUrl: place.googleMapsUri || '', type: place.primaryType || '', status: place.businessStatus || ''
+      })),
+      nextPageToken: payload.nextPageToken || null,
+      attribution: 'Google Maps'
+    };
+  });
+  ipcMain.handle('places:save-id', (event, placeId) => {
+    assertTrustedSender(event);
+    if (typeof placeId !== 'string' || !/^[A-Za-z0-9_-]{10,200}$/.test(placeId)) throw new Error('Invalid Google Place ID.');
+    db.prepare('INSERT INTO google_place_ids(place_id) VALUES (?) ON CONFLICT(place_id) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP').run(placeId);
+    return { saved: true };
+  });
+  ipcMain.handle('external:open-url', async (event, url) => {
+    assertTrustedSender(event);
+    const parsed = new URL(String(url));
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Only secure HTTPS links can be opened.');
+    await shell.openExternal(parsed.toString());
+    return { opened: true };
+  });
+  ipcMain.handle('database:backup', async event => {
+    assertTrustedSender(event);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: `pioneer-hospital-database-backup-${stamp}.sqlite`,
+      filters: [{ name: 'SQLite database backup', extensions: ['sqlite'] }]
+    });
+    if (canceled || !filePath) return { cancelled: true };
+    await db.backup(filePath);
+    return { cancelled: false, filePath };
+  });
+  ipcMain.handle('hospitals:export', async (event, filters) => {
+    assertTrustedSender(event);
+    const rows = queryHospitals(filters || {});
+    if (!rows.length) return { cancelled: true, message: 'No records match these filters.' };
+    const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, { defaultPath: 'pioneer-hospital-leads.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] });
+    if (canceled || !filePath) return { cancelled: true };
+    const headers = Object.keys(rows[0]);
+    const quote = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const csv = [headers.map(quote).join(','), ...rows.map(row => headers.map(key => quote(row[key])).join(','))].join(String.fromCharCode(13,10));
+    fs.writeFileSync(filePath, String.fromCharCode(0xFEFF) + csv, 'utf8');
+    return { cancelled: false, count: rows.length, filePath };
+  });
+}
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1500, height: 980, minWidth: 1100, minHeight: 720, backgroundColor: '#f5f7fb',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false }
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    try { const parsed = new URL(url); if (parsed.protocol === 'https:') shell.openExternal(url); } catch {}
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', event => event.preventDefault());
+  mainWindow.loadFile(path.join(__dirname, 'index.html'));
+  mainWindow.on('closed', () => { mainWindow = null; });
+}
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
+else {
+  app.whenReady().then(() => {
+    app.setAppUserModelId(APP_ID);
+    initDb();
+    registerIpc();
+    createWindow();
+    if (app.isPackaged) {
+      autoUpdater.autoDownload = true;
+      autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.on('error', error => {
+        try {
+          const logPath = path.join(app.getPath('userData'), 'updater-errors.log');
+          fs.appendFileSync(logPath, `[${new Date().toISOString()}] ${String(error?.stack || error)}\\n`, 'utf8');
+        } catch {}
+      });
+      autoUpdater.checkForUpdatesAndNotify().catch(error => {
+        try { fs.appendFileSync(path.join(app.getPath('userData'), 'updater-errors.log'), `[${new Date().toISOString()}] ${String(error?.stack || error)}\\n`, 'utf8'); } catch {}
+      });
+    }
+  });
+  app.on('second-instance', () => { if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); } });
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  app.on('before-quit', () => { try { if (db?.open) db.close(); } catch {} });
+}
