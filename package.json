@@ -46,16 +46,14 @@
         }
       ],
       "artifactName": "Pioneer-Billing-Hospital-Lead-Intelligence-Setup-${version}.${ext}",
-      "icon": "src/assets/pioneer-billing.ico"
+      "icon": "src/assets/pioneer-billing-mark-256.png"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "installerIcon": "src/assets/pioneer-billing.ico",
-      "uninstallerIcon": "src/assets/pioneer-billing.ico"
+      "createStartMenuShortcut": true
     },
     "publish": [
       {
