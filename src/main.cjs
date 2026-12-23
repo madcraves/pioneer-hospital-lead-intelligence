@@ -10,6 +10,7 @@ const { parseSpreadsheetId, createOAuthClient, syncRows } = require('./google-sh
 const { normalizeCmsRow, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('./cms-utils.cjs');
 const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('./cms-source.cjs');
 const { validateHospitalDatabase } = require('./database-safety.cjs');
+const { selectUnseenPlaces } = require('./places-dedupe.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -399,23 +400,23 @@ function registerIpc() {
     if (!response.ok) throw new Error(String(payload?.error?.message || `Google Places returned HTTP ${response.status}`).slice(0, 500));
     // Persist Place IDs only (per Google Places policy) so a discovered place is not shown again.
     // No Google Places names, addresses, phone numbers or other place content is stored.
-    const incoming = (payload.places || []).filter(place => typeof place.id === 'string' && /^[A-Za-z0-9_-]{10,200}$/.test(place.id));
+    const candidates = (payload.places || []).filter(place => typeof place.id === 'string' && /^[A-Za-z0-9_-]{10,200}$/.test(place.id));
+    const existingIds = candidates.length
+      ? db.prepare(`SELECT place_id FROM google_place_ids WHERE place_id IN (${candidates.map(() => '?').join(',')})`).all(...candidates.map(place => place.id)).map(row => row.place_id)
+      : [];
+    const { freshPlaces, duplicateCount } = selectUnseenPlaces(candidates, existingIds);
     const captureNewIds = db.transaction(items => {
       const insert = db.prepare('INSERT OR IGNORE INTO google_place_ids(place_id) VALUES (?)');
-      const fresh = [];
-      for (const place of items) {
-        if (insert.run(place.id).changes === 1) fresh.push(place);
-      }
-      return fresh;
+      for (const place of items) insert.run(place.id);
     });
-    const freshPlaces = captureNewIds(incoming);
+    captureNewIds(freshPlaces);
     return {
       places: freshPlaces.map(place => ({
         id: place.id, name: place.displayName?.text || '', address: place.formattedAddress || '',
         phone: place.nationalPhoneNumber || '', website: place.websiteUri || '',
         mapsUrl: place.googleMapsUri || '', type: place.primaryType || '', status: place.businessStatus || ''
       })),
-      duplicateCount: incoming.length - freshPlaces.length,
+      duplicateCount,
       nextPageToken: payload.nextPageToken || null,
       attribution: 'Google Maps'
     };
