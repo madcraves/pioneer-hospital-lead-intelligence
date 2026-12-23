@@ -4,7 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const Database = require('better-sqlite3');
 const { autoUpdater } = require('electron-updater');
-const { normalizeCmsRow, extractRows, isValidHospitalRecord } = require('./cms-utils.cjs');
+const { normalizeCmsRow, extractRows, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('./cms-utils.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const CMS_URL = 'https://data.cms.gov/data-api/v1/dataset/xubh-q36u/data';
@@ -128,22 +128,8 @@ async function importNppes() {
           fetched += rows.length;
           stateCount += rows.length;
           for (const item of rows) {
-            const taxonomy = (item.taxonomies || []).find(t => t.primary && String(t.desc || '').toLowerCase().includes('hospital')) || (item.taxonomies || []).find(t => String(t.desc || '').toLowerCase().includes('hospital'));
-            if (!taxonomy || !String(taxonomy.desc || '').toLowerCase().includes('hospital')) continue;
-            const address = (item.addresses || []).find(a => a.address_purpose === 'LOCATION') || (item.addresses || [])[0] || {};
-            const id = String(item.number || '');
-            const name = String(item.basic?.organization_name || '').trim();
-            if (!/^\\d{10}$/.test(id) || !name) continue;
-            records.push({
-              facility_id: `NPI-${id}`, facility_name: name,
-              address: [address.address_1, address.address_2].filter(Boolean).join(', '),
-              city: address.city || '', state: address.state || state,
-              zip_code: String(address.postal_code || '').slice(0, 10),
-              county: '', phone: address.telephone_number || '',
-              hospital_type: taxonomy.desc || 'Hospital',
-              ownership: '', rating: '', website: '',
-              source_updated_at: started
-            });
+            const record = normalizeNppesRow(item, state, started);
+            if (isValidNppesHospitalRecord(record)) records.push(record);
           }
           const total = Number(payload.result_count || 0);
           if (rows.length < 200 || skip + rows.length >= total) break;
