@@ -11,9 +11,9 @@
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
     "dist": "electron-builder --win nsis --publish never",
     "dist:dir": "electron-builder --dir",
-    "test": "node --test test/*.test.cjs",
+    "test": "npm run test:unit",
     "release": "electron-builder --win nsis --publish always",
-    "test:unit": "node --test test/*.test.cjs",
+    "test:unit": "node --test test/cms-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/google-sheets.test.cjs test/syntax.test.cjs",
     "test:live": "node --test test/live-sources.test.cjs"
   },
   "devDependencies": {
@@ -70,6 +70,9 @@
     },
     "minimatch": "11.0.21",
     "semver": "7.8.6",
-    "tar": "8.1.12"
+    "tar": "8.1.12",
+    "gcp-metadata": {
+      "gaxios": "7.3.1"
+    }
   }
 }

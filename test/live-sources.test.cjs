@@ -1,27 +1,26 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('../src/cms-source.cjs');
+const { normalizeCmsRow, isValidHospitalRecord } = require('../src/cms-utils.cjs');
 
-test('CMS Hospital General Information metadata resolves the current datastore and returns facility records', async () => {
-  const metadataUrl = 'https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u?show-reference-ids';
-  const metadataResponse = await fetch(metadataUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
-  assert.equal(metadataResponse.ok, true, `CMS metadata returned HTTP ${metadataResponse.status}`);
-  const metadata = await metadataResponse.json();
-  const distribution = (metadata.distribution || []).find(item => item?.identifier || item?.['@id']);
-  const distributionId = distribution?.identifier || distribution?.['@id'];
-  assert.ok(distributionId, 'CMS metadata did not include a datastore distribution ID');
-
-  const url = new URL(`https://data.cms.gov/provider-data/api/1/datastore/query/${encodeURIComponent(distributionId)}`);
-  url.searchParams.set('limit', '2');
-  url.searchParams.set('offset', '0');
-  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
-  assert.equal(response.ok, true, `CMS datastore returned HTTP ${response.status}`);
-  const payload = await response.json();
-  const rows = Array.isArray(payload) ? payload : (payload.results || payload.data || payload.rows || []);
-  assert.ok(Array.isArray(rows) && rows.length > 0, 'CMS response did not contain rows');
-  const row = rows[0];
-  assert.ok(row.facility_id || row['Facility ID'], 'CMS response did not include a facility ID');
-  assert.ok(row.facility_name || row['Facility Name'], 'CMS response did not include a facility name');
+test('CMS Hospital General Information resolves its official CSV and returns facility records', async () => {
+  const headers = {
+    Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+    'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)'
+  };
+  const pageResponse = await fetch(CMS_DATASET_PAGE, { headers, signal: AbortSignal.timeout(45000) });
+  assert.equal(pageResponse.ok, true, `CMS dataset page returned HTTP ${pageResponse.status}`);
+  const csvUrl = findCmsCsvUrl(await pageResponse.text());
+  const csvResponse = await fetch(csvUrl, {
+    headers: { Accept: 'text/csv,application/csv,text/plain;q=0.9,*/*;q=0.8', 'User-Agent': headers['User-Agent'] },
+    signal: AbortSignal.timeout(90000)
+  });
+  assert.equal(csvResponse.ok, true, `CMS hospital CSV returned HTTP ${csvResponse.status}`);
+  const rows = parseCsv(await csvResponse.text());
+  assert.ok(rows.length > 1000, `CMS returned an unexpectedly small hospital dataset: ${rows.length} rows`);
+  const normalized = rows.map(normalizeCmsRow);
+  assert.ok(normalized.some(isValidHospitalRecord), 'CMS CSV rows did not normalize to valid facility ID/name/state fields. Headers: ' + Object.keys(rows[0] || {}).join(', '));
 });
 
 test('NPPES API supports state-filtered hospital organization lookup', async () => {
@@ -32,7 +31,7 @@ test('NPPES API supports state-filtered hospital organization lookup', async () 
   url.searchParams.set('state', 'TX');
   url.searchParams.set('limit', '5');
   url.searchParams.set('skip', '0');
-  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
+  const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(25000) });
   assert.equal(response.ok, true, `NPPES returned HTTP ${response.status}`);
   const payload = await response.json();
   assert.ok(Array.isArray(payload.results), 'NPPES response did not contain results array');

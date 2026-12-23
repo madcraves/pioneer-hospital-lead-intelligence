@@ -42,7 +42,7 @@ async function syncRows(client, spreadsheetUrl, records) {
     await googleRequest(client, base + encodeURIComponent('A1:N1') + '?valueInputOption=RAW', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: [headers] })
     });
-  } else if (String(values[0]?.[0] || '').trim() !== headers[0] || String(values[0]?.[1] || '').trim() !== headers[1]) {
+  } else if (headers.some((header, index) => String(values[0]?.[index] || '').trim() !== header)) {
     throw new Error('The sheet has different headers in row 1. Use a blank sheet or restore the Pioneer Billing header row.');
   }
   const existing = new Map();
@@ -50,14 +50,19 @@ async function syncRows(client, spreadsheetUrl, records) {
     const id = String(row[0] || '').trim();
     if (id && !existing.has(id)) existing.set(id, index + 2);
   });
-  const fresh = [], updates = [];
+  const fresh = [], updates = [], seen = new Set();
+  let duplicatesSkipped = 0;
   for (const row of records) {
+    const id = String(row.facility_id || '').trim();
+    if (!id) throw new Error('A CRM record is missing its Hospital ID; no further records were synced.');
+    if (seen.has(id)) { duplicatesSkipped++; continue; }
+    seen.add(id);
     const sheetRow = [
       row.facility_id, row.facility_name, row.address || '', row.city || '', row.state || '', row.zip_code || '',
       row.county || '', row.phone || '', row.hospital_type || '', row.ownership || '', row.rating || '',
       row.website || '', row.source || '', row.lead_status || 'New'
     ];
-    const existingRow = existing.get(String(row.facility_id));
+    const existingRow = existing.get(id);
     if (existingRow) updates.push({ range: 'A' + existingRow + ':N' + existingRow, values: [sheetRow] });
     else fresh.push(sheetRow);
   }
@@ -67,11 +72,11 @@ async function syncRows(client, spreadsheetUrl, records) {
       body: JSON.stringify({ valueInputOption: 'RAW', data: updates.slice(i, i + 500) })
     });
   }
-  if (fresh.length) {
+  for (let i = 0; i < fresh.length; i += 500) {
     await googleRequest(client, base + encodeURIComponent('A:N') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: fresh })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: fresh.slice(i, i + 500) })
     });
   }
-  return { scanned: records.length, appended: fresh.length, updated: updates.length, duplicatesSkipped: 0, spreadsheetId };
+  return { scanned: records.length, appended: fresh.length, updated: updates.length, duplicatesSkipped, spreadsheetId };
 }
 module.exports = { parseSpreadsheetId, createOAuthClient, syncRows };

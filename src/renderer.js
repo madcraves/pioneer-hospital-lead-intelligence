@@ -1,7 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
-let busy = false, nextPageToken = null, lastMapsQuery = '';
+let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0;
+const PAGE_SIZE = 200;
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value }; }
 function setStatus(message) { $('status').textContent = message; }
@@ -10,8 +11,15 @@ function showView(name) {
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
   if (name === 'settings') { refreshKeyStatus(); refreshSheetsStatus(); }
 }
-async function refresh() {
-  const [stats, states, rows] = await Promise.all([window.pioneer.stats(), window.pioneer.states(), window.pioneer.list(filters())]);
+async function refresh(resetPage = false) {
+  if (resetPage) currentPage = 0;
+  const activeFilters = filters();
+  const [stats, states, total] = await Promise.all([
+    window.pioneer.stats(), window.pioneer.states(), window.pioneer.count(activeFilters)
+  ]);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  currentPage = Math.min(currentPage, totalPages - 1);
+  const rows = await window.pioneer.list({ ...activeFilters, limit: PAGE_SIZE, offset: currentPage * PAGE_SIZE });
   $('total').textContent = stats.total.toLocaleString();
   $('states').textContent = `${stats.states} / ${stats.stateCount}`;
   if (stats.lastImport) {
@@ -22,8 +30,13 @@ async function refresh() {
   const selected = $('state').value;
   $('state').innerHTML = '<option value="">All states</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
   $('state').value = selected;
-  $('rows').innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No matching records.</td></tr>';
-  $('shown').textContent = `${rows.length.toLocaleString()} records`;
+  $('rows').innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`).join('') : '<tr><td colspan="10" class="empty">No matching records.</td></tr>';
+  const first = total ? currentPage * PAGE_SIZE + 1 : 0;
+  const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
+  $('shown').textContent = total ? `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} records` : '0 records';
+  $('pageInfo').textContent = `Page ${currentPage + 1} of ${totalPages.toLocaleString()}`;
+  $('prevPage').disabled = currentPage === 0;
+  $('nextPage').disabled = currentPage >= totalPages - 1;
 }
 async function refreshSheetsStatus() {
   try {
@@ -65,28 +78,47 @@ async function searchMaps(useNextPage = false) {
   } finally { busy = false; $('mapsSearchBtn').disabled = false; }
 }
 for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => showView(button.dataset.view));
-$('filterBtn').addEventListener('click', () => refresh().catch(e => setStatus(e.message)));
+$('filterBtn').addEventListener('click', () => refresh(true).catch(e => setStatus(e.message)));
+$('prevPage').addEventListener('click', () => { if (currentPage > 0) { currentPage--; refresh().catch(e => setStatus(e.message)); } });
+$('nextPage').addEventListener('click', () => { currentPage++; refresh().catch(e => setStatus(e.message)); });
 $('backupBtn').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true; $('backupBtn').disabled = true;
   try { const result = await window.pioneer.backupDatabase(); if (!result.cancelled) setStatus(`Database backup saved: ${result.filePath}`); }
   catch (error) { setStatus(`Backup failed: ${error.message}`); }
+  finally { busy = false; $('backupBtn').disabled = false; }
 });
-$('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh().catch(err => setStatus(err.message)); });
+$('restoreBtn').addEventListener('click', async () => {
+  if (busy) return;
+  const confirmed = window.confirm('Restore a database backup? The current database will first be backed up automatically. The selected backup will replace the current hospital records and CRM notes.');
+  if (!confirmed) return;
+  const button = $('restoreBtn'); busy = true; button.disabled = true; setStatus('Validating and restoring the selected database…');
+  try {
+    const result = await window.pioneer.restoreDatabase();
+    if (!result.cancelled) {
+      setStatus(`Database restored: ${result.hospitalCount.toLocaleString()} hospital records. Automatic safety backup: ${result.backupPath}`);
+      await refresh(true);
+    }
+  } catch (error) { setStatus(`Restore failed: ${error.message}`); }
+  finally { busy = false; button.disabled = false; }
+});
+$('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh(true).catch(err => setStatus(err.message)); });
 $('nppesBtn').addEventListener('click', async () => {
   if (busy) return; busy = true; $('nppesBtn').disabled = true;
   setStatus('Syncing NPPES hospital organizations across all states. This may take several minutes…');
-  try { const result = await window.pioneer.importNppes(); setStatus(`NPPES sync: ${result.imported.toLocaleString()} organizations saved from ${result.received.toLocaleString()} records. ${result.errors.length ? result.errors.length + ' state errors.' : ''} ${result.cappedStates.length ? 'API result cap reached in: ' + result.cappedStates.join(', ') : ''}`); await refresh(); }
+  try { const result = await window.pioneer.importNppes(); setStatus(`NPPES sync: ${result.imported.toLocaleString()} organizations saved from ${result.received.toLocaleString()} records. ${result.errors.length ? result.errors.length + ' state errors.' : ''} ${result.cappedStates.length ? 'API result cap reached in: ' + result.cappedStates.join(', ') : ''}`); await refresh(true); }
   catch (error) { setStatus(`NPPES sync failed: ${error.message}`); }
   finally { busy = false; $('nppesBtn').disabled = false; }
 });
 $('importBtn').addEventListener('click', async () => {
   if (busy) return; busy = true; $('importBtn').disabled = true;
   setStatus('Connecting to CMS and syncing the latest hospital records…');
-  try { const result = await window.pioneer.importCms(); setStatus(`CMS sync complete: ${result.imported.toLocaleString()} records saved from ${result.received.toLocaleString()} rows.`); await refresh(); }
+  try { const result = await window.pioneer.importCms(); setStatus(`CMS sync complete: ${result.imported.toLocaleString()} records saved from ${result.received.toLocaleString()} rows.`); await refresh(true); }
   catch (error) { setStatus(`CMS sync failed: ${error.message}. Existing records have been preserved.`); }
   finally { busy = false; $('importBtn').disabled = false; }
 });
 $('exportBtn').addEventListener('click', async () => {
-  try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} CMS records to ${result.filePath}`); }
+  try { const result = await window.pioneer.exportCsv(filters()); if (!result.cancelled) setStatus(`Exported ${result.count.toLocaleString()} hospital records to ${result.filePath}`); }
   catch (error) { setStatus(`Export failed: ${error.message}`); }
 });
 $('mapsSearchBtn').addEventListener('click', () => searchMaps(false));
@@ -132,12 +164,13 @@ $('connectSheets').addEventListener('click', async () => {
   finally { button.disabled = false; }
 });
 $('syncSheets').addEventListener('click', async () => {
-  const button = $('syncSheets'); button.disabled = true; $('sheetsStatus').textContent = 'Syncing local hospital records to Google Sheets…';
+  if (busy) return;
+  const button = $('syncSheets'); busy = true; button.disabled = true; $('sheetsStatus').textContent = 'Syncing local hospital records to Google Sheets…';
   try {
     const result = await window.pioneer.syncSheets(filters());
-    $('sheetsStatus').textContent = `Sync complete: ${result.appended.toLocaleString()} rows added; ${(result.updated || 0).toLocaleString()} existing rows updated from ${result.scanned.toLocaleString()} records.`;
+    $('sheetsStatus').textContent = `Sync complete: ${result.appended.toLocaleString()} rows added; ${(result.updated || 0).toLocaleString()} existing rows updated from ${result.scanned.toLocaleString()} records; ${result.duplicatesSkipped || 0} duplicate IDs skipped.`;
   } catch (error) { $('sheetsStatus').textContent = 'Google Sheets sync failed: ' + error.message; }
-  finally { button.disabled = false; }
+  finally { busy = false; button.disabled = false; }
 });
 document.addEventListener('click', event => {
   const external = event.target.closest('.externalLink');
@@ -150,4 +183,4 @@ const next = document.createElement('button');
 next.id = 'nextMapsPage'; next.className = 'secondary hidden'; next.textContent = 'Next results'; next.addEventListener('click', () => searchMaps(true));
 $('mapsResults').after(next);
 $('googlePolicyLink').addEventListener('click', event => { event.preventDefault(); window.pioneer.openExternal('https://developers.google.com/maps/documentation/places/web-service/policies').catch(() => {}); });
-refresh().catch(error => setStatus(`Database error: ${error.message}`));
+refresh(true).catch(error => setStatus(`Database error: ${error.message}`));

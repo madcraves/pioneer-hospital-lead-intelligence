@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Run dependency security audit
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
       - name: Run unit tests
         run: npm test
       - name: Run live CMS and NPPES integration smoke tests

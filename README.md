@@ -6,14 +6,14 @@ Windows desktop application for researching US hospital prospects. Version `0.3.
 
 - Electron desktop shell with context isolation, sandboxed renderer, restrictive Content Security Policy, IPC sender checks, and single-instance lock.
 - Local SQLite database for CMS Hospital General Information records.
-- CMS API pagination, field normalization, validation, transactional upserts, import history, state/type/search filters, and CSV export.
+- Live CMS Hospital General Information CSV discovery from the official dataset page (with a verified current-file fallback when the page omits its download link), robust CSV parsing, field normalization, validation, transactional upserts, import history, state/type/search filters, paginated CRM browsing, complete filtered CSV export, and full-result Google Sheets sync.
 - Supplementary NPPES NPI Registry discovery for hospital-taxonomy organizations across US states and DC, with source attribution and a documented 1,200-record-per-query API cap.
 - Local lead pipeline statuses (New, Qualified, Contacted, Meeting Booked, Proposal Sent, Won, Lost) and notes for CMS/NPPES records.
-- User-triggered SQLite online backup.
+- User-triggered SQLite online backup and restore, with integrity/schema validation, automatic pre-restore backup, and rollback protection.
 - Official Google Places API (New) live hospital search, with secure-at-rest API-key storage through Windows `safeStorage`.
 - Google Maps result display, Google Maps deep links, and optional saving of Google Place IDs.
 - Google Places response fields are transient: Maps names, addresses, phone numbers, websites, and other Places content are not written to the CRM database or CSV export.
-- Unit tests for CMS normalization and response-envelope handling.
+- Deterministic unit tests for CMS CSV discovery/parsing, CMS/NPPES normalization, database restore validation, Google Sheets upsert batching, and JavaScript syntax. Live CMS and NPPES smoke tests run separately from the unit suite.
 - Windows NSIS installer configuration, CI tests/security audit, and GitHub Releases-based automatic update checks for packaged builds.
 
 ## Data coverage and limitations
@@ -28,16 +28,16 @@ Packaged Windows builds check the public GitHub Releases feed and download updat
 
 ## Google Sheets CRM sync
 
-The desktop app can append local CMS/NPPES CRM records to a spreadsheet you own. It uses Google OAuth 2.0 with the Sheets scope; it does not require a service-account key or a backend server.
+The desktop app can sync all filtered local CMS/NPPES CRM records to a spreadsheet you own. It uses Google OAuth 2.0 with the Sheets scope; it does not require a service-account key or a backend server.
 
 1. In Google Cloud Console, create/select a project and enable **Google Sheets API**.
 2. Configure the OAuth consent screen. If the app is in Testing mode, add the Google account you will connect as a test user.
 3. Create an OAuth 2.0 Client ID with application type **Desktop app**. Do not create a Web application client.
 4. In the app, open **Settings → Google Sheets CRM Sync**. Enter the Desktop Client ID, client secret, and the full Google Sheet URL; save securely.
 5. Select **Connect Google account** and approve the Sheets permission in the browser.
-6. Select **Sync records to Sheet**. A blank sheet receives a Pioneer Billing header row. Existing rows are checked by Hospital ID and duplicate IDs are skipped.
+6. Select **Sync records to Sheet**. A blank sheet receives a Pioneer Billing header row. Existing rows are updated by Hospital ID, new IDs are appended, and duplicate IDs within the same CRM sync batch are skipped.
 
-The OAuth client secret and refresh/access tokens are encrypted using Windows secure storage and are not committed to the repository. The OAuth flow uses a loopback callback on 127.0.0.1 and PKCE. Keep the spreadsheet private and share it only with authorized staff. The sync sends CRM records matching the current database filters. Google Places live-search details are deliberately excluded. The sync is an ID-based upsert: existing hospital rows are updated in place and new hospital IDs are appended. It does not delete rows from the spreadsheet.
+The OAuth client secret and refresh/access tokens are encrypted using Windows secure storage and are not committed to the repository. The OAuth flow uses a loopback callback on 127.0.0.1 and PKCE. Keep the spreadsheet private and share it only with authorized staff. The CRM table displays 200 records per page, while CSV export and Google Sheets sync process all records matching the current filters (not just the visible page). Google Places live-search details are deliberately excluded. The sync is an ID-based upsert: existing hospital rows are updated in place and new hospital IDs are appended. It does not delete rows from the spreadsheet.
 
 ## Google Maps setup
 
@@ -63,6 +63,7 @@ npm start
 
 ```powershell
 npm test
+npm run test:live
 npm run dist
 ```
 
@@ -70,7 +71,7 @@ The NSIS installer is generated under `release/`. CI runs tests and builds a Win
 
 ## Local data and backup
 
-Use the in-app **Backup database** control to create a consistent SQLite backup. Keep backups in a secure location and test restoration before relying on them.
+Use **Backup database** to create a consistent SQLite backup. **Restore database** validates the selected file, creates an automatic pre-restore backup, and restores the selected database. Keep backup files in a secure location.
 
 The SQLite database is stored under Electron's application user-data directory in `data/pioneer-hospitals.sqlite`. Back up the database before reinstalling or changing machines. The encrypted Google API key is stored separately in the same user-data directory and is not part of the repository or database export.
 
@@ -78,9 +79,9 @@ The SQLite database is stored under Electron's application user-data directory i
 
 - Keep API keys out of Git, issue reports, and screenshots.
 - Restrict the Google key to Places API (New); configure quotas and budget alerts.
-- Validate the CMS endpoint and field mapping against the live dataset after CMS API changes.
+- Validate the current CMS dataset page and linked CSV against the live dataset after CMS publishing changes.
 - Add additional authoritative registries for non-Medicare hospitals and verify coverage across all 50 states.
-- Add integration tests for CMS pagination, Google API errors/quotas, database migrations, backup/restore, and clean-machine installer behavior.
+- Add end-to-end tests for actual Google OAuth and Sheets API behavior, database migration/restore transactions, and clean-machine installer/updater behavior.
 - Sign the Windows installer and configure a trusted update feed before distributing automatic updates.
 - Publish accessible Terms of Use and Privacy Policy pages that incorporate Google Maps Platform terms/privacy requirements.
 - Review Google Maps Platform terms and attribution requirements before each release.
