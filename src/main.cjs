@@ -29,6 +29,7 @@ function dataDir() {
 }
 function databaseFilePath() { return path.join(dataDir(), 'pioneer-hospitals.sqlite'); }
 function initDb() {
+  try { fs.rmSync(path.join(app.getPath('userData'), 'google-sheets-state.enc'), { force: true }); } catch {}
   db = new Database(databaseFilePath());
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
