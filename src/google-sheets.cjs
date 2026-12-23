@@ -50,7 +50,7 @@ async function syncRows(client, spreadsheetUrl, records) {
     const id = String(row[0] || '').trim();
     if (id && !existing.has(id)) existing.set(id, index + 2);
   });
-  const fresh = [], updates = [], seen = new Set(existing.keys());
+  const fresh = [], updates = [], seen = new Set();
   let duplicatesSkipped = 0;
   for (const row of records) {
     const id = String(row.facility_id || '').trim();
