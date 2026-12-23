@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { pick, normalizeCmsRow, extractRows, isValidHospitalRecord } = require('../src/cms-utils.cjs');
+const { pick, normalizeCmsRow, extractRows, isValidHospitalRecord, normalizeNppesRow, isValidNppesHospitalRecord } = require('../src/cms-utils.cjs');
 
 test('pick matches CMS field names independent of punctuation and case', () => {
   assert.equal(pick({ 'City/Town': 'Austin' }, ['citytown']), 'Austin');
@@ -32,4 +32,37 @@ test('extracts array payloads and common CMS response envelopes', () => {
   assert.deepEqual(extractRows({ data: rows }), rows);
   assert.deepEqual(extractRows({ results: rows }), rows);
   assert.deepEqual(extractRows({ unexpected: rows }), []);
+});
+
+test('normalizes an NPPES hospital organization and primary practice address', () => {
+  const record = normalizeNppesRow({
+    number: '1234567890',
+    basic: { organization_name: 'Example Regional Hospital' },
+    addresses: [
+      { address_purpose: 'LOCATION', address_1: '10 Hospital Way', city: 'Austin', state: 'TX', postal_code: '78701', telephone_number: '5125550100' },
+      { address_purpose: 'MAILING', address_1: 'PO Box 1', city: 'Austin', state: 'TX' }
+    ],
+    taxonomies: [
+      { primary: true, desc: 'General Acute Care Hospital' }
+    ]
+  }, 'TX', '2026-12-23T00:00:00.000Z');
+  assert.equal(record.facility_id, 'NPI-1234567890');
+  assert.equal(record.facility_name, 'Example Regional Hospital');
+  assert.equal(record.address, '10 Hospital Way');
+  assert.equal(record.hospital_type, 'General Acute Care Hospital');
+  assert.equal(isValidNppesHospitalRecord(record), true);
+});
+
+test('does not classify non-hospital NPPES organizations as hospitals', () => {
+  const record = normalizeNppesRow({
+    number: '1234567890', basic: { organization_name: 'Example Clinic' },
+    addresses: [{ address_purpose: 'LOCATION', state: 'TX' }],
+    taxonomies: [{ primary: true, desc: 'Clinic/Center' }]
+  }, 'TX', '2026-12-23T00:00:00.000Z');
+  assert.equal(record, null);
+});
+
+test('rejects malformed NPPES records', () => {
+  assert.equal(isValidNppesHospitalRecord(null), false);
+  assert.equal(isValidNppesHospitalRecord({ facility_id: 'NPI-123', facility_name: 'A', state: 'TX' }), false);
 });
