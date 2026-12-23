@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   updateLead: input => ipcRenderer.invoke('hospitals:update-lead', input),
   states: () => ipcRenderer.invoke('hospitals:states'),
   importCms: () => ipcRenderer.invoke('cms:import'),
+  importNppes: () => ipcRenderer.invoke('nppes:import'),
   exportCsv: filters => ipcRenderer.invoke('hospitals:export', filters),
   backupDatabase: () => ipcRenderer.invoke('database:backup'),
   placesKeyStatus: () => ipcRenderer.invoke('places:key-status'),
