@@ -113,7 +113,7 @@ $('nppesBtn').addEventListener('click', async () => {
 $('importBtn').addEventListener('click', async () => {
   if (busy) return; busy = true; $('importBtn').disabled = true;
   setStatus('Connecting to CMS and syncing the latest hospital records…');
-  try { const result = await window.pioneer.importCms(); setStatus(`CMS sync complete: ${result.imported.toLocaleString()} records saved from ${result.received.toLocaleString()} rows.`); await refresh(); }
+  try { const result = await window.pioneer.importCms(); setStatus(`CMS sync complete: ${result.imported.toLocaleString()} records saved from ${result.received.toLocaleString()} rows.`); await refresh(true); }
   catch (error) { setStatus(`CMS sync failed: ${error.message}. Existing records have been preserved.`); }
   finally { busy = false; $('importBtn').disabled = false; }
 });
