@@ -3,3 +3,5 @@
 .googleAttribution{margin:14px 0 0;padding:8px 10px;color:#5e5e5e;font-size:12px;font-weight:400;letter-spacing:normal;white-space:nowrap}
 
 .headerActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+.leadStatus{min-width:135px;padding:8px;border:1px solid #dce2ec;border-radius:6px;background:#fff}.leadNotes{width:180px;min-height:42px;max-height:110px;resize:vertical;padding:8px;border:1px solid #dce2ec;border-radius:6px;font:12px inherit}
