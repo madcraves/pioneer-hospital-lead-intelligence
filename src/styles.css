@@ -193,3 +193,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Filter controls: consistent hierarchy and accessible clear actions */
+.filters{align-items:center}
+.filters button{white-space:nowrap;flex:0 0 auto}
+#clearFiltersBtn,#clearNppesFiltersBtn{background:#f6f8fa;color:#526b7d;border-color:#e1e9ee}
+#clearFiltersBtn:hover,#clearNppesFiltersBtn:hover{background:#eaf1f4;color:#244d63}
+#filterBtn,#clearFiltersBtn{min-height:39px}
+@media(max-width:760px){
+  .filters button{width:100%}
+  #filterBtn,#clearFiltersBtn,#clearNppesFiltersBtn{min-height:42px}
+}
