@@ -1,13 +1,13 @@
 # Pioneer Billing – Hospital Lead Intelligence
 
-Windows desktop application for researching US hospitals, clinics, medical groups and individual physician prospects. Version `0.3.2` is an advanced release candidate; live integrations and signed distribution still require release validation.
+Windows desktop application for researching US hospitals, clinics, medical groups and individual physician prospects. Version `0.3.4` adds a dedicated Official NPPES Registry workspace with separate filtered results and Excel export; live integrations and signed distribution still require release validation.
 
 ## What is implemented
 
 - Electron desktop shell with context isolation, sandboxed renderer, restrictive Content Security Policy, IPC sender checks, and single-instance lock.
 - Local SQLite database for CMS Hospital General Information records.
 - Live CMS Hospital General Information CSV discovery from the official dataset page (with a verified current-file fallback when the page omits its download link), robust CSV parsing, field normalization, validation, transactional upserts, import history, state/type/search filters, paginated CRM browsing, complete filtered CSV and Excel-compatible `.xls` workbook exports, and full-result Google Sheets sync.
-- Supplementary NPPES NPI Registry search for hospital organizations plus targeted clinic/center organizations and individual physicians by state, optional city, and specialty. Type 1 individual and Type 2 organization NPIs are normalized to practice records with public practice phone numbers and deduplicated by NPI.
+- Dedicated Official NPPES Registry workspace for targeted clinic/center organizations and individual physicians by state, optional city, and specialty. Results are shown in their own paginated table, filtered independently from the CMS hospital workspace, and can be exported separately to an Excel-compatible `.xls` workbook. Type 1 individual and Type 2 organization NPIs are normalized to practice records with public practice phone numbers and deduplicated by NPI.
 - Local lead pipeline statuses (New, Qualified, Contacted, Meeting Booked, Proposal Sent, Won, Lost) and notes for CMS/NPPES records.
 - User-triggered SQLite online backup and restore, with integrity/schema validation, automatic pre-restore backup, and rollback protection.
 - Official Google Places API (New) live healthcare search for hospitals, independent clinics, medical offices and doctors, with secure-at-rest API-key storage through Windows `safeStorage`.

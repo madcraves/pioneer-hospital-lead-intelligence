@@ -1,15 +1,16 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
-let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0;
-const PAGE_SIZE = 200;
+let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, currentNppesPage = 0;
+const PAGE_SIZE = 200, NPPES_PAGE_SIZE = 100;
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value }; }
 function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
-  for (const view of ['database','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
+  for (const view of ['database','nppes','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
   if (name === 'settings') { refreshKeyStatus(); refreshSheetsStatus(); }
+  if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 }
 async function refresh(resetPage = false) {
   if (resetPage) currentPage = 0;
@@ -40,6 +41,35 @@ async function refresh(resetPage = false) {
   $('pageInfo').textContent = `Page ${currentPage + 1} of ${totalPages.toLocaleString()}`;
   $('prevPage').disabled = currentPage === 0;
   $('nextPage').disabled = currentPage >= totalPages - 1;
+}
+function nppesFilters() {
+  return {
+    category: $('nppesCategory').value,
+    state: $('nppesState').value,
+    city: $('nppesCity').value.trim(),
+    specialty: $('nppesSpecialty').value
+  };
+}
+async function refreshNppes(resetPage = false) {
+  if (resetPage) currentNppesPage = 0;
+  const activeFilters = nppesFilters();
+  const total = await window.pioneer.countNppes(activeFilters);
+  const totalPages = Math.max(1, Math.ceil(total / NPPES_PAGE_SIZE));
+  currentNppesPage = Math.min(currentNppesPage, totalPages - 1);
+  const rows = await window.pioneer.listNppes({ ...activeFilters, limit: NPPES_PAGE_SIZE, offset: currentNppesPage * NPPES_PAGE_SIZE });
+  $('nppesRows').innerHTML = rows.length ? rows.map(row => {
+    const npi = String(row.facility_id || '').replace(/^NPI-/, '');
+    return `<tr><td>${esc(row.facility_name)}</td><td>${esc(row.city)}</td><td>${esc(row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.hospital_type)}</td><td>${esc(npi)}</td><td>${esc(row.lead_status || 'New')}</td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="empty">No saved NPPES records match these filters. Run a registry search above.</td></tr>';
+  const first = total ? currentNppesPage * NPPES_PAGE_SIZE + 1 : 0;
+  const last = Math.min(total, (currentNppesPage + 1) * NPPES_PAGE_SIZE);
+  $('nppesShown').textContent = total ? `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} NPPES records` : '0 NPPES records';
+  $('nppesPageInfo').textContent = `Page ${currentNppesPage + 1} of ${totalPages.toLocaleString()}`;
+  $('nppesPrevPage').disabled = currentNppesPage === 0;
+  $('nppesNextPage').disabled = currentNppesPage >= totalPages - 1;
+  $('nppesRegistryStatus').textContent = total
+    ? `${total.toLocaleString()} saved official NPPES record(s) match the selected category and filters. Export includes all matching records, not just this page.`
+    : 'No saved NPPES records match these filters yet.';
 }
 async function refreshSheetsStatus() {
   try {
@@ -171,6 +201,21 @@ $('exportExcelBtn').addEventListener('click', async () => {
 });
 $('nppesCategory').addEventListener('change', () => {
   $('nppesSpecialty').classList.toggle('hidden', $('nppesCategory').value !== 'doctor');
+  refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
+});
+$('nppesState').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
+$('nppesCity').addEventListener('keydown', event => { if (event.key === 'Enter') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }); });
+$('nppesSpecialty').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
+$('nppesPrevPage').addEventListener('click', () => { if (currentNppesPage > 0) { currentNppesPage--; refreshNppes().catch(error => { $('nppesRegistryStatus').textContent = error.message; }); } });
+$('nppesNextPage').addEventListener('click', () => { currentNppesPage++; refreshNppes().catch(error => { $('nppesRegistryStatus').textContent = error.message; }); });
+$('exportNppesExcelBtn').addEventListener('click', async () => {
+  const button = $('exportNppesExcelBtn'); button.disabled = true;
+  try {
+    const result = await window.pioneer.exportNppesExcel(nppesFilters());
+    if (!result.cancelled) $('nppesRegistryStatus').textContent = `Exported ${result.count.toLocaleString()} official NPPES records to Excel: ${result.filePath}`;
+    else if (result.message) $('nppesRegistryStatus').textContent = result.message;
+  } catch (error) { $('nppesRegistryStatus').textContent = 'NPPES Excel export failed: ' + error.message; }
+  finally { button.disabled = false; }
 });
 $('searchNppesBtn').addEventListener('click', async () => {
   if (busy) return;
@@ -180,7 +225,7 @@ $('searchNppesBtn').addEventListener('click', async () => {
   try {
     const result = await window.pioneer.searchNppes({ category, state, city, specialty });
     $('nppesSearchStatus').textContent = result.saved.toLocaleString() + ' ' + (category === 'clinic' ? 'clinic' : specialty + ' doctor') + ' record(s) saved/updated from ' + result.fetched.toLocaleString() + ' NPPES results. ' + (result.capped ? 'NPPES limit: up to 1,200 results for this exact search; refine by city or specialty for more.' : '');
-    await refresh(true);
+    await refreshNppes(true);
   } catch (error) { $('nppesSearchStatus').textContent = error.message; }
   finally { busy = false; $('searchNppesBtn').disabled = false; }
 });
