@@ -129,13 +129,13 @@ $('backupBtn').addEventListener('click', async () => {
 });
 $('restoreBtn').addEventListener('click', async () => {
   if (busy) return;
-  const confirmed = window.confirm('Restore a database backup? The current database will first be backed up automatically. The selected backup will replace the current hospital records and CRM notes.');
+  const confirmed = window.confirm('Restore a database backup? The current database will first be backed up automatically. The selected backup will replace the current healthcare lead records and CRM notes.');
   if (!confirmed) return;
   const button = $('restoreBtn'); busy = true; button.disabled = true; setStatus('Validating and restoring the selected database…');
   try {
     const result = await window.pioneer.restoreDatabase();
     if (!result.cancelled) {
-      setStatus(`Database restored: ${result.hospitalCount.toLocaleString()} hospital records. Automatic safety backup: ${result.backupPath}`);
+      setStatus(`Database restored: ${result.hospitalCount.toLocaleString()} healthcare lead records. Automatic safety backup: ${result.backupPath}`);
       await refresh(true);
     }
   } catch (error) { setStatus(`Restore failed: ${error.message}`); }
