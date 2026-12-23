@@ -58,6 +58,10 @@ async function searchMaps(useNextPage = false) {
 }
 for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => showView(button.dataset.view));
 $('filterBtn').addEventListener('click', () => refresh().catch(e => setStatus(e.message)));
+$('backupBtn').addEventListener('click', async () => {
+  try { const result = await window.pioneer.backupDatabase(); if (!result.cancelled) setStatus(`Database backup saved: ${result.filePath}`); }
+  catch (error) { setStatus(`Backup failed: ${error.message}`); }
+});
 $('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh().catch(err => setStatus(err.message)); });
 $('importBtn').addEventListener('click', async () => {
   if (busy) return; busy = true; $('importBtn').disabled = true;
