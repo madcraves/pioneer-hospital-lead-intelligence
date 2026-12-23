@@ -4,7 +4,7 @@ const CMS_DATASET_PAGE = 'https://data.cms.gov/provider-data/dataset/xubh-q36u';
 
 function findCmsCsvUrl(html, baseUrl = CMS_DATASET_PAGE) {
   const source = String(html || '').replace(/\\\//g, '/').replace(/&amp;/g, '&');
-  const matches = source.match(/(?:https?:\/\/|\/)[^"'\\s<>]*?\.csv(?:\?[^"'\\s<>]*)?/gi) || [];
+  const matches = source.match(/(?:https?:\/\/|\/)[^"'\s<>]*?\.csv(?:\?[^"'\s<>]*)?/gi) || [];
   const candidates = new Set();
   for (const value of matches) {
     try {
@@ -19,7 +19,7 @@ function findCmsCsvUrl(html, baseUrl = CMS_DATASET_PAGE) {
 }
 
 function parseCsv(text) {
-  const input = String(text || '').replace(/^\\uFEFF/, '');
+  const input = String(text || '').replace(/^\uFEFF/, '');
   const rows = [];
   let row = [], field = '', quoted = false;
   for (let i = 0; i < input.length; i++) {
