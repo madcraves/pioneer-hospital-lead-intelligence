@@ -192,6 +192,17 @@ function registerIpc() {
     await shell.openExternal(parsed.toString());
     return { opened: true };
   });
+  ipcMain.handle('database:backup', async event => {
+    assertTrustedSender(event);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: `pioneer-hospital-database-backup-${stamp}.sqlite`,
+      filters: [{ name: 'SQLite database backup', extensions: ['sqlite'] }]
+    });
+    if (canceled || !filePath) return { cancelled: true };
+    await db.backup(filePath);
+    return { cancelled: false, filePath };
+  });
   ipcMain.handle('hospitals:export', async (event, filters) => {
     assertTrustedSender(event);
     const rows = queryHospitals(filters || {});
