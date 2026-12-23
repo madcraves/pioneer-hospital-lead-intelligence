@@ -220,7 +220,7 @@ $('searchNppesBtn').addEventListener('click', async () => {
   busy = true; $('searchNppesBtn').disabled = true; $('nppesSearchStatus').textContent = 'Searching official NPPES records…';
   try {
     const result = await window.pioneer.searchNppes({ category, state, city, specialty });
-    $('nppesSearchStatus').textContent = result.saved.toLocaleString() + ' ' + (category === 'clinic' ? 'clinic' : specialty + ' doctor') + ' record(s) saved/updated from ' + result.fetched.toLocaleString() + ' NPPES results. ' + (result.capped ? 'NPPES limit: up to 1,200 results for this exact search; refine by city or specialty for more.' : '');
+    $('nppesSearchStatus').textContent = result.newRecords.toLocaleString() + ' new NPI(s) added; ' + result.refreshedRecords.toLocaleString() + ' previously saved NPI(s) refreshed; ' + result.duplicatesInResponse.toLocaleString() + ' duplicate row(s) within this API response skipped. ' + result.fetched.toLocaleString() + ' registry records checked. ' + (result.capped ? 'NPPES limit: up to 1,200 results for this exact search; refine by city or specialty for more.' : '');
     await refreshNppes(true);
   } catch (error) { $('nppesSearchStatus').textContent = error.message; }
   finally { busy = false; $('searchNppesBtn').disabled = false; }
