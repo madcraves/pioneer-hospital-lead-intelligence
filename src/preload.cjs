@@ -1,6 +1,14 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('pioneer', Object.freeze({
+  checkForUpdates: () => ipcRenderer.invoke('updater:check'),
+  installUpdate: () => ipcRenderer.invoke('updater:install'),
+  onUpdateStatus: callback => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('updater:status', listener);
+    return () => ipcRenderer.removeListener('updater:status', listener);
+  },
   stats: () => ipcRenderer.invoke('dashboard:stats'),
   list: filters => ipcRenderer.invoke('hospitals:list', filters),
   count: filters => ipcRenderer.invoke('hospitals:count', filters),
