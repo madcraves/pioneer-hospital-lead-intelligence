@@ -1,6 +1,6 @@
 {
   "name": "pioneer-hospital-lead-intelligence",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Pioneer Billing nationwide hospital lead intelligence desktop app",
   "main": "src/main.cjs",
   "author": "Pioneer Billing",
