@@ -2,13 +2,17 @@ name: Windows desktop build
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main]
     tags: ["v*"]
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: pioneer-windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-and-build:
