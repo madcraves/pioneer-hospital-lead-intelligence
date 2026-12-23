@@ -15,10 +15,13 @@ function validateHospitalDatabase(filePath, DatabaseCtor = Database) {
     }
     const tables = new Set(candidate.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name));
     if (!tables.has('hospitals')) throw new Error('The selected database does not contain the Pioneer Billing hospitals table.');
-    const columns = new Set(candidate.pragma('table_info(hospitals)').map(column => column.name));
-    for (const required of ['facility_id','facility_name','state']) {
+    const columnInfo = candidate.pragma('table_info(hospitals)');
+    const columns = new Set(columnInfo.map(column => column.name));
+    const requiredColumns = ['facility_id','facility_name','address','city','state','zip_code','county','phone','hospital_type','ownership','rating','website','source','source_updated_at','imported_at'];
+    for (const required of requiredColumns) {
       if (!columns.has(required)) throw new Error('The selected database is missing a required hospitals column: ' + required);
     }
+    if (Number(columnInfo.find(column => column.name === 'facility_id')?.pk) !== 1) throw new Error('The selected database does not have a primary key on hospitals.facility_id.');
     const count = candidate.prepare('SELECT COUNT(*) AS count FROM hospitals').get().count;
     return { valid: true, hospitalCount: count };
   } catch (error) {
