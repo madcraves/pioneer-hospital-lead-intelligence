@@ -23,7 +23,8 @@
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
-    "electron-updater": "6.8.12"
+    "electron-updater": "6.8.12",
+    "google-auth-library": "10.5.0"
   },
   "build": {
     "appId": "com.pioneerbilling.hospitalleads",
