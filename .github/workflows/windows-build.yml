@@ -32,14 +32,30 @@ jobs:
         run: npm test
       - name: Run live CMS and NPPES integration smoke tests
         run: npm run test:live
-      - name: Build Windows installer (PR / branch)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+
+      # Every successful push to main gets a monotonically increasing patch version.
+      # PR builds remain test-only and never publish an update to installed users.
+      - name: Assign automatic release version
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        shell: pwsh
+        run: npm version "0.3.${{ github.run_number }}" --no-git-tag-version
+
+      - name: Build installer for pull requests
+        if: ${{ github.event_name == 'pull_request' }}
         run: npm run dist
-      - name: Build and publish tagged release
+
+      - name: Build and publish update for main
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish manually tagged release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
