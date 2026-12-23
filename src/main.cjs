@@ -203,7 +203,7 @@ function registerIpc() {
     const status = String(input?.status || '');
     const notes = String(input?.notes || '');
     const allowed = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
-    if (!/^(?:\\d{4,12}|NPI-\\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
+    if (!/^(?:\d{4,12}|NPI-\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
     if (!allowed.includes(status)) throw new Error('Invalid lead status.');
     if (notes.length > 5000) throw new Error('Notes must be 5,000 characters or fewer.');
     const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=? WHERE facility_id=?').run(status, notes, id);
