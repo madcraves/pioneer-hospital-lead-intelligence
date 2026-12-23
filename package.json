@@ -1,6 +1,6 @@
 {
   "name": "pioneer-hospital-lead-intelligence",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Pioneer Billing nationwide hospital lead intelligence desktop app",
   "main": "src/main.cjs",
   "author": "Pioneer Billing",
@@ -14,12 +14,12 @@
     "test": "node --test"
   },
   "devDependencies": {
-    "electron": "^34.5.8",
-    "electron-builder": "^25.1.8",
-    "@electron/rebuild": "^3.7.1"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1",
+    "@electron/rebuild": "4.2.1"
   },
   "dependencies": {
-    "better-sqlite3": "^11.8.1"
+    "better-sqlite3": "13.2.0"
   },
   "build": {
     "appId": "com.pioneerbilling.hospitalleads",
@@ -49,6 +49,11 @@
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    }
+  },
+  "overrides": {
+    "@electron/rebuild": {
+      "node-gyp": "^13.2.0"
     }
   }
 }
