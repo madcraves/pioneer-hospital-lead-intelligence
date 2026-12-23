@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { findCmsCsvUrl, parseCsv } = require('../src/cms-source.cjs');
+const { CMS_CSV_FALLBACK_URL, findCmsCsvUrl, parseCsv } = require('../src/cms-source.cjs');
 
 test('discovers the current official CMS hospital CSV URL from the dataset page', () => {
   const url = findCmsCsvUrl('<a href="https://data.cms.gov/provider-data/sites/files/Hospital_General_Information.csv">Download</a>');
@@ -11,7 +11,7 @@ test('discovers the current official CMS hospital CSV URL from the dataset page'
 test('discovers relative CMS CSV links and ignores untrusted hosts', () => {
   const url = findCmsCsvUrl('<a href="/provider-data/files/Hospital_General_Information.csv">Download</a>');
   assert.equal(url, 'https://data.cms.gov/provider-data/files/Hospital_General_Information.csv');
-  assert.throws(() => findCmsCsvUrl('<a href="https://example.com/hospital.csv">Download</a>'), /CSV link was not found/);
+  assert.throws(() => findCmsCsvUrl('<a href="https://example.com/hospital.csv">Download</a>', undefined, ''), /CSV link was not found/);
 });
 
 test('parses CMS CSV including quoted commas, escaped quotes and multiline values', () => {
@@ -27,4 +27,8 @@ test('parses CMS CSV including quoted commas, escaped quotes and multiline value
 test('rejects malformed CMS CSV payloads', () => {
   assert.throws(() => parseCsv('facility_id,facility_name\n010001,"Unclosed'), /malformed/);
   assert.throws(() => parseCsv('wrong,headers\na,b'), /headers did not match/);
+});
+
+test('uses the verified CMS CSV fallback only when the official page has no discoverable CSV link', () => {
+  assert.equal(findCmsCsvUrl('<html>Dataset page without a CSV anchor</html>'), CMS_CSV_FALLBACK_URL);
 });
