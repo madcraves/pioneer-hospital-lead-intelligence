@@ -72,9 +72,9 @@ async function syncRows(client, spreadsheetUrl, records) {
       body: JSON.stringify({ valueInputOption: 'RAW', data: updates.slice(i, i + 500) })
     });
   }
-  if (fresh.length) {
+  for (let i = 0; i < fresh.length; i += 500) {
     await googleRequest(client, base + encodeURIComponent('A:N') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: fresh })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: fresh.slice(i, i + 500) })
     });
   }
   return { scanned: records.length, appended: fresh.length, updated: updates.length, duplicatesSkipped, spreadsheetId };
