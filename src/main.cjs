@@ -636,7 +636,7 @@ else {
     createWindow();
     if (app.isPackaged) {
       autoUpdater.autoDownload = true;
-      autoUpdater.autoInstallOnAppQuit = false;
+      autoUpdater.autoInstallOnAppQuit = true;
       const sendUpdateStatus = (status, details = {}) => {
         if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updater:status', { status, ...details });
       };
