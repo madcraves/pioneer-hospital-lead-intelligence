@@ -64,6 +64,13 @@ $('backupBtn').addEventListener('click', async () => {
   catch (error) { setStatus(`Backup failed: ${error.message}`); }
 });
 $('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh().catch(err => setStatus(err.message)); });
+$('nppesBtn').addEventListener('click', async () => {
+  if (busy) return; busy = true; $('nppesBtn').disabled = true;
+  setStatus('Syncing NPPES hospital organizations across all states. This may take several minutes…');
+  try { const result = await window.pioneer.importNppes(); setStatus(`NPPES sync: ${result.imported.toLocaleString()} organizations saved from ${result.received.toLocaleString()} records. ${result.errors.length ? result.errors.length + ' state errors.' : ''} ${result.cappedStates.length ? 'API result cap reached in: ' + result.cappedStates.join(', ') : ''}`); await refresh(); }
+  catch (error) { setStatus(`NPPES sync failed: ${error.message}`); }
+  finally { busy = false; $('nppesBtn').disabled = false; }
+});
 $('importBtn').addEventListener('click', async () => {
   if (busy) return; busy = true; $('importBtn').disabled = true;
   setStatus('Connecting to CMS and syncing the latest hospital records…');
