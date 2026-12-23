@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 test('CMS Hospital General Information metadata resolves the current datastore and returns facility records', async () => {
   const metadataUrl = 'https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/xubh-q36u?show-reference-ids';
-  const metadataResponse = await fetch(metadataUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
+  const metadataResponse = await fetch(metadataUrl, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(25000) });
   assert.equal(metadataResponse.ok, true, `CMS metadata returned HTTP ${metadataResponse.status}`);
   const metadata = await metadataResponse.json();
   const distribution = (metadata.distribution || []).find(item => item?.identifier || item?.['@id']);
@@ -14,7 +14,7 @@ test('CMS Hospital General Information metadata resolves the current datastore a
   const url = new URL(`https://data.cms.gov/provider-data/api/1/datastore/query/${encodeURIComponent(distributionId)}`);
   url.searchParams.set('limit', '2');
   url.searchParams.set('offset', '0');
-  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
+  const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(25000) });
   assert.equal(response.ok, true, `CMS datastore returned HTTP ${response.status}`);
   const payload = await response.json();
   const rows = Array.isArray(payload) ? payload : (payload.results || payload.data || payload.rows || []);
@@ -32,7 +32,7 @@ test('NPPES API supports state-filtered hospital organization lookup', async () 
   url.searchParams.set('state', 'TX');
   url.searchParams.set('limit', '5');
   url.searchParams.set('skip', '0');
-  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
+  const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(25000) });
   assert.equal(response.ok, true, `NPPES returned HTTP ${response.status}`);
   const payload = await response.json();
   assert.ok(Array.isArray(payload.results), 'NPPES response did not contain results array');
