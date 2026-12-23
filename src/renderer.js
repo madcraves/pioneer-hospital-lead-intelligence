@@ -5,7 +5,7 @@ let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, cur
 let refreshSequence = 0, nppesRefreshSequence = 0;
 const PAGE_SIZE = 200, NPPES_PAGE_SIZE = 100;
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, importMonth: $('importMonth').value, freshnessDays: $('freshnessFilter').value }; }
+function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, importMonth: $('importMonth').value, freshnessDays: $('freshnessFilter').value, followUp: $('followUpFilter').value }; }
 function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   for (const view of ['database','nppes','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
@@ -26,6 +26,9 @@ async function refresh(resetPage = false) {
   if (requestId !== refreshSequence) return;
   $('total').textContent = stats.total.toLocaleString();
   $('states').textContent = `${stats.states} / ${stats.stateCount}`;
+  $('highPotential').textContent = Number(stats.highPotential || 0).toLocaleString();
+  $('followUpsToday').textContent = Number(stats.followUpsToday || 0).toLocaleString();
+  $('followUpsOverdue').textContent = `${Number(stats.followUpsOverdue || 0).toLocaleString()} overdue follow-ups`;
   if (stats.lastImport) {
     const date = new Date(stats.lastImport.started_at + 'Z');
     $('lastImport').textContent = Number.isNaN(date.getTime()) ? 'Available' : date.toLocaleDateString();
@@ -37,7 +40,11 @@ async function refresh(resetPage = false) {
   const nppesSelected = $('nppesState').value;
   $('nppesState').innerHTML = '<option value="">Choose state</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
   $('nppesState').value = nppesSelected;
-  $('rows').innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`).join('') : '<tr><td colspan="10" class="empty">No matching records.</td></tr>';
+  $('rows').innerHTML = rows.length ? rows.map(r => {
+    const score = Number(r.lead_score || 0);
+    const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
+    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`;
+  }).join('') : '<tr><td colspan="13" class="empty">No matching records.</td></tr>';
   const first = total ? currentPage * PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
   $('shown').textContent = total ? `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} records` : '0 records';
@@ -120,7 +127,7 @@ async function searchMaps(useNextPage = false) {
 for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => showView(button.dataset.view));
 $('filterBtn').addEventListener('click', () => refresh(true).catch(e => setStatus(e.message)));
 $('clearFiltersBtn').addEventListener('click', () => {
-  for (const id of ['search','type','leadStatusFilter','sourceFilter','importMonth','freshnessFilter']) $(id).value = '';
+  for (const id of ['search','type','leadStatusFilter','sourceFilter','importMonth','freshnessFilter','followUpFilter']) $(id).value = '';
   $('state').value = '';
   refresh(true).catch(error => setStatus(error.message));
 });
@@ -269,7 +276,7 @@ $('rows').addEventListener('click', async event => {
   if (!button) return;
   const row = button.closest('tr');
   button.disabled = true;
-  try { await window.pioneer.updateLead({ facilityId: row.dataset.id, status: row.querySelector('.leadStatus').value, notes: row.querySelector('.leadNotes').value }); setStatus('Lead changes saved.'); }
+  try { await window.pioneer.updateLead({ facilityId: row.dataset.id, status: row.querySelector('.leadStatus').value, notes: row.querySelector('.leadNotes').value, followUpDate: row.querySelector('.followUpDate').value, contactEmail: row.querySelector('.contactEmail').value }); setStatus('Lead details, contact email and follow-up saved.'); }
   catch (error) { setStatus(`Could not save lead: ${error.message}`); }
   finally { button.disabled = false; }
 });
