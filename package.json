@@ -13,7 +13,7 @@
     "dist:dir": "electron-builder --dir",
     "test": "npm run test:unit",
     "release": "electron-builder --win nsis --publish always",
-    "test:unit": "node --test test/cms-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/google-sheets.test.cjs test/syntax.test.cjs test/places-dedupe.test.cjs test/nppes-leads.test.cjs",
+    "test:unit": "node --test test/cms-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/syntax.test.cjs test/places-dedupe.test.cjs test/nppes-leads.test.cjs",
     "test:live": "node --test test/live-sources.test.cjs"
   },
   "devDependencies": {
@@ -23,8 +23,7 @@
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
-    "electron-updater": "6.8.12",
-    "google-auth-library": "10.5.0"
+    "electron-updater": "6.8.12"
   },
   "build": {
     "appId": "com.pioneerbilling.hospitalleads",
