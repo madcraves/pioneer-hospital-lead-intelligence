@@ -6,14 +6,14 @@ Windows desktop application for researching US hospital prospects. Version `0.3.
 
 - Electron desktop shell with context isolation, sandboxed renderer, restrictive Content Security Policy, IPC sender checks, and single-instance lock.
 - Local SQLite database for CMS Hospital General Information records.
-- CMS API pagination, field normalization, validation, transactional upserts, import history, state/type/search filters, and CSV export.
+- Live CMS Hospital General Information CSV discovery from the official dataset page, robust CSV parsing, field normalization, validation, transactional upserts, import history, state/type/search filters, and CSV export.
 - Supplementary NPPES NPI Registry discovery for hospital-taxonomy organizations across US states and DC, with source attribution and a documented 1,200-record-per-query API cap.
 - Local lead pipeline statuses (New, Qualified, Contacted, Meeting Booked, Proposal Sent, Won, Lost) and notes for CMS/NPPES records.
 - User-triggered SQLite online backup.
 - Official Google Places API (New) live hospital search, with secure-at-rest API-key storage through Windows `safeStorage`.
 - Google Maps result display, Google Maps deep links, and optional saving of Google Place IDs.
 - Google Places response fields are transient: Maps names, addresses, phone numbers, websites, and other Places content are not written to the CRM database or CSV export.
-- Unit tests for CMS normalization and response-envelope handling.
+- Deterministic unit tests for CMS CSV discovery/parsing, CMS/NPPES normalization, and Google Sheets URL validation. Live CMS and NPPES smoke tests run separately from the unit suite.
 - Windows NSIS installer configuration, CI tests/security audit, and GitHub Releases-based automatic update checks for packaged builds.
 
 ## Data coverage and limitations
@@ -63,6 +63,7 @@ npm start
 
 ```powershell
 npm test
+npm run test:live
 npm run dist
 ```
 
@@ -78,7 +79,7 @@ The SQLite database is stored under Electron's application user-data directory i
 
 - Keep API keys out of Git, issue reports, and screenshots.
 - Restrict the Google key to Places API (New); configure quotas and budget alerts.
-- Validate the CMS endpoint and field mapping against the live dataset after CMS API changes.
+- Validate the current CMS dataset page and linked CSV against the live dataset after CMS publishing changes.
 - Add additional authoritative registries for non-Medicare hospitals and verify coverage across all 50 states.
 - Add integration tests for CMS pagination, Google API errors/quotas, database migrations, backup/restore, and clean-machine installer behavior.
 - Sign the Windows installer and configure a trusted update feed before distributing automatic updates.
