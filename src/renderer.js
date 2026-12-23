@@ -97,7 +97,7 @@ $('restoreBtn').addEventListener('click', async () => {
     const result = await window.pioneer.restoreDatabase();
     if (!result.cancelled) {
       setStatus(`Database restored: ${result.hospitalCount.toLocaleString()} hospital records. Automatic safety backup: ${result.backupPath}`);
-      await refresh();
+      await refresh(true);
     }
   } catch (error) { setStatus(`Restore failed: ${error.message}`); }
   finally { busy = false; button.disabled = false; }
