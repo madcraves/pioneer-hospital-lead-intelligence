@@ -29,7 +29,7 @@
     </section>
 
     <section id="databaseView" class="view panel">
-      <div class="panelhead"><div><h2>Hospital database</h2><p>Verified source: CMS Hospital General Information</p></div><button id="exportBtn" class="secondary">Export CMS CSV</button></div>
+      <div class="panelhead"><div><h2>Hospital database</h2><p>Verified source: CMS Hospital General Information</p></div><button id="exportBtn" class="secondary">Export filtered CSV</button></div>
       <div class="filters">
         <input id="search" placeholder="Search hospital, city, ZIP or CMS ID" aria-label="Search hospitals">
         <select id="state" aria-label="Filter by state"><option value="">All states</option></select>
@@ -40,7 +40,7 @@
       </div>
       <div id="status" class="status" role="status">Sync CMS data to populate the database.</div>
       <div class="tablewrap"><table><thead><tr><th>Hospital</th><th>Location</th><th>Phone</th><th>Type</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead status</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No hospital records yet.</td></tr></tbody></table></div>
-      <footer><span id="shown">0 records</span><span>Up to 5,000 matching CMS records</span></footer>
+      <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer>
       <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
     </section>
 
