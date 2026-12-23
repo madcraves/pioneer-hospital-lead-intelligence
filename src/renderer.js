@@ -56,7 +56,7 @@ function renderMapsResults(places) {
   if (!places.length) { $('mapsResults').innerHTML = '<div class="empty">No hospitals found for this query. Try a city or metro area.</div>'; return; }
   $('mapsResults').innerHTML = places.map(place => `<article class="placeCard">
     <div class="placeInfo"><h3>${esc(place.name || 'Hospital')}</h3><p>${esc(place.address)}</p><p>${esc(place.phone || 'Phone not listed')} ${place.type ? `· ${esc(place.type)}` : ''}</p>${place.website ? `<p><a href="#" class="externalLink" data-url="${esc(place.website)}">Official website</a></p>` : ''}</div>
-    <div class="placeActions"><button class="secondary mapOpen" data-url="${esc(place.mapsUrl)}">Open in Google Maps</button><button class="secondary savePlaceId" data-id="${esc(place.id)}">Save Place ID</button></div>
+    <div class="placeActions"><button class="secondary mapOpen" data-url="${esc(place.mapsUrl)}">Open in Google Maps</button><span class="sourceTag">CAPTURED · NO REPEATS</span></div>
   </article>`).join('');
 }
 async function searchMaps(useNextPage = false) {
@@ -177,10 +177,8 @@ $('rows').addEventListener('click', async event => {
 });
 $('mapsResults').addEventListener('click', async event => {
   const mapButton = event.target.closest('.mapOpen');
-  const saveButton = event.target.closest('.savePlaceId');
   try {
     if (mapButton) await window.pioneer.openExternal(mapButton.dataset.url);
-    if (saveButton) { await window.pioneer.savePlaceId(saveButton.dataset.id); saveButton.textContent = 'Place ID saved'; saveButton.disabled = true; }
   } catch (error) { $('mapsStatus').textContent = error.message; }
 });
 $('saveSheetsConfig').addEventListener('click', async () => {
