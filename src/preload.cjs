@@ -1,8 +1,14 @@
+'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('pioneer', {
+contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   stats: () => ipcRenderer.invoke('dashboard:stats'),
   list: filters => ipcRenderer.invoke('hospitals:list', filters),
   states: () => ipcRenderer.invoke('hospitals:states'),
   importCms: () => ipcRenderer.invoke('cms:import'),
-  exportCsv: filters => ipcRenderer.invoke('hospitals:export', filters)
-});
+  exportCsv: filters => ipcRenderer.invoke('hospitals:export', filters),
+  placesKeyStatus: () => ipcRenderer.invoke('places:key-status'),
+  savePlacesKey: key => ipcRenderer.invoke('places:save-key', key),
+  searchPlaces: input => ipcRenderer.invoke('places:search', input),
+  savePlaceId: id => ipcRenderer.invoke('places:save-id', id),
+  openExternal: url => ipcRenderer.invoke('external:open-url', url)
+}));
