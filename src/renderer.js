@@ -1,5 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
+const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
 let busy = false, nextPageToken = null, lastMapsQuery = '';
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim() }; }
@@ -21,7 +22,7 @@ async function refresh() {
   const selected = $('state').value;
   $('state').innerHTML = '<option value="">All states</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
   $('state').value = selected;
-  $('rows').innerHTML = rows.length ? rows.map(r => `<tr><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No matching records.</td></tr>';
+  $('rows').innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone)}</td><td>${esc(r.hospital_type)}</td><td>${esc(r.facility_id)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No matching records.</td></tr>';
   $('shown').textContent = `${rows.length.toLocaleString()} records`;
 }
 async function refreshKeyStatus() {
@@ -82,6 +83,15 @@ $('saveGoogleKey').addEventListener('click', async () => {
     $('googleKey').value = '';
     $('keyStatus').textContent = 'Google Places API key saved securely.';
   } catch (error) { $('keyStatus').textContent = error.message; }
+});
+$('rows').addEventListener('click', async event => {
+  const button = event.target.closest('.saveLead');
+  if (!button) return;
+  const row = button.closest('tr');
+  button.disabled = true;
+  try { await window.pioneer.updateLead({ facilityId: row.dataset.id, status: row.querySelector('.leadStatus').value, notes: row.querySelector('.leadNotes').value }); setStatus('Lead changes saved.'); }
+  catch (error) { setStatus(`Could not save lead: ${error.message}`); }
+  finally { button.disabled = false; }
 });
 $('mapsResults').addEventListener('click', async event => {
   const mapButton = event.target.closest('.mapOpen');
