@@ -37,8 +37,23 @@ jobs:
       # to create the same release and can leave the updater assets incomplete.
       - name: Assign automatic release version
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        id: release_version
         shell: pwsh
-        run: npm version "0.3.${{ github.run_number }}" --no-git-tag-version
+        run: |
+          $version = "0.3.${{ github.run_number }}"
+          npm version $version --no-git-tag-version
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      # Create the tag and release once, before electron-builder uploads assets.
+      # This avoids concurrent GitHub publisher requests racing to create it.
+      - name: Pre-create GitHub release
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "v${{ steps.release_version.outputs.version }}"
+          gh release create $tag --target "${{ github.sha }}" --title "${{ steps.release_version.outputs.version }}" --notes "Automated Windows desktop release."
 
       - name: Build installer for pull requests
         if: ${{ github.event_name == 'pull_request' }}
