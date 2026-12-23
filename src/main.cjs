@@ -300,24 +300,6 @@ function countNppesRegistry(filters = {}) {
   const { where, params } = nppesRegistryFilter(filters);
   return db.prepare('SELECT COUNT(*) AS count FROM hospitals ' + where).get(params).count;
 }
-function queryHospitals(filters = {}, limit = 200, offset = 0) {') + '%'; }
-  if (category === 'clinic') clauses.push("hospital_type LIKE '%Clinic/Center%'");
-  else if (category === 'doctor') {
-    clauses.push("facility_id LIKE 'NPI-%'");
-    if (specialty) { clauses.push('hospital_type LIKE @specialty'); params.specialty = '%' + specialty + '%'; }
-  }
-  return { where: 'WHERE ' + clauses.join(' AND '), params };
-}
-function queryNppesRegistry(filters = {}, limit = 200, offset = 0) {
-  const { where, params } = nppesRegistryFilter(filters);
-  const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
-  const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals ${where} ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
-}
-function countNppesRegistry(filters = {}) {
-  const { where, params } = nppesRegistryFilter(filters);
-  return db.prepare(`SELECT COUNT(*) AS count FROM hospitals ${where}`).get(params).count;
-}
 function queryHospitals(filters = {}, limit = 200, offset = 0) {
   const { where, params } = hospitalFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
