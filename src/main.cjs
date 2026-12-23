@@ -200,8 +200,8 @@ function registerIpc() {
     if (canceled || !filePath) return { cancelled: true };
     const headers = Object.keys(rows[0]);
     const quote = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
-    const csv = [headers.map(quote).join(','), ...rows.map(row => headers.map(key => quote(row[key])).join(','))].join('\\r\\n');
-    fs.writeFileSync(filePath, '\\uFEFF' + csv, 'utf8');
+    const csv = [headers.map(quote).join(','), ...rows.map(row => headers.map(key => quote(row[key])).join(','))].join(String.fromCharCode(13,10));
+    fs.writeFileSync(filePath, String.fromCharCode(0xFEFF) + csv, 'utf8');
     return { cancelled: false, count: rows.length, filePath };
   });
 }
