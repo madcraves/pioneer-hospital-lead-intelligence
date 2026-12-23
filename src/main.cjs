@@ -207,18 +207,27 @@ async function restoreDatabase(sourcePath) {
     try { fs.rmSync(stagingPath, { force: true }); } catch {}
   }
 }
-function queryHospitals(filters = {}) {
+function hospitalFilter(filters = {}) {
   const clauses = [], params = {};
-  if (filters.state) { clauses.push('state=@state'); params.state = filters.state; }
+  if (filters.state) { clauses.push('state=@state'); params.state = String(filters.state).slice(0,2); }
   if (filters.type) { clauses.push('hospital_type LIKE @type'); params.type = `%${String(filters.type).slice(0,100)}%`; }
-  if (filters.leadStatus) { clauses.push('lead_status=@leadStatus'); params.leadStatus = filters.leadStatus; }
-  if (filters.source) { clauses.push('source=@source'); params.source = filters.source; }
+  if (filters.leadStatus) { clauses.push('lead_status=@leadStatus'); params.leadStatus = String(filters.leadStatus).slice(0,40); }
+  if (filters.source) { clauses.push('source=@source'); params.source = String(filters.source).slice(0,100); }
   if (filters.search) {
     clauses.push('(facility_name LIKE @search OR city LIKE @search OR zip_code LIKE @search OR facility_id LIKE @search)');
     params.search = `%${String(filters.search).slice(0,120)}%`;
   }
-  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals ${where} ORDER BY state,facility_name LIMIT 5000`).all(params);
+  return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
+}
+function queryHospitals(filters = {}, limit = 200, offset = 0) {
+  const { where, params } = hospitalFilter(filters);
+  const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
+  const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
+  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes FROM hospitals ${where} ORDER BY state,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
+}
+function countHospitals(filters = {}) {
+  const { where, params } = hospitalFilter(filters);
+  return Number(db.prepare(`SELECT COUNT(*) AS count FROM hospitals ${where}`).get(params).count || 0);
 }
 function sheetsStatePath() { return path.join(app.getPath('userData'), 'google-sheets-state.enc'); }
 function readSheetsState() {
@@ -298,7 +307,12 @@ function registerIpc() {
       lastImport: db.prepare("SELECT started_at,finished_at,status,imported,details FROM import_runs WHERE source='CMS Hospital General Information' ORDER BY id DESC LIMIT 1").get() || null
     };
   });
-  ipcMain.handle('hospitals:list', (event, filters) => { assertTrustedSender(event); return queryHospitals(filters || {}); });
+  ipcMain.handle('hospitals:list', (event, input) => {
+    assertTrustedSender(event);
+    const request = input || {};
+    return queryHospitals(request, request.limit, request.offset);
+  });
+  ipcMain.handle('hospitals:count', (event, filters) => { assertTrustedSender(event); return countHospitals(filters || {}); });
   ipcMain.handle('hospitals:states', event => { assertTrustedSender(event); return US_STATES.map(([code,name]) => ({code,name})); });
   ipcMain.handle('hospitals:update-lead', (event, input) => {
     assertTrustedSender(event);
@@ -333,8 +347,8 @@ function registerIpc() {
     if (!state?.tokens?.refresh_token) throw new Error('Connect your Google account first.');
     const client = createOAuthClient(state, 'http://127.0.0.1'); client.setCredentials(state.tokens);
     client.on('tokens', tokens => { try { writeSheetsState({ ...state, tokens: { ...state.tokens, ...tokens } }); } catch {} });
-    const rows = queryHospitals(filters || {});
-    if (!rows.length) return { scanned: 0, appended: 0, duplicatesSkipped: 0 };
+    const rows = queryHospitals(filters || {}, 100000, 0);
+    if (!rows.length) return { scanned: 0, appended: 0, updated: 0, duplicatesSkipped: 0 };
     return syncRows(client, state.spreadsheetUrl, rows);
   });
   ipcMain.handle('places:key-status', event => {
@@ -413,7 +427,7 @@ function registerIpc() {
   });
   ipcMain.handle('hospitals:export', async (event, filters) => {
     assertTrustedSender(event);
-    const rows = queryHospitals(filters || {});
+    const rows = queryHospitals(filters || {}, 100000, 0);
     if (!rows.length) return { cancelled: true, message: 'No records match these filters.' };
     const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, { defaultPath: 'pioneer-hospital-leads.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] });
     if (canceled || !filePath) return { cancelled: true };
