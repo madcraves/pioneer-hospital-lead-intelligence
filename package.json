@@ -12,7 +12,9 @@
     "dist": "electron-builder --win nsis --publish never",
     "dist:dir": "electron-builder --dir",
     "test": "node --test",
-    "release": "electron-builder --win nsis --publish always"
+    "release": "electron-builder --win nsis --publish always",
+    "test:unit": "node --test test/cms-utils.test.cjs",
+    "test:live": "node --test test/live-sources.test.cjs"
   },
   "devDependencies": {
     "electron": "45.8.2",
