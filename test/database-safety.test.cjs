@@ -15,7 +15,7 @@ class FakeDatabase {
   }
   pragma(query) {
     if (query === 'integrity_check') return [{ integrity_check: 'ok' }];
-    if (query === 'table_info(hospitals)') return this.wrongSchema ? [{ name: 'id' }] : ['facility_id','facility_name','state'].map(name => ({ name }));
+    if (query === 'table_info(hospitals)') return this.wrongSchema ? [{ name: 'id' }] : ['facility_id','facility_name','address','city','state','zip_code','county','phone','hospital_type','ownership','rating','website','source','source_updated_at','imported_at'].map(name => ({ name, pk: name === 'facility_id' ? 1 : 0 }));
     return [];
   }
   prepare(query) {
