@@ -265,6 +265,8 @@ function hospitalFilter(filters = {}) {
   if (filters.type) { clauses.push('hospital_type LIKE @type'); params.type = `%${String(filters.type).slice(0,100)}%`; }
   if (filters.leadStatus) { clauses.push('lead_status=@leadStatus'); params.leadStatus = String(filters.leadStatus).slice(0,40); }
   if (filters.source) { clauses.push('source=@source'); params.source = String(filters.source).slice(0,100); }
+  const freshnessDays = Number(filters.freshnessDays);
+  if ([7,30,90].includes(freshnessDays)) { clauses.push("imported_at >= datetime('now', '-' || @freshnessDays || ' days')"); params.freshnessDays = freshnessDays; }
   if (filters.search) {
     clauses.push('(facility_name LIKE @search OR city LIKE @search OR zip_code LIKE @search OR facility_id LIKE @search)');
     params.search = `%${String(filters.search).slice(0,120)}%`;
