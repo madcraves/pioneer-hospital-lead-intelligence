@@ -54,3 +54,26 @@ test('sync refuses to overwrite a sheet with incompatible headers', async () => 
     );
   } finally { global.fetch = originalFetch; }
 });
+
+test('sync chunks large new-row appends into batches of 500', async () => {
+  const { syncRows } = require('../src/google-sheets.cjs');
+  const originalFetch = global.fetch;
+  const appendSizes = [];
+  global.fetch = async (url, options = {}) => {
+    if ((options.method || 'GET') === 'GET') {
+      return { ok: true, status: 200, json: async () => ({ values: [[
+        'Hospital ID','Hospital Name','Address','City','State','ZIP','County','Phone','Hospital Type','Ownership','Rating','Website','Source','Lead Status'
+      ]] }) };
+    }
+    appendSizes.push(JSON.parse(options.body).values.length);
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  const records = Array.from({ length: 501 }, (_, i) => ({
+    facility_id: 'NPI-' + String(i).padStart(10,'0'), facility_name: 'Hospital ' + i, state: 'AL'
+  }));
+  try {
+    const result = await syncRows({ getAccessToken: async () => ({ token: 'test-token' }) }, 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcd/edit', records);
+    assert.deepEqual(appendSizes, [500, 1]);
+    assert.equal(result.appended, 501);
+  } finally { global.fetch = originalFetch; }
+});
