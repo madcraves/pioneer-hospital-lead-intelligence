@@ -269,3 +269,34 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
   #databaseView .filters #search{grid-column:auto}
   .filters button{grid-column:auto}
 }
+
+
+/* Lead intelligence: score, follow-up and contact management */
+.stats{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+.stats article{min-width:0}
+#databaseView .tablewrap table{min-width:1480px}
+.followUpDate,.contactEmail{
+  width:145px;min-width:130px;padding:8px 9px;
+  border:1px solid #d9e5eb;border-radius:8px;
+  background:#fff;color:#28465b;font:12px inherit;
+}
+.contactEmail{width:190px}
+.followUpDate:focus,.contactEmail:focus{
+  outline:none;border-color:#54b8a7;box-shadow:0 0 0 3px rgba(21,155,134,.15)
+}
+.score-pill{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:58px;padding:6px 9px;border-radius:999px;
+  font-size:11px;font-weight:750;font-variant-numeric:tabular-nums;
+  border:1px solid transparent
+}
+.score-high{background:#e5f5ef;color:#14775f;border-color:#cceadd}
+.score-medium{background:#fff5df;color:#8a6416;border-color:#f2e5bd}
+.score-low{background:#f0f3f6;color:#657487;border-color:#e1e7ec}
+#databaseView tbody tr:hover .score-pill{filter:saturate(1.08)}
+@media(max-width:760px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:460px){
+  .stats{grid-template-columns:minmax(0,1fr)}
+}
