@@ -500,3 +500,15 @@ $('markUnreadMailBtn').addEventListener('click', async () => {
     $('mailboxStatus').textContent = 'Email marked as unread.';
   } catch (error) { $('mailboxStatus').textContent = error.message; }
 });
+
+
+$('saveMailDraftBtn').addEventListener('click', async () => {
+  const button = $('saveMailDraftBtn'); button.disabled = true;
+  try {
+    const result = await window.pioneer.mailboxSaveDraft({ to: $('composeTo').value, subject: $('composeSubject').value, text: $('composeBody').value, attachments: currentMailAttachments });
+    $('mailCompose').classList.add('hidden');
+    $('mailboxStatus').textContent = 'Draft saved to ' + result.folder + '.';
+    if (/draft/i.test(currentMailFolder)) await loadMailMessages();
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
