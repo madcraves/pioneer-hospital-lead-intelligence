@@ -103,6 +103,7 @@
         <div class="mailListPane"><div class="mailPaneHeading"><b id="mailFolderTitle">Inbox</b><span id="mailCount">0 messages</span></div><div id="mailMessageList" class="mailMessageList"><div class="empty">Choose a folder to load messages.</div></div></div>
         <article class="mailReader"><div id="mailReaderEmpty" class="empty">Select an email to read it.</div><div id="mailReaderContent" class="hidden"><h2 id="mailReadSubject"></h2><div id="mailReadMeta" class="mailReadMeta"></div><pre id="mailReadBody" class="mailReadBody"></pre></div></article>
       </div>
+      <div class="settingsCard mailHealthCard"><div class="panelhead"><div><h3>Email deliverability health</h3><p>Check public DNS records that help receiving providers authenticate your domain.</p></div><button id="checkMailHealthBtn" class="secondary">Check SPF / DKIM / DMARC</button></div><div id="mailHealthResults" class="muted">Connect a mailbox to run the domain checks.</div><small class="muted">These checks improve configuration visibility; no email app can guarantee inbox placement.</small></div>
       <div id="mailCompose" class="mailCompose hidden">
         <div class="mailComposeHead"><b>New message</b><button id="closeComposeBtn" class="secondary">Close</button></div>
         <label>To<input id="composeTo" type="text" placeholder="recipient@example.com"></label>
