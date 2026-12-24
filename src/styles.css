@@ -275,6 +275,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .stats{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
 .stats article{min-width:0}
 #databaseView .tablewrap table{min-width:1480px}
+#nppesView .tablewrap table{min-width:1900px}
+#nppesView .leadNotes{width:210px;min-width:190px;min-height:58px;resize:vertical;border:1px solid #d9e5eb;border-radius:8px;padding:8px 9px;background:#fff;color:#28465b;font:12px inherit}
+#nppesView .leadNotes:focus{outline:none;border-color:#54b8a7;box-shadow:0 0 0 3px rgba(21,155,134,.15)}
+#nppesView .leadStatus{min-width:145px}
 .followUpDate,.contactEmail{
   width:145px;min-width:130px;padding:8px 9px;
   border:1px solid #d9e5eb;border-radius:8px;
