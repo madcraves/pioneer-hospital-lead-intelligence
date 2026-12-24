@@ -10,6 +10,7 @@ const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('./cms-source.cjs'
 const { validateHospitalDatabase } = require('./database-safety.cjs');
 const { selectUnseenPlaces } = require('./places-dedupe.cjs');
 const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads.cjs');
+const { MailboxService } = require('./mailbox-service.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -20,7 +21,7 @@ const PLACES_FIELD_MASK = [
 const US_STATES = [
   ['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming'],['DC','District of Columbia']
 ];
-let db, mainWindow, lastPlacesRequestAt = 0, updateDownloaded = false;
+let db, mainWindow, mailboxService, lastPlacesRequestAt = 0, updateDownloaded = false;
 
 function dataDir() {
   const dir = path.join(app.getPath('userData'), 'data');
@@ -342,6 +343,52 @@ function assertTrustedSender(event) {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) throw new Error('Untrusted IPC sender');
 }
 function registerIpc() {
+  ipcMain.handle('dialer:choose-and-call', async (event, rawNumber) => {
+    assertTrustedSender(event);
+    const number = String(rawNumber || '').replace(/[^+0-9]/g, '');
+    if (!/^\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
+    const choice = await dialog.showMessageBox(mainWindow, {
+      type: 'question',
+      title: 'Choose calling app',
+      message: 'Which calling app should handle this number?',
+      detail: 'Windows default calling app uses the tel: handler. SIP softphone uses the sip: handler (for example, MicroSIP).',
+      buttons: ['Windows default calling app', 'SIP softphone (MicroSIP or another SIP app)', 'Cancel'],
+      defaultId: 0, cancelId: 2, noLink: true
+    });
+    if (choice.response === 2) return { cancelled: true };
+    const scheme = choice.response === 1 ? 'sip:' : 'tel:';
+    await shell.openExternal(scheme + number);
+    return { cancelled: false, scheme };
+  });
+  ipcMain.handle('mailbox:status', event => { assertTrustedSender(event); return mailboxService.getStatus(); });
+  ipcMain.handle('mailbox:save-account', async (event, input) => { assertTrustedSender(event); return mailboxService.saveAccount(input || {}); });
+  ipcMain.handle('mailbox:remove-account', async event => { assertTrustedSender(event); return mailboxService.removeAccount(); });
+  ipcMain.handle('mailbox:test', async event => { assertTrustedSender(event); return mailboxService.testConnection(); });
+  ipcMain.handle('mailbox:deliverability', async event => { assertTrustedSender(event); return mailboxService.checkDeliverability(); });
+  ipcMain.handle('mailbox:folders', async event => { assertTrustedSender(event); return mailboxService.listFolders(); });
+  ipcMain.handle('mailbox:list', async (event, input) => { assertTrustedSender(event); return mailboxService.listMessages(input?.folder, input?.limit, input?.offset, input?.query, input?.unreadOnly); });
+  ipcMain.handle('mailbox:read', async (event, input) => { assertTrustedSender(event); return mailboxService.readMessage(input?.folder, input?.uid); });
+  ipcMain.handle('mailbox:mark-seen', async (event, input) => { assertTrustedSender(event); return mailboxService.setSeen(input?.folder, input?.uid, input?.seen); });
+  ipcMain.handle('mailbox:move', async (event, input) => { assertTrustedSender(event); return mailboxService.moveMessage(input?.folder, input?.uid, input?.action); });
+  ipcMain.handle('mailbox:save-attachment', async (event, input) => {
+    assertTrustedSender(event);
+    const attachment = await mailboxService.getAttachment(input?.folder, input?.uid, input?.index);
+    const result = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: attachment.filename,
+      filters: [{ name: 'All files', extensions: ['*'] }]
+    });
+    if (result.canceled || !result.filePath) return { cancelled: true };
+    fs.writeFileSync(result.filePath, Buffer.from(attachment.content, 'base64'));
+    return { cancelled: false, filePath: result.filePath };
+  });
+  ipcMain.handle('mailbox:save-draft', async (event, input) => { assertTrustedSender(event); return mailboxService.saveDraft(input || {}); });
+  ipcMain.handle('mailbox:send', async (event, input) => { assertTrustedSender(event); return mailboxService.send(input || {}); });
+  ipcMain.handle('mailbox:choose-attachments', async event => {
+    assertTrustedSender(event);
+    const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile','multiSelections'] });
+    if (result.canceled) return [];
+    return result.filePaths.slice(0, 10).map(filePath => ({ path: filePath, name: path.basename(filePath) }));
+  });
   ipcMain.handle('app:version', event => {
     assertTrustedSender(event);
     return app.getVersion();
@@ -469,8 +516,13 @@ function registerIpc() {
   });
   ipcMain.handle('external:open-url', async (event, url) => {
     assertTrustedSender(event);
-    const parsed = new URL(String(url));
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Only secure HTTPS links can be opened.');
+    const raw = String(url);
+    if (/^(?:tel|sip):\+?[0-9(). -]{3,32}$/i.test(raw)) {
+      await shell.openExternal(raw);
+      return { opened: true, protocol: raw.slice(0, raw.indexOf(':')).toLowerCase() };
+    }
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Only secure HTTPS links and validated phone links can be opened.');
     await shell.openExternal(parsed.toString());
     return { opened: true };
   });
@@ -585,6 +637,7 @@ else {
   app.whenReady().then(() => {
     app.setAppUserModelId(APP_ID);
     initDb();
+    mailboxService = new MailboxService({ app, safeStorage });
     registerIpc();
     createWindow();
     if (app.isPackaged) {

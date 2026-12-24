@@ -8,9 +8,10 @@ function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':
 function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, importMonth: $('importMonth').value, freshnessDays: $('freshnessFilter').value, followUp: $('followUpFilter').value }; }
 function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
-  for (const view of ['database','nppes','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
+  for (const view of ['database','nppes','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
   if (name === 'settings') refreshKeyStatus();
+  if (name === 'mailbox') refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; });
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 }
 async function refresh(resetPage = false) {
@@ -43,7 +44,7 @@ async function refresh(resetPage = false) {
   $('rows').innerHTML = rows.length ? rows.map(r => {
     const score = Number(r.lead_score || 0);
     const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
-    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`;
+    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button>${r.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}${r.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''} </td></tr>`;
   }).join('') : '<tr><td colspan="13" class="empty">No matching records.</td></tr>';
   const first = total ? currentPage * PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
@@ -52,6 +53,78 @@ async function refresh(resetPage = false) {
   $('prevPage').disabled = currentPage === 0;
   $('nextPage').disabled = currentPage >= totalPages - 1;
 }
+
+let currentMailFolder = 'INBOX';
+let currentMailOffset = 0, currentMailTotal = 0;
+const MAIL_PAGE_SIZE = 40;
+let currentMailAttachments = [];
+let currentReadMessage = null;
+async function refreshMailbox() {
+  const status = await window.pioneer.mailboxStatus();
+  $('mailboxSetup').classList.toggle('hidden', status.configured);
+  $('mailManageAccountBtn').classList.toggle('hidden', !status.configured);
+  $('mailWorkspace').classList.toggle('hidden', !status.configured);
+  $('composeEmailBtn').disabled = !status.configured;
+  if (!status.configured) {
+    $('mailboxStatus').textContent = 'No mailbox connected. Add your email account below to enable Inbox and sending.';
+    return;
+  }
+  $('mailboxStatus').textContent = 'Connected account: ' + status.email + ' · ' + status.imapHost + ' / ' + status.smtpHost;
+  $('mailEmail').value = status.email || '';
+  $('mailUsername').value = status.email || '';
+  await loadMailFolders();
+}
+async function loadMailFolders() {
+  const folders = await window.pioneer.mailboxFolders();
+  $('mailFolderList').innerHTML = folders.map(folder => {
+    const label = folder.specialUse === '\\Inbox' ? 'Inbox' : folder.name || folder.path;
+    return '<button class="mailFolderBtn ' + (folder.path === currentMailFolder ? 'active' : '') + '" data-folder="' + esc(folder.path) + '">' + esc(label) + '</button>';
+  }).join('');
+  if (!folders.some(folder => folder.path === currentMailFolder)) {
+    const inbox = folders.find(folder => folder.specialUse === '\\Inbox' || folder.path.toUpperCase() === 'INBOX');
+    currentMailFolder = inbox?.path || folders[0]?.path || 'INBOX';
+  }
+  await loadMailMessages();
+}
+async function loadMailMessages() {
+  $('mailFolderTitle').textContent = currentMailFolder;
+  $('mailMessageList').innerHTML = '<div class="empty">Loading messages…</div>';
+  const result = await window.pioneer.mailboxList({ folder: currentMailFolder, limit: MAIL_PAGE_SIZE, offset: currentMailOffset, query: $('mailSearchInput').value.trim(), unreadOnly: $('mailUnreadOnly').checked });
+  currentMailTotal = result.total;
+  $('mailCount').textContent = result.total.toLocaleString() + ' matching messages';
+  const page = Math.floor(currentMailOffset / MAIL_PAGE_SIZE) + 1;
+  const pages = Math.max(1, Math.ceil(currentMailTotal / MAIL_PAGE_SIZE));
+  $('mailPageInfo').textContent = `Page ${page} of ${pages}`;
+  $('mailPrevPage').disabled = currentMailOffset <= 0;
+  $('mailNextPage').disabled = currentMailOffset + MAIL_PAGE_SIZE >= currentMailTotal;
+  $('mailMessageList').innerHTML = result.messages.length ? result.messages.map(message => {
+    const sender = message.from.map(person => person.name || person.address).join(', ') || 'Unknown sender';
+    const unread = !message.flags.includes('\\Seen');
+    return '<button class="mailMessageItem ' + (unread ? 'unread' : '') + '" data-uid="' + message.uid + '"><b>' + esc(sender) + '</b><span>' + esc(message.subject) + '</span><small>' + esc(message.date ? new Date(message.date).toLocaleString() : '') + '</small></button>';
+  }).join('') : '<div class="empty">This folder is empty.</div>';
+}
+async function readMailMessage(uid) {
+  const message = await window.pioneer.mailboxRead({ folder: currentMailFolder, uid });
+  $('mailReaderEmpty').classList.add('hidden');
+  $('mailReaderContent').classList.remove('hidden');
+  currentReadMessage = message;
+  $('mailReadSubject').textContent = message.subject;
+  $('mailReadMeta').textContent = ['From: ' + message.from, 'To: ' + message.to, ...(message.cc ? ['CC: ' + message.cc] : []), ...(message.date ? [new Date(message.date).toLocaleString()] : [])].join(String.fromCharCode(10));
+  $('mailReadAttachments').innerHTML = (message.attachments || []).map(file => '<button class="secondary saveMailAttachment" data-index="' + file.index + '">' + esc(file.filename) + ' · Download</button>').join('');
+  $('mailReadBody').textContent = message.text || '[This email has no plain-text body. For security, HTML email content is not rendered in this view.]';
+  await window.pioneer.mailboxMarkSeen({ folder: currentMailFolder, uid, seen: true });
+  await loadMailMessages();
+}
+function openCompose(to = '', subject = '', body = '') {
+  $('composeTo').value = to;
+  $('composeSubject').value = subject;
+  $('composeBody').value = body;
+  currentMailAttachments = [];
+  $('composeAttachments').textContent = 'No attachments selected.';
+  $('mailCompose').classList.remove('hidden');
+  $('composeTo').focus();
+}
+
 function nppesFilters() {
   return {
     category: $('nppesCategory').value,
@@ -272,9 +345,26 @@ $('saveGoogleKey').addEventListener('click', async () => {
   } catch (error) { $('keyStatus').textContent = error.message; }
 });
 $('rows').addEventListener('click', async event => {
+  const row = event.target.closest('tr');
+  if (!row) return;
+  const emailButton = event.target.closest('.emailLead');
+  if (emailButton) {
+    const recipient = row.querySelector('.contactEmail').value;
+    showView('mailbox');
+    window.pioneer.mailboxStatus().then(status => {
+      if (status.configured) openCompose(recipient, '', '');
+      else $('mailboxStatus').textContent = 'Connect your email account in this Mailbox view before sending to leads.';
+    }).catch(error => { $('mailboxStatus').textContent = error.message; });
+    return;
+  }
+  const callButton = event.target.closest('.callLead');
+  if (callButton) {
+    const number = String(row.querySelector('td:nth-child(3)')?.textContent || '').replace(/[^+0-9]/g, '');
+    if (number) window.pioneer.chooseAndCall(number).catch(error => setStatus('Could not open calling app: ' + error.message));
+    return;
+  }
   const button = event.target.closest('.saveLead');
   if (!button) return;
-  const row = button.closest('tr');
   button.disabled = true;
   try { await window.pioneer.updateLead({ facilityId: row.dataset.id, status: row.querySelector('.leadStatus').value, notes: row.querySelector('.leadNotes').value, followUpDate: row.querySelector('.followUpDate').value, contactEmail: row.querySelector('.contactEmail').value }); setStatus('Lead details, contact email and follow-up saved.'); }
   catch (error) { setStatus(`Could not save lead: ${error.message}`); }
@@ -302,3 +392,138 @@ window.pioneer.getAppVersion().then(version => {
   const footer = document.querySelector('.appfoot');
   if (footer && version) footer.textContent = `Pioneer Billing Healthcare Lead Intelligence · Version ${version} · Local-first desktop application`;
 }).catch(() => {});
+
+$('refreshMailboxBtn').addEventListener('click', () => refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; }));
+$('saveMailboxBtn').addEventListener('click', async () => {
+  const button = $('saveMailboxBtn'); button.disabled = true;
+  try {
+    const status = await window.pioneer.mailboxSaveAccount({
+      email: $('mailEmail').value, username: $('mailUsername').value, password: $('mailPassword').value,
+      imapHost: $('mailImapHost').value, imapPort: $('mailImapPort').value,
+      smtpHost: $('mailSmtpHost').value, smtpPort: $('mailSmtpPort').value
+    });
+    $('mailPassword').value = '';
+    $('mailboxStatus').textContent = 'Account saved securely. Testing IMAP and SMTP…';
+    const tested = await window.pioneer.mailboxTest();
+    $('mailboxStatus').textContent = 'Connected: ' + status.email + ' · IMAP and SMTP authentication successful.';
+    await refreshMailbox();
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+$('testMailboxBtn').addEventListener('click', async () => {
+  try { const result = await window.pioneer.mailboxTest(); $('mailboxStatus').textContent = 'Connection successful · IMAP: ' + result.imap + ' · SMTP: ' + result.smtp; }
+  catch (error) { $('mailboxStatus').textContent = error.message; }
+});
+$('disconnectMailboxBtn').addEventListener('click', async () => {
+  if (!confirm('Disconnect this mailbox and remove its encrypted credentials from this computer?')) return;
+  await window.pioneer.mailboxRemoveAccount();
+  $('mailPassword').value = '';
+  await refreshMailbox();
+});
+$('mailFolderList').addEventListener('click', event => {
+  const button = event.target.closest('.mailFolderBtn'); if (!button) return;
+  currentMailFolder = button.dataset.folder;
+  currentMailOffset = 0;
+  loadMailFolders().catch(error => { $('mailboxStatus').textContent = error.message; });
+});
+function resetAndSearchMailbox() { currentMailOffset = 0; loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); }
+$('mailSearchBtn').addEventListener('click', resetAndSearchMailbox);
+$('mailSearchInput').addEventListener('keydown', event => { if (event.key === 'Enter') resetAndSearchMailbox(); });
+$('mailUnreadOnly').addEventListener('change', resetAndSearchMailbox);
+$('mailPrevPage').addEventListener('click', () => { currentMailOffset = Math.max(0, currentMailOffset - MAIL_PAGE_SIZE); loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
+$('mailNextPage').addEventListener('click', () => { if (currentMailOffset + MAIL_PAGE_SIZE < currentMailTotal) currentMailOffset += MAIL_PAGE_SIZE; loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
+$('mailMessageList').addEventListener('click', event => {
+  const button = event.target.closest('.mailMessageItem'); if (!button) return;
+  readMailMessage(button.dataset.uid).catch(error => { $('mailboxStatus').textContent = error.message; });
+});
+$('composeEmailBtn').addEventListener('click', () => openCompose());
+$('closeComposeBtn').addEventListener('click', () => $('mailCompose').classList.add('hidden'));
+$('attachMailFilesBtn').addEventListener('click', async () => {
+  try {
+    const selected = await window.pioneer.mailboxChooseAttachments();
+    currentMailAttachments = [...currentMailAttachments, ...selected].slice(0, 10);
+    $('composeAttachments').textContent = currentMailAttachments.length ? currentMailAttachments.map(file => file.name).join(' · ') : 'No attachments selected.';
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+});
+$('sendMailBtn').addEventListener('click', async () => {
+  const button = $('sendMailBtn'); button.disabled = true;
+  try {
+    const result = await window.pioneer.mailboxSend({ to: $('composeTo').value, subject: $('composeSubject').value, text: $('composeBody').value, attachments: currentMailAttachments });
+    $('mailboxStatus').textContent = 'Email accepted by outgoing mail server. Message ID: ' + result.messageId;
+    $('mailCompose').classList.add('hidden');
+    if (/sent/i.test(currentMailFolder)) await loadMailMessages();
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
+$('mailManageAccountBtn').addEventListener('click', () => $('mailboxSetup').classList.toggle('hidden'));
+
+$('checkMailHealthBtn').addEventListener('click', async () => {
+  const button = $('checkMailHealthBtn'); button.disabled = true;
+  $('mailHealthResults').textContent = 'Checking public DNS records…';
+  try {
+    const report = await window.pioneer.mailboxDeliverability();
+    $('mailHealthResults').innerHTML = '<div class="mailHealthRows">' + report.checks.map(check =>
+      '<div class="mailHealthRow"><b>' + esc(check.label) + '</b><span class="health-' + esc(check.status) + '">' + esc(check.status.toUpperCase()) + '</span><small>' + esc(check.detail) + '</small></div>'
+    ).join('') + '</div><small class="muted">Domain: ' + esc(report.domain) + ' · Checked ' + esc(new Date(report.checkedAt).toLocaleString()) + '</small><small class="muted">' + esc(report.note) + '</small>';
+  } catch (error) { $('mailHealthResults').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
+
+$('replyMailBtn').addEventListener('click', () => {
+  if (!currentReadMessage) return;
+  const sender = (currentReadMessage.from.match(/<([^>]+)>/) || [])[1] || currentReadMessage.from;
+  const subject = /^re:/i.test(currentReadMessage.subject) ? currentReadMessage.subject : 'Re: ' + currentReadMessage.subject;
+  const quoted = (currentReadMessage.text || '').split('\n').map(line => '> ' + line).join('\n');
+  openCompose(sender, subject, '\n\nOn ' + (currentReadMessage.date || '') + ', ' + currentReadMessage.from + ' wrote:\n' + quoted);
+});
+$('forwardMailBtn').addEventListener('click', () => {
+  if (!currentReadMessage) return;
+  const subject = /^fwd:/i.test(currentReadMessage.subject) ? currentReadMessage.subject : 'Fwd: ' + currentReadMessage.subject;
+  openCompose('', subject, '\n\n---------- Forwarded message ----------\nFrom: ' + currentReadMessage.from + '\nTo: ' + currentReadMessage.to + '\nSubject: ' + currentReadMessage.subject + '\n\n' + (currentReadMessage.text || ''));
+});
+$('mailReadAttachments').addEventListener('click', async event => {
+  const button = event.target.closest('.saveMailAttachment'); if (!button || !currentReadMessage) return;
+  button.disabled = true;
+  try {
+    const result = await window.pioneer.mailboxSaveAttachment({ folder: currentMailFolder, uid: currentReadMessage.uid, index: Number(button.dataset.index) });
+    if (!result.cancelled) $('mailboxStatus').textContent = 'Attachment saved: ' + result.filePath;
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
+
+async function moveCurrentMail(action) {
+  if (!currentReadMessage) return;
+  try {
+    await window.pioneer.mailboxMove({ folder: currentMailFolder, uid: currentReadMessage.uid, action });
+    currentReadMessage = null;
+    $('mailReaderContent').classList.add('hidden');
+    $('mailReaderEmpty').classList.remove('hidden');
+    await loadMailFolders();
+    $('mailboxStatus').textContent = action === 'trash' ? 'Email moved to Trash.' : 'Email archived.';
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+}
+$('archiveMailBtn').addEventListener('click', () => moveCurrentMail('archive'));
+$('trashMailBtn').addEventListener('click', () => moveCurrentMail('trash'));
+$('markUnreadMailBtn').addEventListener('click', async () => {
+  if (!currentReadMessage) return;
+  try {
+    await window.pioneer.mailboxMarkSeen({ folder: currentMailFolder, uid: currentReadMessage.uid, seen: false });
+    await loadMailMessages();
+    $('mailboxStatus').textContent = 'Email marked as unread.';
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+});
+
+
+$('saveMailDraftBtn').addEventListener('click', async () => {
+  const button = $('saveMailDraftBtn'); button.disabled = true;
+  try {
+    const result = await window.pioneer.mailboxSaveDraft({ to: $('composeTo').value, subject: $('composeSubject').value, text: $('composeBody').value, attachments: currentMailAttachments });
+    $('mailCompose').classList.add('hidden');
+    $('mailboxStatus').textContent = 'Draft saved to ' + result.folder + '.';
+    if (/draft/i.test(currentMailFolder)) await loadMailMessages();
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});

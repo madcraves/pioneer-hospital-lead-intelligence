@@ -1,0 +1,54 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { MailboxService } = require('../src/mailbox-service.cjs');
+
+function createService() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pioneer-mailbox-'));
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    encryptString: value => Buffer.from('encrypted:' + value, 'utf8'),
+    decryptString: value => {
+      const decoded = value.toString('utf8');
+      if (!decoded.startsWith('encrypted:')) throw new Error('bad ciphertext');
+      return decoded.slice('encrypted:'.length);
+    }
+  };
+  const service = new MailboxService({ app: { getPath: () => directory }, safeStorage });
+  return { service, directory };
+}
+
+test('saves mailbox password encrypted and exposes only safe account metadata', async () => {
+  const { service, directory } = createService();
+  try {
+    const status = await service.saveAccount({
+      email: 'Sales@Example.com', password: 'not-a-real-password',
+      imapHost: 'imap.example.com', imapPort: 993,
+      smtpHost: 'smtp.example.com', smtpPort: 465
+    });
+    assert.deepEqual(status, { configured: true, email: 'sales@example.com', imapHost: 'imap.example.com', smtpHost: 'smtp.example.com' });
+    const saved = fs.readFileSync(path.join(directory, 'mailbox-account.enc.json'), 'utf8');
+    assert.equal(saved.includes('not-a-real-password'), false);
+    assert.equal(service._config().password, 'not-a-real-password');
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('rejects invalid mailbox addresses and unsafe hostnames', async () => {
+  const { service, directory } = createService();
+  try {
+    await assert.rejects(() => service.saveAccount({ email: 'not-an-email', password: 'secret' }), /valid mailbox email address/);
+    await assert.rejects(() => service.saveAccount({ email: 'user@example.com', password: 'secret', imapHost: 'https://example.com' }), /hostname is invalid/);
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('disconnect removes encrypted mailbox credentials', async () => {
+  const { service, directory } = createService();
+  try {
+    await service.saveAccount({ email: 'user@example.com', password: 'secret' });
+    assert.equal((await service.removeAccount()).configured, false);
+    assert.equal(service.getStatus().configured, false);
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
