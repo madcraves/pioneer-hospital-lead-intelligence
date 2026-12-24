@@ -381,6 +381,7 @@ function registerIpc() {
     fs.writeFileSync(result.filePath, Buffer.from(attachment.content, 'base64'));
     return { cancelled: false, filePath: result.filePath };
   });
+  ipcMain.handle('mailbox:save-draft', async (event, input) => { assertTrustedSender(event); return mailboxService.saveDraft(input || {}); });
   ipcMain.handle('mailbox:send', async (event, input) => { assertTrustedSender(event); return mailboxService.send(input || {}); });
   ipcMain.handle('mailbox:choose-attachments', async event => {
     assertTrustedSender(event);
