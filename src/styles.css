@@ -346,3 +346,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .mailHealthRow b{font-size:12px;color:#2b4e63}.mailHealthRow small{grid-column:1/-1;color:#718696;font-size:11px;line-height:1.5}
 .health-pass{font-size:10px;font-weight:800;color:#147b62}.health-warning{font-size:10px;font-weight:800;color:#a16a13}.health-fail{font-size:10px;font-weight:800;color:#b34b4b}
 @media(max-width:760px){.mailHealthRows{grid-template-columns:1fr}}
+
+.mailReadActions{display:flex;gap:8px;margin:12px 0}
+.mailReadAttachments{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.mailReadAttachments button{font-size:10px;padding:7px 10px}
