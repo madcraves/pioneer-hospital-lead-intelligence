@@ -173,6 +173,26 @@ class MailboxService {
   }
 
 
+
+  async moveMessage(folder, uid, action) {
+    const config = this._config();
+    const messageUid = Number(uid);
+    if (!Number.isSafeInteger(messageUid) || messageUid < 1) throw new Error('Invalid message identifier.');
+    if (!['archive','trash'].includes(action)) throw new Error('Unsupported mailbox action.');
+    const client = this._imap(config);
+    try {
+      await client.connect();
+      const folders = await client.list();
+      const target = action === 'trash'
+        ? folders.find(item => item.specialUse === '\\Trash') || folders.find(item => /^(trash|deleted items)$/i.test(item.name))
+        : folders.find(item => item.specialUse === '\\Archive') || folders.find(item => /^archive$/i.test(item.name));
+      if (!target) throw new Error('The destination folder is not available on this mail server.');
+      const lock = await client.getMailboxLock(cleanText(folder, 200));
+      try { await client.messageMove(messageUid, target.path, { uid: true }); return { success: true, folder: target.path }; }
+      finally { lock.release(); }
+    } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
+  }
+
   async getAttachment(folder, uid, index) {
     const config = this._config();
     const safeFolder = cleanText(folder, 200);
