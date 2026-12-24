@@ -58,7 +58,8 @@ let currentMailFolder = 'INBOX';
 let currentMailAttachments = [];
 async function refreshMailbox() {
   const status = await window.pioneer.mailboxStatus();
-  $('mailboxSetup').classList.toggle('hidden', status.configured);
+  $('mailboxSetup').classList.add('hidden');
+  $('mailManageAccountBtn').classList.toggle('hidden', !status.configured);
   $('mailWorkspace').classList.toggle('hidden', !status.configured);
   $('composeEmailBtn').disabled = !status.configured;
   if (!status.configured) {
@@ -428,3 +429,5 @@ $('sendMailBtn').addEventListener('click', async () => {
   } catch (error) { $('mailboxStatus').textContent = error.message; }
   finally { button.disabled = false; }
 });
+
+$('mailManageAccountBtn').addEventListener('click', () => $('mailboxSetup').classList.toggle('hidden'));
