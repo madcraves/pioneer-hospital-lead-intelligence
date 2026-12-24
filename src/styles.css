@@ -358,3 +358,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .mailSearchBar label{grid-column:1/-1;display:flex;align-items:center;gap:7px;color:#6c8190;font-size:11px}
 .mailPager{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-top:1px solid #eaf0f3;color:#718696;font-size:10px}
 .mailPager button{padding:7px 10px;font-size:10px}
+
+.mailAction.toggleSaved{background:#fff9e9;color:#a87916;border-color:#f0dfb3}.mailAction.toggleSaved.is-saved{background:#fff1c9;color:#9b6900;border-color:#e6c76f}
