@@ -431,3 +431,15 @@ $('sendMailBtn').addEventListener('click', async () => {
 });
 
 $('mailManageAccountBtn').addEventListener('click', () => $('mailboxSetup').classList.toggle('hidden'));
+
+$('checkMailHealthBtn').addEventListener('click', async () => {
+  const button = $('checkMailHealthBtn'); button.disabled = true;
+  $('mailHealthResults').textContent = 'Checking public DNS records…';
+  try {
+    const report = await window.pioneer.mailboxDeliverability();
+    $('mailHealthResults').innerHTML = '<div class="mailHealthRows">' + report.checks.map(check =>
+      '<div class="mailHealthRow"><b>' + esc(check.label) + '</b><span class="health-' + esc(check.status) + '">' + esc(check.status.toUpperCase()) + '</span><small>' + esc(check.detail) + '</small></div>'
+    ).join('') + '</div><small class="muted">Domain: ' + esc(report.domain) + ' · Checked ' + esc(new Date(report.checkedAt).toLocaleString()) + '</small><small class="muted">' + esc(report.note) + '</small>';
+  } catch (error) { $('mailHealthResults').textContent = error.message; }
+  finally { button.disabled = false; }
+});
