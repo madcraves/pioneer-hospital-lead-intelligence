@@ -56,6 +56,7 @@ async function refresh(resetPage = false) {
 
 let currentMailFolder = 'INBOX';
 let currentMailAttachments = [];
+let currentReadMessage = null;
 async function refreshMailbox() {
   const status = await window.pioneer.mailboxStatus();
   $('mailboxSetup').classList.add('hidden');
@@ -98,8 +99,10 @@ async function readMailMessage(uid) {
   const message = await window.pioneer.mailboxRead({ folder: currentMailFolder, uid });
   $('mailReaderEmpty').classList.add('hidden');
   $('mailReaderContent').classList.remove('hidden');
+  currentReadMessage = message;
   $('mailReadSubject').textContent = message.subject;
-  $('mailReadMeta').textContent = 'From: ' + message.from + '\\nTo: ' + message.to + (message.cc ? '\\nCC: ' + message.cc : '') + (message.date ? '\\n' + new Date(message.date).toLocaleString() : '');
+  $('mailReadMeta').textContent = ['From: ' + message.from, 'To: ' + message.to, ...(message.cc ? ['CC: ' + message.cc] : []), ...(message.date ? [new Date(message.date).toLocaleString()] : [])].join(String.fromCharCode(10));
+  $('mailReadAttachments').innerHTML = (message.attachments || []).map(file => '<button class="secondary saveMailAttachment" data-index="' + file.index + '">' + esc(file.filename) + ' · Download</button>').join('');
   $('mailReadBody').textContent = message.text || '[This email has no plain-text body. For security, HTML email content is not rendered in this view.]';
   await window.pioneer.mailboxMarkSeen({ folder: currentMailFolder, uid, seen: true });
   await loadMailMessages();
@@ -441,5 +444,28 @@ $('checkMailHealthBtn').addEventListener('click', async () => {
       '<div class="mailHealthRow"><b>' + esc(check.label) + '</b><span class="health-' + esc(check.status) + '">' + esc(check.status.toUpperCase()) + '</span><small>' + esc(check.detail) + '</small></div>'
     ).join('') + '</div><small class="muted">Domain: ' + esc(report.domain) + ' · Checked ' + esc(new Date(report.checkedAt).toLocaleString()) + '</small><small class="muted">' + esc(report.note) + '</small>';
   } catch (error) { $('mailHealthResults').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
+
+$('replyMailBtn').addEventListener('click', () => {
+  if (!currentReadMessage) return;
+  const sender = (currentReadMessage.from.match(/<([^>]+)>/) || [])[1] || currentReadMessage.from;
+  const subject = /^re:/i.test(currentReadMessage.subject) ? currentReadMessage.subject : 'Re: ' + currentReadMessage.subject;
+  const quoted = (currentReadMessage.text || '').split('\n').map(line => '> ' + line).join('\n');
+  openCompose(sender, subject, '\n\nOn ' + (currentReadMessage.date || '') + ', ' + currentReadMessage.from + ' wrote:\n' + quoted);
+});
+$('forwardMailBtn').addEventListener('click', () => {
+  if (!currentReadMessage) return;
+  const subject = /^fwd:/i.test(currentReadMessage.subject) ? currentReadMessage.subject : 'Fwd: ' + currentReadMessage.subject;
+  openCompose('', subject, '\n\n---------- Forwarded message ----------\nFrom: ' + currentReadMessage.from + '\nTo: ' + currentReadMessage.to + '\nSubject: ' + currentReadMessage.subject + '\n\n' + (currentReadMessage.text || ''));
+});
+$('mailReadAttachments').addEventListener('click', async event => {
+  const button = event.target.closest('.saveMailAttachment'); if (!button || !currentReadMessage) return;
+  button.disabled = true;
+  try {
+    const result = await window.pioneer.mailboxSaveAttachment({ folder: currentMailFolder, uid: currentReadMessage.uid, index: Number(button.dataset.index) });
+    if (!result.cancelled) $('mailboxStatus').textContent = 'Attachment saved: ' + result.filePath;
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
   finally { button.disabled = false; }
 });
