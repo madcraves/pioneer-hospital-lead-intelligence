@@ -346,7 +346,7 @@ function registerIpc() {
   ipcMain.handle('dialer:choose-and-call', async (event, rawNumber) => {
     assertTrustedSender(event);
     const number = String(rawNumber || '').replace(/[^+0-9]/g, '');
-    if (!/^\\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
+    if (!/^\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
     const choice = await dialog.showMessageBox(mainWindow, {
       type: 'question',
       title: 'Choose calling app',
