@@ -334,3 +334,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .mailCompose textarea{resize:vertical;min-height:150px}
 @media(max-width:1120px){.mailWorkspace{grid-template-columns:150px minmax(220px,1fr)}.mailReader{grid-column:1/-1;min-height:250px}}
 @media(max-width:760px){.mailSetupGrid{grid-template-columns:1fr}.mailWorkspace{grid-template-columns:1fr}.mailFolders{max-height:170px;overflow:auto}.mailReader{grid-column:auto}.mailCompose{right:10px;bottom:10px;width:calc(100vw - 20px)}.mailSetupActions>*{flex:1}}
+
+.mailAction{display:inline-grid;place-items:center;width:30px;height:30px;margin-left:5px;padding:0;border:1px solid #d9e9e5;border-radius:7px;background:#eef8f5;color:#147d78;font-size:15px;cursor:pointer}
+.mailAction:hover{background:#dff2ec;border-color:#b9ded3}
+.mailAction.callLead{background:#eef5fa;color:#17658b;border-color:#d6e7f0}
+.mailAction.callLead:hover{background:#dfedf5}
