@@ -516,7 +516,7 @@ function registerIpc() {
   ipcMain.handle('external:open-url', async (event, url) => {
     assertTrustedSender(event);
     const raw = String(url);
-    if (/^(?:tel|sip):\\+?[0-9(). -]{3,32}$/i.test(raw)) {
+    if (/^(?:tel|sip):\+?[0-9(). -]{3,32}$/i.test(raw)) {
       await shell.openExternal(raw);
       return { opened: true, protocol: raw.slice(0, raw.indexOf(':')).toLowerCase() };
     }
