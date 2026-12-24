@@ -76,6 +76,7 @@ function initDb() {
   if (!hospitalColumns.has('follow_up_date')) db.exec("ALTER TABLE hospitals ADD COLUMN follow_up_date TEXT");
   if (!hospitalColumns.has('contact_email')) db.exec("ALTER TABLE hospitals ADD COLUMN contact_email TEXT NOT NULL DEFAULT ''");
   if (!hospitalColumns.has('contact_verified_at')) db.exec("ALTER TABLE hospitals ADD COLUMN contact_verified_at TEXT");
+  if (!hospitalColumns.has('is_saved')) db.exec('ALTER TABLE hospitals ADD COLUMN is_saved INTEGER NOT NULL DEFAULT 0');
 }
 async function fetchCmsRows() {
   const headers = {
@@ -291,6 +292,7 @@ function hospitalFilter(filters = {}) {
   else if (filters.followUp === 'upcoming') clauses.push("follow_up_date > date('now','localtime')");
   else if (filters.followUp === 'none') clauses.push("(follow_up_date IS NULL OR follow_up_date='')");
   if (filters.source) { clauses.push('source=@source'); params.source = String(filters.source).slice(0,100); }
+  if (filters.savedOnly === true) clauses.push('is_saved=1');
   const importMonth = String(filters.importMonth || '');
   if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
   const freshnessDays = Number(filters.freshnessDays);
@@ -334,7 +336,7 @@ function queryHospitals(filters = {}, limit = 200, offset = 0) {
   const { where, params } = hospitalFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,
+  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,
     (CASE WHEN COALESCE(phone,'')<>'' THEN 20 ELSE 0 END + CASE WHEN COALESCE(website,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(address,'')<>'' AND COALESCE(city,'')<>'' AND COALESCE(state,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(hospital_type,'')<>'' THEN 10 ELSE 0 END + CASE WHEN imported_at >= datetime('now','-90 days') THEN 10 ELSE 0 END + CASE WHEN lead_status='Qualified' THEN 10 WHEN lead_status IN ('Contacted','Meeting Booked','Proposal Sent','Won') THEN 20 ELSE 0 END) AS lead_score
     FROM hospitals ${where} ORDER BY lead_score DESC,state,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
 }
@@ -456,6 +458,15 @@ function registerIpc() {
     return queryHospitals(request, request.limit, request.offset);
   });
   ipcMain.handle('hospitals:count', (event, filters) => { assertTrustedSender(event); return countHospitals(filters || {}); });
+  ipcMain.handle('hospitals:set-saved', (event, input) => {
+    assertTrustedSender(event);
+    const id = String(input?.facilityId || '').trim();
+    if (!/^(?:\\d{4,12}|NPI-\\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
+    const saved = input?.saved === true ? 1 : 0;
+    const result = db.prepare('UPDATE hospitals SET is_saved=? WHERE facility_id=?').run(saved, id);
+    if (!result.changes) throw new Error('Hospital record was not found.');
+    return { saved: Boolean(saved) };
+  });
   ipcMain.handle('hospitals:states', event => { assertTrustedSender(event); return US_STATES.map(([code,name]) => ({code,name})); });
   ipcMain.handle('hospitals:update-lead', (event, input) => {
     assertTrustedSender(event);
