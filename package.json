@@ -23,7 +23,10 @@
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
-    "electron-updater": "6.8.12"
+    "electron-updater": "6.8.12",
+    "imapflow": "^1.0.181",
+    "mailparser": "^3.7.4",
+    "nodemailer": "^7.0.10"
   },
   "build": {
     "appId": "com.pioneerbilling.hospitalleads",
