@@ -92,6 +92,9 @@
     </section>
     <div class="appfoot">Pioneer Billing Healthcare Lead Intelligence · Loading application version…</div>
   </main>
+  <div id="callChooser" class="callChooser hidden" role="dialog" aria-modal="true" aria-labelledby="callChooserTitle">
+    <section class="callChooserCard"><button id="callChooserClose" class="callChooserClose" type="button" aria-label="Close">×</button><div class="eyebrow">PIONEER BILLING · CALL LEAD</div><h2 id="callChooserTitle">Choose a calling app</h2><p>Choose which installed app should handle this call.</p><strong id="callNumberPreview" class="callNumberPreview"></strong><div class="callAppOptions"><button type="button" data-call-app="tel"><b>Windows default phone app</b><small>Open the app registered for tel: links. Windows may ask which app to use.</small></button><button type="button" data-call-app="sip"><b>SIP calling app (e.g. MicroSIP)</b><small>Open your installed SIP client.</small></button><button type="button" data-call-app="whatsapp"><b>WhatsApp Desktop</b><small>Open a WhatsApp chat with this number.</small></button></div></section>
+  </div>
   <script src="renderer.js"></script>
 </body>
 </html>
