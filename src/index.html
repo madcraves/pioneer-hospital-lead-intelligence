@@ -12,6 +12,7 @@
     <div class="brand"><div class="logo"><img src="assets/pioneer-billing-mark.png" alt="Pioneer Billing bird logo"></div><div><b>PIONEER BILLING</b><small>LEAD INTELLIGENCE</small></div></div>
     <nav>
       <button class="nav active" data-view="database">▦ &nbsp; Healthcare Leads</button>
+      <button class="nav" data-view="saved">★ &nbsp; Saved Leads</button>
       <button class="nav" data-view="nppes">▤ &nbsp; Official NPPES Registry</button>
       <button class="nav" data-view="maps">⌖ &nbsp; Google Maps Data Extractor</button>
       <button class="nav" data-view="mailbox">✉ &nbsp; Mailbox</button>
@@ -34,7 +35,7 @@
     </section>
 
     <section id="databaseView" class="view panel">
-      <div class="panelhead"><div><h2>Lead database</h2><p>Hospitals, clinics, medical groups and individual providers</p></div><div class="exportActions"><button id="exportExcelBtn" class="primary">↓ &nbsp; Export Excel</button><button id="exportBtn" class="secondary">Export CSV</button></div></div>
+      <div class="panelhead"><div><h2 id="leadDatabaseTitle">Lead database</h2><p id="leadDatabaseSubtitle">Hospitals, clinics, medical groups and individual providers</p></div><div class="exportActions"><button id="exportExcelBtn" class="primary">↓ &nbsp; Export Excel</button><button id="exportBtn" class="secondary">Export CSV</button></div></div>
       <div class="filters">
         <input id="search" placeholder="Search practice, provider, city, ZIP or NPI" aria-label="Search hospitals">
         <select id="state" aria-label="Filter by state"><option value="">All states</option></select>
