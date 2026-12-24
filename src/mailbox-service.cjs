@@ -172,6 +172,29 @@ class MailboxService {
     } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
   }
 
+
+  async getAttachment(folder, uid, index) {
+    const config = this._config();
+    const safeFolder = cleanText(folder, 200);
+    const messageUid = Number(uid);
+    const attachmentIndex = Number(index);
+    if (!Number.isSafeInteger(messageUid) || messageUid < 1 || !Number.isInteger(attachmentIndex) || attachmentIndex < 0 || attachmentIndex > 20) throw new Error('Invalid email attachment reference.');
+    const client = this._imap(config);
+    try {
+      await client.connect();
+      const lock = await client.getMailboxLock(safeFolder);
+      try {
+        const message = await client.fetchOne(messageUid, { source: true }, { uid: true });
+        if (!message?.source) throw new Error('Email no longer exists in this folder.');
+        const parsed = await simpleParser(message.source);
+        const attachment = parsed.attachments?.[attachmentIndex];
+        if (!attachment) throw new Error('Attachment not found.');
+        if (attachment.size > 20 * 1024 * 1024) throw new Error('Attachment exceeds the 20 MB download limit.');
+        return { filename: cleanText(attachment.filename || 'attachment', 180), contentType: cleanText(attachment.contentType, 100), content: attachment.content.toString('base64') };
+      } finally { lock.release(); }
+    } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
+  }
+
   async setSeen(folder, uid, seen = true) {
     const config = this._config();
     const client = this._imap(config);
