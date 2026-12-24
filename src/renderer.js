@@ -44,7 +44,7 @@ async function refresh(resetPage = false) {
   $('rows').innerHTML = rows.length ? rows.map(r => {
     const score = Number(r.lead_score || 0);
     const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
-    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`;
+    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button>${r.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}${r.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''} </td></tr>`;
   }).join('') : '<tr><td colspan="13" class="empty">No matching records.</td></tr>';
   const first = total ? currentPage * PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
@@ -333,9 +333,18 @@ $('saveGoogleKey').addEventListener('click', async () => {
   } catch (error) { $('keyStatus').textContent = error.message; }
 });
 $('rows').addEventListener('click', async event => {
+  const row = event.target.closest('tr');
+  if (!row) return;
+  const emailButton = event.target.closest('.emailLead');
+  if (emailButton) { openCompose(row.querySelector('.contactEmail').value, '', ''); return; }
+  const callButton = event.target.closest('.callLead');
+  if (callButton) {
+    const number = String(row.querySelector('td:nth-child(3)')?.textContent || '').replace(/[^+0-9]/g, '');
+    if (number) window.pioneer.openExternal('tel:' + number).catch(error => setStatus('Could not open calling app: ' + error.message));
+    return;
+  }
   const button = event.target.closest('.saveLead');
   if (!button) return;
-  const row = button.closest('tr');
   button.disabled = true;
   try { await window.pioneer.updateLead({ facilityId: row.dataset.id, status: row.querySelector('.leadStatus').value, notes: row.querySelector('.leadNotes').value, followUpDate: row.querySelector('.followUpDate').value, contactEmail: row.querySelector('.contactEmail').value }); setStatus('Lead details, contact email and follow-up saved.'); }
   catch (error) { setStatus(`Could not save lead: ${error.message}`); }
