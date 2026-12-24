@@ -352,6 +352,17 @@ function registerIpc() {
   ipcMain.handle('mailbox:list', async (event, input) => { assertTrustedSender(event); return mailboxService.listMessages(input?.folder, input?.limit, input?.offset); });
   ipcMain.handle('mailbox:read', async (event, input) => { assertTrustedSender(event); return mailboxService.readMessage(input?.folder, input?.uid); });
   ipcMain.handle('mailbox:mark-seen', async (event, input) => { assertTrustedSender(event); return mailboxService.setSeen(input?.folder, input?.uid, input?.seen); });
+  ipcMain.handle('mailbox:save-attachment', async (event, input) => {
+    assertTrustedSender(event);
+    const attachment = await mailboxService.getAttachment(input?.folder, input?.uid, input?.index);
+    const result = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: attachment.filename,
+      filters: [{ name: 'All files', extensions: ['*'] }]
+    });
+    if (result.canceled || !result.filePath) return { cancelled: true };
+    fs.writeFileSync(result.filePath, Buffer.from(attachment.content, 'base64'));
+    return { cancelled: false, filePath: result.filePath };
+  });
   ipcMain.handle('mailbox:send', async (event, input) => { assertTrustedSender(event); return mailboxService.send(input || {}); });
   ipcMain.handle('mailbox:choose-attachments', async event => {
     assertTrustedSender(event);
