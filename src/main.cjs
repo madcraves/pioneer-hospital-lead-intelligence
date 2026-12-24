@@ -343,6 +343,23 @@ function assertTrustedSender(event) {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) throw new Error('Untrusted IPC sender');
 }
 function registerIpc() {
+  ipcMain.handle('dialer:choose-and-call', async (event, rawNumber) => {
+    assertTrustedSender(event);
+    const number = String(rawNumber || '').replace(/[^+0-9]/g, '');
+    if (!/^\\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
+    const choice = await dialog.showMessageBox(mainWindow, {
+      type: 'question',
+      title: 'Choose calling app',
+      message: 'Which calling app should handle this number?',
+      detail: 'Windows default calling app uses the tel: handler. SIP softphone uses the sip: handler (for example, MicroSIP).',
+      buttons: ['Windows default calling app', 'SIP softphone (MicroSIP or another SIP app)', 'Cancel'],
+      defaultId: 0, cancelId: 2, noLink: true
+    });
+    if (choice.response === 2) return { cancelled: true };
+    const scheme = choice.response === 1 ? 'sip:' : 'tel:';
+    await shell.openExternal(scheme + number);
+    return { cancelled: false, scheme };
+  });
   ipcMain.handle('mailbox:status', event => { assertTrustedSender(event); return mailboxService.getStatus(); });
   ipcMain.handle('mailbox:save-account', async (event, input) => { assertTrustedSender(event); return mailboxService.saveAccount(input || {}); });
   ipcMain.handle('mailbox:remove-account', async event => { assertTrustedSender(event); return mailboxService.removeAccount(); });
@@ -499,9 +516,9 @@ function registerIpc() {
   ipcMain.handle('external:open-url', async (event, url) => {
     assertTrustedSender(event);
     const raw = String(url);
-    if (/^tel:\\+?[0-9(). -]{3,32}$/i.test(raw)) {
+    if (/^(?:tel|sip):\\+?[0-9(). -]{3,32}$/i.test(raw)) {
       await shell.openExternal(raw);
-      return { opened: true, protocol: 'tel' };
+      return { opened: true, protocol: raw.slice(0, raw.indexOf(':')).toLowerCase() };
     }
     const parsed = new URL(raw);
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Only secure HTTPS links and validated phone links can be opened.');
