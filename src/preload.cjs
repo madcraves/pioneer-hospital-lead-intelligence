@@ -29,5 +29,15 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   savePlacesKey: key => ipcRenderer.invoke('places:save-key', key),
   searchPlaces: input => ipcRenderer.invoke('places:search', input),
   savePlaceId: id => ipcRenderer.invoke('places:save-id', id),
-  openExternal: url => ipcRenderer.invoke('external:open-url', url)
+  openExternal: url => ipcRenderer.invoke('external:open-url', url),
+  mailboxStatus: () => ipcRenderer.invoke('mailbox:status'),
+  mailboxSaveAccount: input => ipcRenderer.invoke('mailbox:save-account', input),
+  mailboxRemoveAccount: () => ipcRenderer.invoke('mailbox:remove-account'),
+  mailboxTest: () => ipcRenderer.invoke('mailbox:test'),
+  mailboxFolders: () => ipcRenderer.invoke('mailbox:folders'),
+  mailboxList: input => ipcRenderer.invoke('mailbox:list', input),
+  mailboxRead: input => ipcRenderer.invoke('mailbox:read', input),
+  mailboxMarkSeen: input => ipcRenderer.invoke('mailbox:mark-seen', input),
+  mailboxSend: input => ipcRenderer.invoke('mailbox:send', input),
+  mailboxChooseAttachments: () => ipcRenderer.invoke('mailbox:choose-attachments')
 }));
