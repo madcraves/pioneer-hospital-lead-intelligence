@@ -121,17 +121,22 @@ class MailboxService {
     } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
   }
 
-  async listMessages(folder = 'INBOX', limit = 40, offset = 0) {
+  async listMessages(folder = 'INBOX', limit = 40, offset = 0, query = '', unreadOnly = false) {
     const config = this._config();
     const safeFolder = cleanText(folder, 200);
     const safeLimit = Math.max(1, Math.min(MAX_MESSAGES, Number(limit) || 40));
     const safeOffset = Math.max(0, Math.min(10000, Number(offset) || 0));
+    const safeQuery = cleanText(query, 120);
+    const criteria = {};
+    if (unreadOnly === true) criteria.seen = false;
+    if (safeQuery) criteria.text = safeQuery;
+    if (!Object.keys(criteria).length) criteria.all = true;
     const client = this._imap(config);
     try {
       await client.connect();
       const lock = await client.getMailboxLock(safeFolder);
       try {
-        const uids = await client.search({ all: true }, { uid: true });
+        const uids = await client.search(criteria, { uid: true });
         const selected = uids.slice(Math.max(0, uids.length - safeOffset - safeLimit), uids.length - safeOffset).reverse();
         if (!selected.length) return { folder: safeFolder, total: uids.length, messages: [] };
         const messages = [];
