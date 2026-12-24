@@ -352,6 +352,7 @@ function registerIpc() {
   ipcMain.handle('mailbox:list', async (event, input) => { assertTrustedSender(event); return mailboxService.listMessages(input?.folder, input?.limit, input?.offset); });
   ipcMain.handle('mailbox:read', async (event, input) => { assertTrustedSender(event); return mailboxService.readMessage(input?.folder, input?.uid); });
   ipcMain.handle('mailbox:mark-seen', async (event, input) => { assertTrustedSender(event); return mailboxService.setSeen(input?.folder, input?.uid, input?.seen); });
+  ipcMain.handle('mailbox:move', async (event, input) => { assertTrustedSender(event); return mailboxService.moveMessage(input?.folder, input?.uid, input?.action); });
   ipcMain.handle('mailbox:save-attachment', async (event, input) => {
     assertTrustedSender(event);
     const attachment = await mailboxService.getAttachment(input?.folder, input?.uid, input?.index);
