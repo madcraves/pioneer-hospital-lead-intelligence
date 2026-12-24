@@ -29,6 +29,20 @@ function dataDir() {
   return dir;
 }
 function databaseFilePath() { return path.join(dataDir(), 'pioneer-hospitals.sqlite'); }
+function callingAppPreferencePath() { return path.join(app.getPath('userData'), 'calling-app-preference.json'); }
+function readCallingAppPreference() {
+  try {
+    const value = JSON.parse(fs.readFileSync(callingAppPreferencePath(), 'utf8'));
+    return ['windows', 'sip', 'whatsapp'].includes(value?.app) ? value.app : null;
+  } catch { return null; }
+}
+function saveCallingAppPreference(appId) {
+  if (!['windows', 'sip', 'whatsapp'].includes(appId)) throw new Error('Invalid calling app preference.');
+  const target = callingAppPreferencePath();
+  const temp = target + '.tmp';
+  fs.writeFileSync(temp, JSON.stringify({ app: appId, savedAt: new Date().toISOString() }), { mode: 0o600 });
+  fs.renameSync(temp, target);
+}
 function initDb() {
   try { fs.rmSync(path.join(app.getPath('userData'), 'google-sheets-state.enc'), { force: true }); } catch {}
   db = new Database(databaseFilePath());
@@ -343,27 +357,36 @@ function assertTrustedSender(event) {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) throw new Error('Untrusted IPC sender');
 }
 function registerIpc() {
-  ipcMain.handle('dialer:choose-and-call', async (event, rawNumber) => {
+  ipcMain.handle('dialer:choose-and-call', async (event, input) => {
     assertTrustedSender(event);
+    const rawNumber = typeof input === 'object' && input ? input.number : input;
+    const forceChooser = Boolean(input && typeof input === 'object' && input.changeApp);
     const number = String(rawNumber || '').replace(/[^+0-9]/g, '');
-    if (!/^\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
-    const choice = await dialog.showMessageBox(mainWindow, {
-      type: 'question',
-      title: 'Choose calling app',
-      message: 'Which calling app should handle this number?',
-      detail: 'Choose the application for this lead. Windows opens the app registered for the selected link type. WhatsApp opens the chat in WhatsApp Desktop when available, otherwise WhatsApp Web.',
-      buttons: ['Windows default phone app', 'SIP softphone (MicroSIP or another SIP app)', 'WhatsApp', 'Cancel'],
-      defaultId: 0, cancelId: 3, noLink: true
-    });
-    if (choice.response === 3) return { cancelled: true };
-    if (choice.response === 2) {
-      const whatsappUrl = 'https://wa.me/' + number.replace(/^\+/, '');
-      await shell.openExternal(whatsappUrl);
-      return { cancelled: false, app: 'whatsapp', url: whatsappUrl };
+    if (!/^\\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
+
+    let selectedApp = forceChooser ? null : readCallingAppPreference();
+    if (!selectedApp) {
+      const choice = await dialog.showMessageBox(mainWindow, {
+        type: 'question',
+        title: 'Choose calling app',
+        message: 'Which calling app should handle this number?',
+        detail: 'Your selection will be remembered on this computer. To change it later, right-click any lead phone button and choose another app.',
+        buttons: ['Windows default phone app', 'SIP softphone (MicroSIP or another SIP app)', 'WhatsApp', 'Cancel'],
+        defaultId: 0, cancelId: 3, noLink: true
+      });
+      if (choice.response === 3) return { cancelled: true };
+      selectedApp = ['windows', 'sip', 'whatsapp'][choice.response];
+      saveCallingAppPreference(selectedApp);
     }
-    const scheme = choice.response === 1 ? 'sip:' : 'tel:';
+
+    if (selectedApp === 'whatsapp') {
+      const whatsappUrl = 'https://wa.me/' + number.replace(/^\\+/, '');
+      await shell.openExternal(whatsappUrl);
+      return { cancelled: false, app: 'whatsapp', remembered: true, url: whatsappUrl };
+    }
+    const scheme = selectedApp === 'sip' ? 'sip:' : 'tel:';
     await shell.openExternal(scheme + number);
-    return { cancelled: false, scheme };
+    return { cancelled: false, app: selectedApp, remembered: true, scheme };
   });
   ipcMain.handle('mailbox:status', event => { assertTrustedSender(event); return mailboxService.getStatus(); });
   ipcMain.handle('mailbox:save-account', async (event, input) => { assertTrustedSender(event); return mailboxService.saveAccount(input || {}); });
