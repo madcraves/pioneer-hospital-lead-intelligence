@@ -366,7 +366,7 @@ function registerIpc() {
   ipcMain.handle('mailbox:test', async event => { assertTrustedSender(event); return mailboxService.testConnection(); });
   ipcMain.handle('mailbox:deliverability', async event => { assertTrustedSender(event); return mailboxService.checkDeliverability(); });
   ipcMain.handle('mailbox:folders', async event => { assertTrustedSender(event); return mailboxService.listFolders(); });
-  ipcMain.handle('mailbox:list', async (event, input) => { assertTrustedSender(event); return mailboxService.listMessages(input?.folder, input?.limit, input?.offset); });
+  ipcMain.handle('mailbox:list', async (event, input) => { assertTrustedSender(event); return mailboxService.listMessages(input?.folder, input?.limit, input?.offset, input?.query, input?.unreadOnly); });
   ipcMain.handle('mailbox:read', async (event, input) => { assertTrustedSender(event); return mailboxService.readMessage(input?.folder, input?.uid); });
   ipcMain.handle('mailbox:mark-seen', async (event, input) => { assertTrustedSender(event); return mailboxService.setSeen(input?.folder, input?.uid, input?.seen); });
   ipcMain.handle('mailbox:move', async (event, input) => { assertTrustedSender(event); return mailboxService.moveMessage(input?.folder, input?.uid, input?.action); });
