@@ -4,6 +4,7 @@ const { ImapFlow } = require('imapflow');
 const nodemailer = require('nodemailer');
 const { simpleParser } = require('mailparser');
 const fs = require('node:fs');
+const dns = require('node:dns').promises;
 
 const MAX_MESSAGES = 100;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -180,6 +181,35 @@ class MailboxService {
       try { if (seen) await client.messageFlagsAdd(Number(uid), ['\\Seen'], { uid: true }); else await client.messageFlagsRemove(Number(uid), ['\\Seen'], { uid: true }); return { success: true, seen: Boolean(seen) }; }
       finally { lock.release(); }
     } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
+  }
+
+
+  async checkDeliverability() {
+    const config = this._config();
+    const domain = config.email.split('@').pop().toLowerCase();
+    if (!/^[a-z0-9.-]+$/.test(domain) || !domain.includes('.')) throw new Error('Mailbox domain is invalid.');
+    const checks = [];
+    const lookupTxt = async name => {
+      try { return (await dns.resolveTxt(name)).map(parts => parts.join('')); }
+      catch (error) { if (['ENODATA','ENOTFOUND','ENOTIMP'].includes(error.code)) return []; throw error; }
+    };
+    let mx = [];
+    try { mx = await dns.resolveMx(domain); } catch {}
+    checks.push({ key: 'MX', label: 'Mail routing (MX)', status: mx.length ? 'pass' : 'fail', detail: mx.length ? mx.map(item => item.exchange).join(', ') : 'No MX records found for this domain.' });
+    const txt = await lookupTxt(domain);
+    const spf = txt.filter(value => /^v=spf1(?:\s|$)/i.test(value));
+    checks.push({ key: 'SPF', label: 'Sender Policy Framework', status: spf.length === 1 ? 'pass' : 'warning', detail: spf.length === 1 ? 'One SPF policy found.' : spf.length > 1 ? 'Multiple SPF records found. Merge them into one policy.' : 'No SPF policy found. Publish an SPF TXT record for your sending provider.' });
+    const dmarc = await lookupTxt('_dmarc.' + domain);
+    const dmarcRecords = dmarc.filter(value => /^v=DMARC1(?:\s|$)/i.test(value));
+    checks.push({ key: 'DMARC', label: 'DMARC policy', status: dmarcRecords.length === 1 ? 'pass' : 'warning', detail: dmarcRecords.length === 1 ? dmarcRecords[0].slice(0, 240) : 'No single valid DMARC record found at _dmarc.' + domain });
+    const selectors = ['hostingermail-a','hostingermail-b','default','selector1','selector2'];
+    const dkim = [];
+    for (const selector of selectors) {
+      const records = await lookupTxt(selector + '._domainkey.' + domain);
+      if (records.some(value => /(?:v=DKIM1|p=)/i.test(value))) dkim.push(selector);
+    }
+    checks.push({ key: 'DKIM', label: 'DKIM signing key (common selectors)', status: dkim.length ? 'pass' : 'warning', detail: dkim.length ? 'DKIM TXT record found for: ' + dkim.join(', ') : 'No DKIM record found for the common selectors checked. Confirm the exact selector in your email provider.' });
+    return { domain, checks, checkedAt: new Date().toISOString(), note: 'DNS presence checks only. They cannot verify message alignment, reputation, recipient engagement or inbox placement.' };
   }
 
   async send(input) {
