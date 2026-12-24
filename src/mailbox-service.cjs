@@ -196,17 +196,35 @@ class MailboxService {
       if (fs.statSync(filePath).size > 20 * 1024 * 1024) throw new Error('Each attachment must be 20 MB or smaller.');
       return { filename: cleanText(file.name || require('node:path').basename(filePath), 180), path: filePath };
     }) : [];
+    const mailOptions = {
+      from: { name: 'Pioneer Billing', address: config.email }, to, subject,
+      text, ...(html ? { html } : {}), attachments,
+      headers: { 'X-Mailer': 'Pioneer Billing Lead Intelligence' }
+    };
+    const previewTransport = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'unix' });
     const transporter = this._smtp(config);
+    let rawMessage;
     try {
-      const result = await transporter.sendMail({
-        from: { name: 'Pioneer Billing', address: config.email }, to, subject,
-        text, ...(html ? { html } : {}), attachments,
-        headers: { 'X-Mailer': 'Pioneer Billing Lead Intelligence' }
-      });
-      return { success: true, messageId: result.messageId, accepted: result.accepted, rejected: result.rejected, response: cleanText(result.response, 300) };
+      const rendered = await previewTransport.sendMail(mailOptions);
+      rawMessage = rendered.message;
+      const result = await transporter.sendMail(mailOptions);
+      let savedInSent = false;
+      try {
+        const client = this._imap(config);
+        await client.connect();
+        try {
+          const folders = await client.list();
+          const sentFolder = folders.find(folder => folder.specialUse === '\\\\Sent') || folders.find(folder => /^(sent|sent items|sent mail)$/i.test(folder.name));
+          if (sentFolder) {
+            await client.append(rawMessage, ['\\\\Seen'], { mailbox: sentFolder.path });
+            savedInSent = true;
+          }
+        } finally { if (client.usable) await client.logout(); else client.close(); }
+      } catch {}
+      return { success: true, messageId: result.messageId, accepted: result.accepted, rejected: result.rejected, response: cleanText(result.response, 300), savedInSent };
     } catch (error) {
       throw new Error('Email send failed: ' + cleanText(error.message, 350));
-    } finally { transporter.close(); }
+    } finally { transporter.close(); previewTransport.close(); }
   }
 }
 
