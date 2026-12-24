@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   searchPlaces: input => ipcRenderer.invoke('places:search', input),
   savePlaceId: id => ipcRenderer.invoke('places:save-id', id),
   openExternal: url => ipcRenderer.invoke('external:open-url', url),
+  chooseAndCall: number => ipcRenderer.invoke('dialer:choose-and-call', number),
   mailboxStatus: () => ipcRenderer.invoke('mailbox:status'),
   mailboxSaveAccount: input => ipcRenderer.invoke('mailbox:save-account', input),
   mailboxRemoveAccount: () => ipcRenderer.invoke('mailbox:remove-account'),
