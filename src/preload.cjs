@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   mailboxSaveAccount: input => ipcRenderer.invoke('mailbox:save-account', input),
   mailboxRemoveAccount: () => ipcRenderer.invoke('mailbox:remove-account'),
   mailboxTest: () => ipcRenderer.invoke('mailbox:test'),
+  mailboxDeliverability: () => ipcRenderer.invoke('mailbox:deliverability'),
   mailboxFolders: () => ipcRenderer.invoke('mailbox:folders'),
   mailboxList: input => ipcRenderer.invoke('mailbox:list', input),
   mailboxRead: input => ipcRenderer.invoke('mailbox:read', input),
