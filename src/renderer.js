@@ -344,6 +344,14 @@ $('saveGoogleKey').addEventListener('click', async () => {
     $('keyStatus').textContent = 'Google Places API key saved securely.';
   } catch (error) { $('keyStatus').textContent = error.message; }
 });
+$('rows').addEventListener('contextmenu', event => {
+  const callButton = event.target.closest('.callLead');
+  if (!callButton) return;
+  event.preventDefault();
+  const row = callButton.closest('tr');
+  const number = String(row?.querySelector('td:nth-child(3)')?.textContent || '').replace(/[^+0-9]/g, '');
+  if (number) window.pioneer.chooseAndCall(number, true).catch(error => setStatus('Could not change calling app: ' + error.message));
+});
 $('rows').addEventListener('click', async event => {
   const row = event.target.closest('tr');
   if (!row) return;
