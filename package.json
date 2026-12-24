@@ -75,6 +75,9 @@
     "tar": "8.1.12",
     "gcp-metadata": {
       "gaxios": "7.3.1"
+    },
+    "htmlparser2": {
+      "domutils": "4.1.2"
     }
   }
 }
