@@ -153,7 +153,7 @@ async function refreshNppes(resetPage = false) {
     const npi = String(row.facility_id || '').replace(/^NPI-/, '');
     const imported = row.imported_at ? new Date(row.imported_at.replace(' ', 'T') + (row.imported_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString() : '—';
     return `<tr><td>${esc(row.facility_name)}</td><td>${esc(row.city)}</td><td>${esc(row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.hospital_type)}</td><td>${esc(npi)}</td><td>${esc(row.lead_status || 'New')}</td><td>${esc(imported)}</td><td><button class="mailAction toggleSaved ${row.is_saved ? 'is-saved' : ''}" data-id="${esc(row.facility_id)}" title="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${row.is_saved ? '★' : '☆'}</button></td></tr>`;
-  }).join('') : '<tr><td colspan="8" class="empty">No saved NPPES records match these filters. Run a registry search above.</td></tr>';
+  }).join('') : '<tr><td colspan="9" class="empty">No saved NPPES records match these filters. Run a registry search above.</td></tr>';
   const first = total ? currentNppesPage * NPPES_PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentNppesPage + 1) * NPPES_PAGE_SIZE);
   $('nppesShown').textContent = total ? `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} NPPES records` : '0 NPPES records';
