@@ -77,7 +77,7 @@ async function refreshMailbox() {
 async function loadMailFolders() {
   const folders = await window.pioneer.mailboxFolders();
   $('mailFolderList').innerHTML = folders.map(folder => {
-    const label = folder.specialUse === '\\Inbox' ? 'Inbox' : folder.name || folder.path;
+    const label = folder.label || (folder.specialUse === '\\Inbox' ? 'Inbox' : folder.name || folder.path);
     return '<button class="mailFolderBtn ' + (folder.path === currentMailFolder ? 'active' : '') + '" data-folder="' + esc(folder.path) + '">' + esc(label) + '</button>';
   }).join('');
   if (!folders.some(folder => folder.path === currentMailFolder)) {
