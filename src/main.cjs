@@ -11,6 +11,7 @@ const { validateHospitalDatabase } = require('./database-safety.cjs');
 const { selectUnseenPlaces } = require('./places-dedupe.cjs');
 const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads.cjs');
 const { MailboxService } = require('./mailbox-service.cjs');
+const { isValidFacilityId } = require('./record-id.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -461,7 +462,7 @@ function registerIpc() {
   ipcMain.handle('hospitals:set-saved', (event, input) => {
     assertTrustedSender(event);
     const id = String(input?.facilityId || '').trim();
-    if (!/^(?:\d{4,12}|NPI-\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
+    if (!isValidFacilityId(id)) throw new Error('Invalid hospital record ID.');
     const saved = input?.saved === true ? 1 : 0;
     const result = db.prepare('UPDATE hospitals SET is_saved=? WHERE facility_id=?').run(saved, id);
     if (!result.changes) throw new Error('Hospital record was not found.');
@@ -476,7 +477,7 @@ function registerIpc() {
     const followUpDate = String(input?.followUpDate || '').trim();
     const contactEmail = String(input?.contactEmail || '').trim().toLowerCase();
     const allowed = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
-    if (!/^(?:\d{4,12}|NPI-\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
+    if (!isValidFacilityId(id)) throw new Error('Invalid hospital record ID.');
     if (!allowed.includes(status)) throw new Error('Invalid lead status.');
     if (notes.length > 5000) throw new Error('Notes must be 5,000 characters or fewer.');
     if (followUpDate && (!/^\d{4}-\d{2}-\d{2}$/.test(followUpDate) || Number.isNaN(Date.parse(followUpDate)))) throw new Error('Enter a valid follow-up date.');
