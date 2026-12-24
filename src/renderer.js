@@ -8,9 +8,10 @@ function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':
 function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, importMonth: $('importMonth').value, freshnessDays: $('freshnessFilter').value, followUp: $('followUpFilter').value }; }
 function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
-  for (const view of ['database','nppes','maps','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
+  for (const view of ['database','nppes','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== name);
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
   if (name === 'settings') refreshKeyStatus();
+  if (name === 'mailbox') refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; });
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 }
 async function refresh(resetPage = false) {
@@ -52,6 +53,66 @@ async function refresh(resetPage = false) {
   $('prevPage').disabled = currentPage === 0;
   $('nextPage').disabled = currentPage >= totalPages - 1;
 }
+
+let currentMailFolder = 'INBOX';
+let currentMailAttachments = [];
+async function refreshMailbox() {
+  const status = await window.pioneer.mailboxStatus();
+  $('mailboxSetup').classList.toggle('hidden', status.configured);
+  $('mailWorkspace').classList.toggle('hidden', !status.configured);
+  $('composeEmailBtn').disabled = !status.configured;
+  if (!status.configured) {
+    $('mailboxStatus').textContent = 'No mailbox connected. Add your email account below to enable Inbox and sending.';
+    return;
+  }
+  $('mailboxStatus').textContent = 'Connected account: ' + status.email + ' · ' + status.imapHost + ' / ' + status.smtpHost;
+  $('mailEmail').value = status.email || '';
+  $('mailUsername').value = status.email || '';
+  await loadMailFolders();
+}
+async function loadMailFolders() {
+  const folders = await window.pioneer.mailboxFolders();
+  $('mailFolderList').innerHTML = folders.map(folder => {
+    const label = folder.specialUse === '\\Inbox' ? 'Inbox' : folder.name || folder.path;
+    return '<button class="mailFolderBtn ' + (folder.path === currentMailFolder ? 'active' : '') + '" data-folder="' + esc(folder.path) + '">' + esc(label) + '</button>';
+  }).join('');
+  if (!folders.some(folder => folder.path === currentMailFolder)) {
+    const inbox = folders.find(folder => folder.specialUse === '\\Inbox' || folder.path.toUpperCase() === 'INBOX');
+    currentMailFolder = inbox?.path || folders[0]?.path || 'INBOX';
+  }
+  await loadMailMessages();
+}
+async function loadMailMessages() {
+  $('mailFolderTitle').textContent = currentMailFolder;
+  $('mailMessageList').innerHTML = '<div class="empty">Loading messages…</div>';
+  const result = await window.pioneer.mailboxList({ folder: currentMailFolder, limit: 50, offset: 0 });
+  $('mailCount').textContent = result.total.toLocaleString() + ' messages';
+  $('mailMessageList').innerHTML = result.messages.length ? result.messages.map(message => {
+    const sender = message.from.map(person => person.name || person.address).join(', ') || 'Unknown sender';
+    const unread = !message.flags.includes('\\Seen');
+    return '<button class="mailMessageItem ' + (unread ? 'unread' : '') + '" data-uid="' + message.uid + '"><b>' + esc(sender) + '</b><span>' + esc(message.subject) + '</span><small>' + esc(message.date ? new Date(message.date).toLocaleString() : '') + '</small></button>';
+  }).join('') : '<div class="empty">This folder is empty.</div>';
+}
+async function readMailMessage(uid) {
+  const message = await window.pioneer.mailboxRead({ folder: currentMailFolder, uid });
+  $('mailReaderEmpty').classList.add('hidden');
+  $('mailReaderContent').classList.remove('hidden');
+  $('mailReadSubject').textContent = message.subject;
+  $('mailReadMeta').textContent = 'From: ' + message.from + '\\nTo: ' + message.to + (message.cc ? '\\nCC: ' + message.cc : '') + (message.date ? '\\n' + new Date(message.date).toLocaleString() : '');
+  $('mailReadBody').textContent = message.text || '[This email has no plain-text body. For security, HTML email content is not rendered in this view.]';
+  await window.pioneer.mailboxMarkSeen({ folder: currentMailFolder, uid, seen: true });
+  await loadMailMessages();
+}
+function openCompose(to = '', subject = '', body = '') {
+  $('composeTo').value = to;
+  $('composeSubject').value = subject;
+  $('composeBody').value = body;
+  currentMailAttachments = [];
+  $('composeAttachments').textContent = 'No attachments selected.';
+  $('mailCompose').classList.remove('hidden');
+  $('composeTo').focus();
+}
+
 function nppesFilters() {
   return {
     category: $('nppesCategory').value,
@@ -302,3 +363,59 @@ window.pioneer.getAppVersion().then(version => {
   const footer = document.querySelector('.appfoot');
   if (footer && version) footer.textContent = `Pioneer Billing Healthcare Lead Intelligence · Version ${version} · Local-first desktop application`;
 }).catch(() => {});
+
+$('refreshMailboxBtn').addEventListener('click', () => refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; }));
+$('saveMailboxBtn').addEventListener('click', async () => {
+  const button = $('saveMailboxBtn'); button.disabled = true;
+  try {
+    const status = await window.pioneer.mailboxSaveAccount({
+      email: $('mailEmail').value, username: $('mailUsername').value, password: $('mailPassword').value,
+      imapHost: $('mailImapHost').value, imapPort: $('mailImapPort').value,
+      smtpHost: $('mailSmtpHost').value, smtpPort: $('mailSmtpPort').value
+    });
+    $('mailPassword').value = '';
+    $('mailboxStatus').textContent = 'Account saved securely. Testing IMAP and SMTP…';
+    const tested = await window.pioneer.mailboxTest();
+    $('mailboxStatus').textContent = 'Connected: ' + status.email + ' · IMAP and SMTP authentication successful.';
+    await refreshMailbox();
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
+$('testMailboxBtn').addEventListener('click', async () => {
+  try { const result = await window.pioneer.mailboxTest(); $('mailboxStatus').textContent = 'Connection successful · IMAP: ' + result.imap + ' · SMTP: ' + result.smtp; }
+  catch (error) { $('mailboxStatus').textContent = error.message; }
+});
+$('disconnectMailboxBtn').addEventListener('click', async () => {
+  if (!confirm('Disconnect this mailbox and remove its encrypted credentials from this computer?')) return;
+  await window.pioneer.mailboxRemoveAccount();
+  $('mailPassword').value = '';
+  await refreshMailbox();
+});
+$('mailFolderList').addEventListener('click', event => {
+  const button = event.target.closest('.mailFolderBtn'); if (!button) return;
+  currentMailFolder = button.dataset.folder;
+  loadMailFolders().catch(error => { $('mailboxStatus').textContent = error.message; });
+});
+$('mailMessageList').addEventListener('click', event => {
+  const button = event.target.closest('.mailMessageItem'); if (!button) return;
+  readMailMessage(button.dataset.uid).catch(error => { $('mailboxStatus').textContent = error.message; });
+});
+$('composeEmailBtn').addEventListener('click', () => openCompose());
+$('closeComposeBtn').addEventListener('click', () => $('mailCompose').classList.add('hidden'));
+$('attachMailFilesBtn').addEventListener('click', async () => {
+  try {
+    const selected = await window.pioneer.mailboxChooseAttachments();
+    currentMailAttachments = [...currentMailAttachments, ...selected].slice(0, 10);
+    $('composeAttachments').textContent = currentMailAttachments.length ? currentMailAttachments.map(file => file.name).join(' · ') : 'No attachments selected.';
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+});
+$('sendMailBtn').addEventListener('click', async () => {
+  const button = $('sendMailBtn'); button.disabled = true;
+  try {
+    const result = await window.pioneer.mailboxSend({ to: $('composeTo').value, subject: $('composeSubject').value, text: $('composeBody').value, attachments: currentMailAttachments });
+    $('mailboxStatus').textContent = 'Email accepted by outgoing mail server. Message ID: ' + result.messageId;
+    $('mailCompose').classList.add('hidden');
+    if (/sent/i.test(currentMailFolder)) await loadMailMessages();
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+  finally { button.disabled = false; }
+});
