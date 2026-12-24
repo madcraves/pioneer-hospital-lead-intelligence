@@ -344,7 +344,7 @@ $('rows').addEventListener('click', async event => {
   const callButton = event.target.closest('.callLead');
   if (callButton) {
     const number = String(row.querySelector('td:nth-child(3)')?.textContent || '').replace(/[^+0-9]/g, '');
-    if (number) window.pioneer.openExternal('tel:' + number).catch(error => setStatus('Could not open calling app: ' + error.message));
+    if (number) window.pioneer.chooseAndCall(number).catch(error => setStatus('Could not open calling app: ' + error.message));
     return;
   }
   const button = event.target.closest('.saveLead');
