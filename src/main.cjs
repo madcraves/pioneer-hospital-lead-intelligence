@@ -461,7 +461,7 @@ function registerIpc() {
   ipcMain.handle('hospitals:set-saved', (event, input) => {
     assertTrustedSender(event);
     const id = String(input?.facilityId || '').trim();
-    if (!/^(?:\\d{4,12}|NPI-\\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
+    if (!/^(?:\d{4,12}|NPI-\d{10})$/.test(id)) throw new Error('Invalid hospital record ID.');
     const saved = input?.saved === true ? 1 : 0;
     const result = db.prepare('UPDATE hospitals SET is_saved=? WHERE facility_id=?').run(saved, id);
     if (!result.changes) throw new Error('Hospital record was not found.');
