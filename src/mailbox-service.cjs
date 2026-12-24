@@ -216,7 +216,7 @@ class MailboxService {
           const folders = await client.list();
           const sentFolder = folders.find(folder => folder.specialUse === '\\Sent') || folders.find(folder => /^(sent|sent items|sent mail)$/i.test(folder.name));
           if (sentFolder) {
-            await client.append(rawMessage, ['\\Seen'], { mailbox: sentFolder.path });
+            await client.append(sentFolder.path, rawMessage, ['\\Seen']);
             savedInSent = true;
           }
         } finally { if (client.usable) await client.logout(); else client.close(); }
