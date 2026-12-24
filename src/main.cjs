@@ -11,6 +11,7 @@ const { validateHospitalDatabase } = require('./database-safety.cjs');
 const { selectUnseenPlaces } = require('./places-dedupe.cjs');
 const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads.cjs');
 const { MailboxService } = require('./mailbox-service.cjs');
+const { MailboxService } = require('./mailbox-service.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -343,6 +344,21 @@ function assertTrustedSender(event) {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) throw new Error('Untrusted IPC sender');
 }
 function registerIpc() {
+  ipcMain.handle('mailbox:status', event => { assertTrustedSender(event); return mailboxService.getStatus(); });
+  ipcMain.handle('mailbox:save-account', async (event, input) => { assertTrustedSender(event); return mailboxService.saveAccount(input || {}); });
+  ipcMain.handle('mailbox:remove-account', async event => { assertTrustedSender(event); return mailboxService.removeAccount(); });
+  ipcMain.handle('mailbox:test', async event => { assertTrustedSender(event); return mailboxService.testConnection(); });
+  ipcMain.handle('mailbox:folders', async event => { assertTrustedSender(event); return mailboxService.listFolders(); });
+  ipcMain.handle('mailbox:list', async (event, input) => { assertTrustedSender(event); return mailboxService.listMessages(input?.folder, input?.limit, input?.offset); });
+  ipcMain.handle('mailbox:read', async (event, input) => { assertTrustedSender(event); return mailboxService.readMessage(input?.folder, input?.uid); });
+  ipcMain.handle('mailbox:mark-seen', async (event, input) => { assertTrustedSender(event); return mailboxService.setSeen(input?.folder, input?.uid, input?.seen); });
+  ipcMain.handle('mailbox:send', async (event, input) => { assertTrustedSender(event); return mailboxService.send(input || {}); });
+  ipcMain.handle('mailbox:choose-attachments', async event => {
+    assertTrustedSender(event);
+    const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile','multiSelections'] });
+    if (result.canceled) return [];
+    return result.filePaths.slice(0, 10).map(filePath => ({ path: filePath, name: path.basename(filePath) }));
+  });
   ipcMain.handle('app:version', event => {
     assertTrustedSender(event);
     return app.getVersion();
@@ -586,6 +602,7 @@ else {
   app.whenReady().then(() => {
     app.setAppUserModelId(APP_ID);
     initDb();
+    mailboxService = new MailboxService({ app, safeStorage });
     registerIpc();
     createWindow();
     if (app.isPackaged) {
