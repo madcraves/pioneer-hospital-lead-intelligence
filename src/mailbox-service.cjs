@@ -90,7 +90,7 @@ class MailboxService {
       host: config.smtpHost, port: config.smtpPort, secure: config.smtpSecure,
       auth: { user: config.username, pass: config.password },
       connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
-      tls: { minVersion: 'TLSv1.2' }
+      requireTLS: config.smtpPort === 587, tls: { minVersion: 'TLSv1.2' }
     });
   }
 
@@ -177,7 +177,7 @@ class MailboxService {
     try {
       await client.connect();
       const lock = await client.getMailboxLock(cleanText(folder, 200));
-      try { await client.messageFlagsAdd(Number(uid), ['\\Seen'], { uid: true }); return { success: true, seen: Boolean(seen) }; }
+      try { if (seen) await client.messageFlagsAdd(Number(uid), ['\\Seen'], { uid: true }); else await client.messageFlagsRemove(Number(uid), ['\\Seen'], { uid: true }); return { success: true, seen: Boolean(seen) }; }
       finally { lock.release(); }
     } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
   }
@@ -214,9 +214,9 @@ class MailboxService {
         await client.connect();
         try {
           const folders = await client.list();
-          const sentFolder = folders.find(folder => folder.specialUse === '\\\\Sent') || folders.find(folder => /^(sent|sent items|sent mail)$/i.test(folder.name));
+          const sentFolder = folders.find(folder => folder.specialUse === '\\Sent') || folders.find(folder => /^(sent|sent items|sent mail)$/i.test(folder.name));
           if (sentFolder) {
-            await client.append(rawMessage, ['\\\\Seen'], { mailbox: sentFolder.path });
+            await client.append(rawMessage, ['\\Seen'], { mailbox: sentFolder.path });
             savedInSent = true;
           }
         } finally { if (client.usable) await client.logout(); else client.close(); }
