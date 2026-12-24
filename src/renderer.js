@@ -303,7 +303,7 @@ $('rows').addEventListener('click', async event => {
   if (callButton || emailButton) {
     const row = (callButton || emailButton).closest('tr');
     if (callButton) showCallChooser(row.querySelector('td:nth-child(3)')?.textContent || '');
-    if (emailButton) { const email = row.querySelector('.contactEmail')?.value.trim(); if (email) window.pioneer.openExternal('mailto:' + encodeURIComponent(email)).catch(error => setStatus(error.message)); }
+    if (emailButton) { const email = row.querySelector('.contactEmail')?.value.trim(); if (email && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) window.pioneer.openExternal('mailto:' + email).catch(error => setStatus(error.message)); else setStatus('Enter and save a valid contact email first.'); }
     return;
   }
   const button = event.target.closest('.saveLead');
