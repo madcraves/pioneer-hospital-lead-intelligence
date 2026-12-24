@@ -255,6 +255,37 @@ class MailboxService {
     return { domain, checks, checkedAt: new Date().toISOString(), note: 'DNS presence checks only. They cannot verify message alignment, reputation, recipient engagement or inbox placement.' };
   }
 
+
+  async saveDraft(input) {
+    const config = this._config();
+    const to = cleanText(input?.to, 1000);
+    const subject = cleanText(input?.subject, 998);
+    const text = String(input?.text || '').slice(0, 100000);
+    if (to && !to.split(',').every(address => EMAIL_RE.test(address.trim()))) throw new Error('Draft recipient email address is invalid.');
+    const attachments = Array.isArray(input?.attachments) ? input.attachments.slice(0, 10).map(file => {
+      const filePath = String(file?.path || '');
+      if (!filePath || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) throw new Error('A draft attachment could not be accessed.');
+      if (fs.statSync(filePath).size > 20 * 1024 * 1024) throw new Error('Each attachment must be 20 MB or smaller.');
+      return { filename: cleanText(file.name || require('node:path').basename(filePath), 180), path: filePath };
+    }) : [];
+    const transport = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'unix' });
+    try {
+      const rendered = await transport.sendMail({
+        from: { name: 'Pioneer Billing', address: config.email },
+        ...(to ? { to } : {}), subject, text, attachments
+      });
+      const client = this._imap(config);
+      await client.connect();
+      try {
+        const folders = await client.list();
+        const drafts = folders.find(folder => folder.specialUse === '\\Drafts') || folders.find(folder => /^drafts$/i.test(folder.name));
+        if (!drafts) throw new Error('The Drafts folder is not available on this mail server.');
+        await client.append(drafts.path, rendered.message, ['\\Draft']);
+        return { success: true, folder: drafts.path };
+      } finally { if (client.usable) await client.logout(); else client.close(); }
+    } finally { transport.close(); }
+  }
+
   async send(input) {
     const config = this._config();
     const to = cleanText(input?.to, 1000);
