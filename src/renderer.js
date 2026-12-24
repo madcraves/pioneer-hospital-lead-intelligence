@@ -43,7 +43,7 @@ async function refresh(resetPage = false) {
   $('rows').innerHTML = rows.length ? rows.map(r => {
     const score = Number(r.lead_score || 0);
     const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
-    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button></td></tr>`;
+    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><div class="leadActions"><button class="iconAction callLead" type="button" title="Choose calling app" aria-label="Choose calling app" ${r.phone ? '' : 'disabled'}>☎</button><button class="iconAction emailLead" type="button" title="Email lead" aria-label="Email lead" ${r.contact_email ? '' : 'disabled'}>✉</button><button class="secondary saveLead">Save</button></div></td></tr>`;
   }).join('') : '<tr><td colspan="13" class="empty">No matching records.</td></tr>';
   const first = total ? currentPage * PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
@@ -271,7 +271,41 @@ $('saveGoogleKey').addEventListener('click', async () => {
     $('keyStatus').textContent = 'Google Places API key saved securely.';
   } catch (error) { $('keyStatus').textContent = error.message; }
 });
+function normalizeDialNumber(value) {
+  const raw = String(value || '').trim();
+  const hasPlus = raw.startsWith('+');
+  const digits = raw.replace(/\\D/g, '');
+  return digits.length >= 7 && digits.length <= 15 ? (hasPlus ? '+' : '') + digits : '';
+}
+function showCallChooser(number) {
+  const normalized = normalizeDialNumber(number);
+  if (!normalized) { setStatus('This lead does not have a valid phone number.'); return; }
+  const modal = $('callChooser');
+  modal.dataset.number = normalized;
+  $('callNumberPreview').textContent = normalized;
+  modal.classList.remove('hidden');
+  $('callChooserClose').focus();
+}
+$('callChooserClose').addEventListener('click', () => $('callChooser').classList.add('hidden'));
+$('callChooser').addEventListener('click', event => { if (event.target === $('callChooser')) $('callChooser').classList.add('hidden'); });
+$('callChooser').addEventListener('click', async event => {
+  const option = event.target.closest('[data-call-app]');
+  if (!option) return;
+  const number = $('callChooser').dataset.number;
+  const app = option.dataset.callApp;
+  const uri = app === 'sip' ? 'sip:' + number : app === 'whatsapp' ? 'whatsapp://send?phone=' + number.replace('+','') : 'tel:' + number;
+  try { await window.pioneer.openExternal(uri); $('callChooser').classList.add('hidden'); }
+  catch (error) { setStatus('Could not open the selected calling app: ' + error.message); }
+});
 $('rows').addEventListener('click', async event => {
+  const callButton = event.target.closest('.callLead');
+  const emailButton = event.target.closest('.emailLead');
+  if (callButton || emailButton) {
+    const row = (callButton || emailButton).closest('tr');
+    if (callButton) showCallChooser(row.querySelector('td:nth-child(3)')?.textContent || '');
+    if (emailButton) { const email = row.querySelector('.contactEmail')?.value.trim(); if (email) window.pioneer.openExternal('mailto:' + encodeURIComponent(email)).catch(error => setStatus(error.message)); }
+    return;
+  }
   const button = event.target.closest('.saveLead');
   if (!button) return;
   const row = button.closest('tr');
