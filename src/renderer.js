@@ -340,7 +340,15 @@ $('rows').addEventListener('click', async event => {
   const row = event.target.closest('tr');
   if (!row) return;
   const emailButton = event.target.closest('.emailLead');
-  if (emailButton) { openCompose(row.querySelector('.contactEmail').value, '', ''); return; }
+  if (emailButton) {
+    const recipient = row.querySelector('.contactEmail').value;
+    showView('mailbox');
+    window.pioneer.mailboxStatus().then(status => {
+      if (status.configured) openCompose(recipient, '', '');
+      else $('mailboxStatus').textContent = 'Connect your email account in this Mailbox view before sending to leads.';
+    }).catch(error => { $('mailboxStatus').textContent = error.message; });
+    return;
+  }
   const callButton = event.target.closest('.callLead');
   if (callButton) {
     const number = String(row.querySelector('td:nth-child(3)')?.textContent || '').replace(/[^+0-9]/g, '');
