@@ -152,8 +152,10 @@ async function refreshNppes(resetPage = false) {
   $('nppesRows').innerHTML = rows.length ? rows.map(row => {
     const npi = String(row.facility_id || '').replace(/^NPI-/, '');
     const imported = row.imported_at ? new Date(row.imported_at.replace(' ', 'T') + (row.imported_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString() : '—';
-    return `<tr><td>${esc(row.facility_name)}</td><td>${esc(row.city)}</td><td>${esc(row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.hospital_type)}</td><td>${esc(npi)}</td><td>${esc(row.lead_status || 'New')}</td><td>${esc(imported)}</td><td><button class="mailAction toggleSaved ${row.is_saved ? 'is-saved' : ''}" data-id="${esc(row.facility_id)}" title="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${row.is_saved ? '★' : '☆'}</button></td></tr>`;
-  }).join('') : '<tr><td colspan="9" class="empty">No saved NPPES records match these filters. Run a registry search above.</td></tr>';
+    const score = Number(row.lead_score || 0);
+    const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
+    return `<tr data-id="${esc(row.facility_id)}"><td>${esc(row.facility_name)}</td><td>${esc(row.city)}</td><td>${esc(row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.hospital_type || '—')}</td><td>${esc(npi)}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === row.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(row.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(row.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(row.lead_notes || '')}</textarea></td><td>${esc(imported)}</td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${row.is_saved ? 'is-saved' : ''}" title="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${row.is_saved ? '★' : '☆'}</button>${row.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}${row.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''}</td></tr>`;
+  }).join('') : '<tr><td colspan="13" class="empty">No saved NPPES records match these filters. Run a registry search above.</td></tr>';
   const first = total ? currentNppesPage * NPPES_PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentNppesPage + 1) * NPPES_PAGE_SIZE);
   $('nppesShown').textContent = total ? `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} NPPES records` : '0 NPPES records';
@@ -203,16 +205,59 @@ async function searchMaps(useNextPage = false) {
     $('mapsResults').innerHTML = '<div class="empty">Search could not be completed.</div>';
   } finally { busy = false; $('mapsSearchBtn').disabled = false; }
 }
+$('nppesRows').addEventListener('contextmenu', event => {
+  const callButton = event.target.closest('.callLead');
+  if (!callButton) return;
+  event.preventDefault();
+  const row = callButton.closest('tr');
+  const number = String(row?.querySelector('td:nth-child(4)')?.textContent || '').replace(/[^+0-9]/g, '');
+  if (number) window.pioneer.chooseAndCall(number, true).catch(error => { $('nppesRegistryStatus').textContent = 'Could not change calling app: ' + error.message; });
+});
 $('nppesRows').addEventListener('click', async event => {
-  const button = event.target.closest('.toggleSaved');
-  if (!button) return;
-  button.disabled = true;
+  const row = event.target.closest('tr');
+  if (!row) return;
+  const savedButton = event.target.closest('.toggleSaved');
+  if (savedButton) {
+    savedButton.disabled = true;
+    try {
+      const saved = !savedButton.classList.contains('is-saved');
+      await window.pioneer.setLeadSaved({ facilityId: row.dataset.id, saved });
+      $('nppesRegistryStatus').textContent = saved ? 'Lead added to Saved Leads.' : 'Lead removed from Saved Leads.';
+      await refreshNppes();
+    } catch (error) { $('nppesRegistryStatus').textContent = 'Could not update saved lead: ' + error.message; savedButton.disabled = false; }
+    return;
+  }
+  const emailButton = event.target.closest('.emailLead');
+  if (emailButton) {
+    const recipient = row.querySelector('.contactEmail').value.trim();
+    if (!recipient) { $('nppesRegistryStatus').textContent = 'Add and save a contact email first.'; return; }
+    showView('mailbox');
+    window.pioneer.mailboxStatus().then(status => {
+      if (status.configured) openCompose(recipient, '', '');
+      else $('mailboxStatus').textContent = 'Connect your email account in this Mailbox view before sending to leads.';
+    }).catch(error => { $('mailboxStatus').textContent = error.message; });
+    return;
+  }
+  const callButton = event.target.closest('.callLead');
+  if (callButton) {
+    const number = String(row.querySelector('td:nth-child(4)')?.textContent || '').replace(/[^+0-9]/g, '');
+    if (number) window.pioneer.chooseAndCall(number).catch(error => { $('nppesRegistryStatus').textContent = 'Could not open calling app: ' + error.message; });
+    return;
+  }
+  const saveButton = event.target.closest('.saveLead');
+  if (!saveButton) return;
+  saveButton.disabled = true;
   try {
-    const saved = !button.classList.contains('is-saved');
-    await window.pioneer.setLeadSaved({ facilityId: button.dataset.id, saved });
-    $('nppesRegistryStatus').textContent = saved ? 'Lead added to Saved Leads.' : 'Lead removed from Saved Leads.';
+    await window.pioneer.updateLead({
+      facilityId: row.dataset.id,
+      status: row.querySelector('.leadStatus').value,
+      notes: row.querySelector('.leadNotes').value,
+      followUpDate: row.querySelector('.followUpDate').value,
+      contactEmail: row.querySelector('.contactEmail').value
+    });
+    $('nppesRegistryStatus').textContent = 'NPPES lead status, notes, contact email and follow-up saved.';
     await refreshNppes();
-  } catch (error) { $('nppesRegistryStatus').textContent = error.message; button.disabled = false; }
+  } catch (error) { $('nppesRegistryStatus').textContent = 'Could not save NPPES lead: ' + error.message; saveButton.disabled = false; }
 });
 for (const button of document.querySelectorAll('.nav')) button.addEventListener('click', () => showView(button.dataset.view));
 $('filterBtn').addEventListener('click', () => refresh(true).catch(e => setStatus(e.message)));
