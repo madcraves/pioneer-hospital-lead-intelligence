@@ -351,11 +351,16 @@ function registerIpc() {
       type: 'question',
       title: 'Choose calling app',
       message: 'Which calling app should handle this number?',
-      detail: 'Windows default calling app uses the tel: handler. SIP softphone uses the sip: handler (for example, MicroSIP).',
-      buttons: ['Windows default calling app', 'SIP softphone (MicroSIP or another SIP app)', 'Cancel'],
-      defaultId: 0, cancelId: 2, noLink: true
+      detail: 'Choose the application for this lead. Windows opens the app registered for the selected link type. WhatsApp opens the chat in WhatsApp Desktop when available, otherwise WhatsApp Web.',
+      buttons: ['Windows default phone app', 'SIP softphone (MicroSIP or another SIP app)', 'WhatsApp', 'Cancel'],
+      defaultId: 0, cancelId: 3, noLink: true
     });
-    if (choice.response === 2) return { cancelled: true };
+    if (choice.response === 3) return { cancelled: true };
+    if (choice.response === 2) {
+      const whatsappUrl = 'https://wa.me/' + number.replace(/^\+/, '');
+      await shell.openExternal(whatsappUrl);
+      return { cancelled: false, app: 'whatsapp', url: whatsappUrl };
+    }
     const scheme = choice.response === 1 ? 'sip:' : 'tel:';
     await shell.openExternal(scheme + number);
     return { cancelled: false, scheme };
