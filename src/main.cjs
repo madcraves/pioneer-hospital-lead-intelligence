@@ -472,7 +472,8 @@ function registerIpc() {
     const parsed = new URL(String(url));
     if (!['https:','tel:','sip:','whatsapp:','mailto:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('This link type is not allowed.');
     if (parsed.protocol === 'tel:' && !/^tel:\+?[0-9(). -]{5,30}$/i.test(parsed.toString())) throw new Error('Invalid phone number link.');
-    if (parsed.protocol === 'sip:' && !/^sip:\+?[0-9().-]{5,30}@[a-z0-9.-]+(?::[0-9]{1,5})?$/i.test(parsed.toString())) throw new Error('Invalid SIP address.');
+    if (parsed.protocol === 'sip:' && !/^sip:\\+?[0-9().-]{5,30}(?:@[a-z0-9.-]+(?::[0-9]{1,5})?)?$/i.test(parsed.toString())) throw new Error('Invalid SIP address.');
+    if (parsed.protocol === 'mailto:' && !/^mailto:[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/i.test(parsed.toString())) throw new Error('Invalid email address link.');
     if (parsed.protocol === 'whatsapp:' && !/^whatsapp:\/\/send\?phone=\+?[0-9]{5,20}$/i.test(parsed.toString())) throw new Error('Invalid WhatsApp phone link.');
     await shell.openExternal(parsed.toString());
     return { opened: true };
