@@ -55,6 +55,8 @@ async function refresh(resetPage = false) {
 }
 
 let currentMailFolder = 'INBOX';
+let currentMailOffset = 0, currentMailTotal = 0;
+const MAIL_PAGE_SIZE = 40;
 let currentMailAttachments = [];
 let currentReadMessage = null;
 async function refreshMailbox() {
@@ -87,8 +89,14 @@ async function loadMailFolders() {
 async function loadMailMessages() {
   $('mailFolderTitle').textContent = currentMailFolder;
   $('mailMessageList').innerHTML = '<div class="empty">Loading messages…</div>';
-  const result = await window.pioneer.mailboxList({ folder: currentMailFolder, limit: 50, offset: 0 });
-  $('mailCount').textContent = result.total.toLocaleString() + ' messages';
+  const result = await window.pioneer.mailboxList({ folder: currentMailFolder, limit: MAIL_PAGE_SIZE, offset: currentMailOffset, query: $('mailSearchInput').value.trim(), unreadOnly: $('mailUnreadOnly').checked });
+  currentMailTotal = result.total;
+  $('mailCount').textContent = result.total.toLocaleString() + ' matching messages';
+  const page = Math.floor(currentMailOffset / MAIL_PAGE_SIZE) + 1;
+  const pages = Math.max(1, Math.ceil(currentMailTotal / MAIL_PAGE_SIZE));
+  $('mailPageInfo').textContent = `Page ${page} of ${pages}`;
+  $('mailPrevPage').disabled = currentMailOffset <= 0;
+  $('mailNextPage').disabled = currentMailOffset + MAIL_PAGE_SIZE >= currentMailTotal;
   $('mailMessageList').innerHTML = result.messages.length ? result.messages.map(message => {
     const sender = message.from.map(person => person.name || person.address).join(', ') || 'Unknown sender';
     const unread = !message.flags.includes('\\Seen');
@@ -415,8 +423,15 @@ $('disconnectMailboxBtn').addEventListener('click', async () => {
 $('mailFolderList').addEventListener('click', event => {
   const button = event.target.closest('.mailFolderBtn'); if (!button) return;
   currentMailFolder = button.dataset.folder;
+  currentMailOffset = 0;
   loadMailFolders().catch(error => { $('mailboxStatus').textContent = error.message; });
 });
+function resetAndSearchMailbox() { currentMailOffset = 0; loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); }
+$('mailSearchBtn').addEventListener('click', resetAndSearchMailbox);
+$('mailSearchInput').addEventListener('keydown', event => { if (event.key === 'Enter') resetAndSearchMailbox(); });
+$('mailUnreadOnly').addEventListener('change', resetAndSearchMailbox);
+$('mailPrevPage').addEventListener('click', () => { currentMailOffset = Math.max(0, currentMailOffset - MAIL_PAGE_SIZE); loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
+$('mailNextPage').addEventListener('click', () => { if (currentMailOffset + MAIL_PAGE_SIZE < currentMailTotal) currentMailOffset += MAIL_PAGE_SIZE; loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
 $('mailMessageList').addEventListener('click', event => {
   const button = event.target.closest('.mailMessageItem'); if (!button) return;
   readMailMessage(button.dataset.uid).catch(error => { $('mailboxStatus').textContent = error.message; });
