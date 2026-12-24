@@ -470,7 +470,7 @@ function registerIpc() {
   ipcMain.handle('external:open-url', async (event, url) => {
     assertTrustedSender(event);
     const parsed = new URL(String(url));
-    if (!['https:','tel:','sip:','whatsapp:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('This link type is not allowed.');
+    if (!['https:','tel:','sip:','whatsapp:','mailto:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('This link type is not allowed.');
     if (parsed.protocol === 'tel:' && !/^tel:\+?[0-9(). -]{5,30}$/i.test(parsed.toString())) throw new Error('Invalid phone number link.');
     if (parsed.protocol === 'sip:' && !/^sip:\+?[0-9().-]{5,30}@[a-z0-9.-]+(?::[0-9]{1,5})?$/i.test(parsed.toString())) throw new Error('Invalid SIP address.');
     if (parsed.protocol === 'whatsapp:' && !/^whatsapp:\/\/send\?phone=\+?[0-9]{5,20}$/i.test(parsed.toString())) throw new Error('Invalid WhatsApp phone link.');
