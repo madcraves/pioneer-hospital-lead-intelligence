@@ -362,7 +362,7 @@ function registerIpc() {
     const rawNumber = typeof input === 'object' && input ? input.number : input;
     const forceChooser = Boolean(input && typeof input === 'object' && input.changeApp);
     const number = String(rawNumber || '').replace(/[^+0-9]/g, '');
-    if (!/^\\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
+    if (!/^\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
 
     let selectedApp = forceChooser ? null : readCallingAppPreference();
     if (!selectedApp) {
@@ -380,7 +380,7 @@ function registerIpc() {
     }
 
     if (selectedApp === 'whatsapp') {
-      const whatsappUrl = 'https://wa.me/' + number.replace(/^\\+/, '');
+      const whatsappUrl = 'https://wa.me/' + number.replace(/^\+/, '');
       await shell.openExternal(whatsappUrl);
       return { cancelled: false, app: 'whatsapp', remembered: true, url: whatsappUrl };
     }
