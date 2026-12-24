@@ -59,7 +59,7 @@ let currentMailAttachments = [];
 let currentReadMessage = null;
 async function refreshMailbox() {
   const status = await window.pioneer.mailboxStatus();
-  $('mailboxSetup').classList.add('hidden');
+  $('mailboxSetup').classList.toggle('hidden', status.configured);
   $('mailManageAccountBtn').classList.toggle('hidden', !status.configured);
   $('mailWorkspace').classList.toggle('hidden', !status.configured);
   $('composeEmailBtn').disabled = !status.configured;
