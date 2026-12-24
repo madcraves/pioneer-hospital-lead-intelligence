@@ -116,8 +116,44 @@ class MailboxService {
     const client = this._imap(config);
     try {
       await client.connect();
-      const folders = await client.list();
-      return folders.map(folder => ({ path: folder.path, name: folder.name, specialUse: folder.specialUse || '', flags: folder.flags ? [...folder.flags] : [] }));
+      let folders = await client.list();
+      const definitions = [
+        { key: 'inbox', label: 'Inbox', specialUse: '\\Inbox', names: ['inbox'], create: null },
+        { key: 'outbox', label: 'Outbox', specialUse: '', names: ['outbox'], create: 'Outbox' },
+        { key: 'sent', label: 'Sent Items', specialUse: '\\Sent', names: ['sent', 'sent items', 'sent mail'], create: 'Sent Items' },
+        { key: 'junk', label: 'Spam / Junk', specialUse: '\\Junk', names: ['spam', 'junk', 'junk email'], create: 'Junk' },
+        { key: 'trash', label: 'Trash', specialUse: '\\Trash', names: ['trash', 'deleted items', 'deleted messages'], create: 'Trash' }
+      ];
+      const result = [];
+      for (const definition of definitions) {
+        let folder = folders.find(item => definition.specialUse && item.specialUse === definition.specialUse)
+          || folders.find(item => definition.names.includes(String(item.name || '').toLowerCase()));
+        if (!folder && definition.create) {
+          try {
+            await client.mailboxCreate(definition.create);
+            folders = await client.list();
+            folder = folders.find(item => item.path === definition.create)
+              || folders.find(item => definition.names.includes(String(item.name || '').toLowerCase()));
+          } catch (error) {
+            // Some providers disallow custom folders or use a non-default namespace.
+            // Keep the rest of the mailbox available and omit only the unavailable folder.
+          }
+        }
+        if (folder) result.push({
+          path: folder.path, name: definition.label, label: definition.label,
+          specialUse: folder.specialUse || definition.specialUse,
+          flags: folder.flags ? [...folder.flags] : []
+        });
+      }
+      // Keep any additional provider folders available after the standard folders.
+      const standardPaths = new Set(result.map(folder => folder.path));
+      for (const folder of folders) {
+        if (!standardPaths.has(folder.path)) result.push({
+          path: folder.path, name: folder.name, label: folder.name,
+          specialUse: folder.specialUse || '', flags: folder.flags ? [...folder.flags] : []
+        });
+      }
+      return result;
     } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
   }
 
