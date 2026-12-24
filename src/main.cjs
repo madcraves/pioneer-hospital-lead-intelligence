@@ -11,7 +11,6 @@ const { validateHospitalDatabase } = require('./database-safety.cjs');
 const { selectUnseenPlaces } = require('./places-dedupe.cjs');
 const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads.cjs');
 const { MailboxService } = require('./mailbox-service.cjs');
-const { MailboxService } = require('./mailbox-service.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
