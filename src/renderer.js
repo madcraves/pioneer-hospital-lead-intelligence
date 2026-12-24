@@ -469,3 +469,26 @@ $('mailReadAttachments').addEventListener('click', async event => {
   } catch (error) { $('mailboxStatus').textContent = error.message; }
   finally { button.disabled = false; }
 });
+
+
+async function moveCurrentMail(action) {
+  if (!currentReadMessage) return;
+  try {
+    await window.pioneer.mailboxMove({ folder: currentMailFolder, uid: currentReadMessage.uid, action });
+    currentReadMessage = null;
+    $('mailReaderContent').classList.add('hidden');
+    $('mailReaderEmpty').classList.remove('hidden');
+    await loadMailFolders();
+    $('mailboxStatus').textContent = action === 'trash' ? 'Email moved to Trash.' : 'Email archived.';
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+}
+$('archiveMailBtn').addEventListener('click', () => moveCurrentMail('archive'));
+$('trashMailBtn').addEventListener('click', () => moveCurrentMail('trash'));
+$('markUnreadMailBtn').addEventListener('click', async () => {
+  if (!currentReadMessage) return;
+  try {
+    await window.pioneer.mailboxMarkSeen({ folder: currentMailFolder, uid: currentReadMessage.uid, seen: false });
+    await loadMailMessages();
+    $('mailboxStatus').textContent = 'Email marked as unread.';
+  } catch (error) { $('mailboxStatus').textContent = error.message; }
+});
