@@ -485,8 +485,13 @@ function registerIpc() {
   });
   ipcMain.handle('external:open-url', async (event, url) => {
     assertTrustedSender(event);
-    const parsed = new URL(String(url));
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Only secure HTTPS links can be opened.');
+    const raw = String(url);
+    if (/^tel:\\+?[0-9(). -]{3,32}$/i.test(raw)) {
+      await shell.openExternal(raw);
+      return { opened: true, protocol: 'tel' };
+    }
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('Only secure HTTPS links and validated phone links can be opened.');
     await shell.openExternal(parsed.toString());
     return { opened: true };
   });
