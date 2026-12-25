@@ -50,7 +50,7 @@ async function refresh(resetPage = false) {
   $('rows').innerHTML = rows.length ? rows.map(r => {
     const score = Number(r.lead_score || 0);
     const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
-    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${r.is_saved ? 'is-saved' : ''}" title="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${r.is_saved ? '★' : '☆'}</button><button class="secondary findEmails" title="Find publicly listed business emails">Find emails</button>${r.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}${r.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''} </td></tr>`;
+    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${esc([r.city,r.state,r.zip_code].filter(Boolean).join(', '))}</td><td>${esc(r.phone || '—')}</td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${r.is_saved ? 'is-saved' : ''}" title="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${r.is_saved ? '★' : '☆'}</button><button class="secondary findWebsite" title="Automatically find and save the official website">Find website</button><button class="secondary findWebsite" title="Automatically find and save the official website">Find website</button><button class="secondary findEmails" title="Find publicly listed business emails">Find emails</button>${r.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}${r.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''} </td></tr>`;
   }).join('') : '<tr><td colspan="13" class="empty">No matching records.</td></tr>';
   const first = total ? currentPage * PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
@@ -216,14 +216,37 @@ $('nppesRows').addEventListener('contextmenu', event => {
 $('nppesRows').addEventListener('click', async event => {
   const row = event.target.closest('tr');
   if (!row) return;
+  const websiteButton = event.target.closest('.findWebsite');
+  if (websiteButton) {
+    websiteButton.disabled = true;
+    const statusEl = row.closest('#nppesRows') ? $('nppesRegistryStatus') : $('status');
+    statusEl.textContent = 'Searching public business listings for the official website…';
+    try {
+      const result = await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
+      if (!result.website) {
+        statusEl.textContent = result.message || 'No reliable website match found.';
+      } else {
+        statusEl.textContent = `Website found (${result.confidence}% match): ${result.website}. ${result.message}`;
+        if (row.closest('#nppesRows')) await refreshNppes(); else await refresh();
+      }
+    } catch (error) {
+      statusEl.textContent = 'Website discovery failed: ' + error.message;
+      websiteButton.disabled = false;
+    }
+    return;
+  }
   const findButton = event.target.closest('.findEmails');
   if (findButton) {
     findButton.disabled = true;
     const statusEl = row.closest('#nppesRows') ? $('nppesRegistryStatus') : $('status');
     statusEl.textContent = 'Checking the lead website and public contact pages for published business emails…';
     try {
+      let websiteResult = null;
+      if (!row.querySelector('.websiteInput')?.value && !row.querySelector('.externalLink')) {
+        websiteResult = await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
+      }
       const result = await window.pioneer.discoverEmails({ facilityId: row.dataset.id });
-      statusEl.textContent = result.emails.length ? `Found ${result.emails.length} public email address(es): ${result.emails.join(', ')}. Source: ${result.sourceUrl}` : `No public email address found after checking ${result.pagesChecked} website page(s).`;
+      statusEl.textContent = (websiteResult?.website ? `Website found: ${websiteResult.website}. ` : '') + (result.emails.length ? `Found ${result.emails.length} public email address(es): ${result.emails.join(', ')}. Source: ${result.sourceUrl}` : `No public email address found after checking ${result.pagesChecked} website page(s).`);
       if (row.closest('#nppesRows')) await refreshNppes(); else await refresh();
     } catch (error) { statusEl.textContent = 'Email discovery failed: ' + error.message; findButton.disabled = false; }
     return;
