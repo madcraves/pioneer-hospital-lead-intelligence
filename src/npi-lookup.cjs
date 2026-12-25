@@ -5,7 +5,7 @@ const NPPES_API = 'https://npiregistry.cms.hhs.gov/api/';
 function normalizeNpiLookupResult(item) {
   if (!item || typeof item !== 'object') return null;
   const npi = String(item.number || '').trim();
-  if (!/^\\d{10}$/.test(npi)) return null;
+  if (!/^\d{10}$/.test(npi)) return null;
   const basic = item.basic || {};
   const individual = item.enumeration_type === 'NPI-1';
   const providerName = individual
@@ -58,8 +58,8 @@ function normalizeNpiLookupResult(item) {
 }
 
 async function lookupNpi(npi, fetchImpl = fetch) {
-  const normalized = String(npi || '').replace(/\\D/g, '');
-  if (!/^\\d{10}$/.test(normalized)) throw new Error('Enter a valid 10-digit NPI number.');
+  const normalized = String(npi || '').replace(/\D/g, '');
+  if (!/^\d{10}$/.test(normalized)) throw new Error('Enter a valid 10-digit NPI number.');
   const url = new URL(NPPES_API);
   url.searchParams.set('version', '2.1');
   url.searchParams.set('number', normalized);
