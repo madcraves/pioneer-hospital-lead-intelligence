@@ -74,6 +74,9 @@ function initDb() {
       place_id TEXT PRIMARY KEY, first_saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS google_saved_places (
+      place_id TEXT PRIMARY KEY, saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
   `);
   const hospitalColumns = new Set(db.pragma('table_info(hospitals)').map(column => column.name));
   if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
@@ -706,11 +709,15 @@ function registerIpc() {
       for (const place of items) insert.run(place.id);
     });
     captureNewIds(freshPlaces);
+    const savedIds = freshPlaces.length
+      ? new Set(db.prepare('SELECT place_id FROM google_saved_places WHERE place_id IN (' + freshPlaces.map(() => '?').join(',') + ')').all(...freshPlaces.map(place => place.id)).map(row => row.place_id))
+      : new Set();
     return {
       places: freshPlaces.map(place => ({
         id: place.id, name: place.displayName?.text || '', address: place.formattedAddress || '',
         phone: place.nationalPhoneNumber || '', website: place.websiteUri || '',
-        mapsUrl: place.googleMapsUri || '', type: place.primaryType || '', status: place.businessStatus || ''
+        mapsUrl: place.googleMapsUri || '', type: place.primaryType || '', status: place.businessStatus || '',
+        isSaved: savedIds.has(place.id)
       })),
       duplicateCount,
       nextPageToken: payload.nextPageToken || null,
@@ -722,6 +729,55 @@ function registerIpc() {
     if (typeof placeId !== 'string' || !/^[A-Za-z0-9_-]{10,200}$/.test(placeId)) throw new Error('Invalid Google Place ID.');
     db.prepare('INSERT INTO google_place_ids(place_id) VALUES (?) ON CONFLICT(place_id) DO UPDATE SET last_seen_at=CURRENT_TIMESTAMP').run(placeId);
     return { saved: true };
+  });
+  ipcMain.handle('places:set-saved', (event, input) => {
+    assertTrustedSender(event);
+    const placeId = String(input?.placeId || '');
+    if (!/^[A-Za-z0-9_-]{10,200}$/.test(placeId)) throw new Error('Invalid Google Place ID.');
+    if (input?.saved) db.prepare('INSERT INTO google_saved_places(place_id) VALUES (?) ON CONFLICT(place_id) DO NOTHING').run(placeId);
+    else db.prepare('DELETE FROM google_saved_places WHERE place_id=?').run(placeId);
+    return { saved: Boolean(input?.saved) };
+  });
+  ipcMain.handle('places:list-saved', async event => {
+    assertTrustedSender(event);
+    const key = readPlacesKey();
+    if (!key) throw new Error('Google Places API key is not configured.');
+    const ids = db.prepare('SELECT place_id FROM google_saved_places ORDER BY saved_at DESC').all().map(row => row.place_id);
+    const places = [];
+    for (const id of ids) {
+      const response = await fetch('https://places.googleapis.com/v1/places/' + encodeURIComponent(id), {
+        headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'id,displayName,formattedAddress,nationalPhoneNumber,websiteUri,googleMapsUri,primaryType,businessStatus' },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (response.status === 404) continue;
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(String(payload?.error?.message || 'Google Places details returned HTTP ' + response.status).slice(0, 400));
+      places.push({ id: payload.id || id, name: payload.displayName?.text || '', address: payload.formattedAddress || '', phone: payload.nationalPhoneNumber || '', website: payload.websiteUri || '', mapsUrl: payload.googleMapsUri || '', type: payload.primaryType || '', status: payload.businessStatus || '', isSaved: true });
+    }
+    return places;
+  });
+  ipcMain.handle('places:discover-emails', async (event, input) => {
+    assertTrustedSender(event);
+    const website = String(input?.website || '').trim();
+    const start = new URL(website);
+    if (!isPublicHttpUrl(start)) throw new Error('Only public HTTP/HTTPS business websites can be checked.');
+    let robotsText = '';
+    try { const robots = await fetch(new URL('/robots.txt', start), { headers: { 'User-Agent': 'PioneerBillingLeadResearch/1.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(5000) }); if (robots.ok) robotsText = (await robots.text()).slice(0, 100000); } catch {}
+    const queue = [start.href], visited = new Set(), found = new Set(); let sourceUrl = '';
+    while (queue.length && visited.size < 5) {
+      const target = queue.shift(); if (visited.has(target)) continue; visited.add(target);
+      const url = new URL(target); if (url.origin !== start.origin || !isAllowedByRobots(robotsText, url.pathname)) continue;
+      try {
+        const response = await fetch(url, { redirect: 'manual', headers: { Accept: 'text/html,application/xhtml+xml;q=0.9', 'User-Agent': 'PioneerBillingLeadResearch/1.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(12000) });
+        if ([301,302,303,307,308].includes(response.status)) { const location = response.headers.get('location'); if (location) { const next = new URL(location, url); if (next.origin === start.origin && isPublicHttpUrl(next)) queue.push(next.href); } continue; }
+        if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get('content-type') || '')) continue;
+        if (Number(response.headers.get('content-length') || 0) > 1500000) continue;
+        const html = (await response.text()).slice(0, 1500000); const emails = extractEmails(html);
+        for (const email of emails) found.add(email); if (emails.length && !sourceUrl) sourceUrl = url.href;
+        for (const candidate of candidateContactPaths(html)) { const next = new URL(candidate, start); if (next.origin === start.origin && isPublicHttpUrl(next) && !visited.has(next.href) && queue.length < 8) queue.push(next.href); }
+      } catch {}
+    }
+    return { emails: [...found].slice(0, 30), pagesChecked: visited.size, sourceUrl };
   });
   ipcMain.handle('external:open-url', async (event, url) => {
     assertTrustedSender(event);
