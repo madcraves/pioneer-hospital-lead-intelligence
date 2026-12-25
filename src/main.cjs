@@ -474,6 +474,49 @@ function registerIpc() {
     return { saved: Boolean(saved) };
   });
   ipcMain.handle('hospitals:states', event => { assertTrustedSender(event); return US_STATES.map(([code,name]) => ({code,name})); });
+  ipcMain.handle('hospitals:discover-website', async (event, input) => {
+    assertTrustedSender(event);
+    const id = String(input?.facilityId || '').trim();
+    if (!isValidFacilityId(id)) throw new Error('Invalid hospital record ID.');
+    const lead = db.prepare('SELECT facility_name,address,city,state,zip_code,website FROM hospitals WHERE facility_id=?').get(id);
+    if (!lead) throw new Error('Hospital record was not found.');
+    if (lead.website && !input?.force) return { website: lead.website, existing: true, confidence: 1, message: 'A website is already saved for this lead.' };
+    const key = readPlacesKey();
+    if (!key) throw new Error('Automatic website discovery needs your Google Places API key. Add it in Settings first.');
+    const query = [lead.facility_name, lead.address, lead.city, lead.state, lead.zip_code, 'healthcare official website'].filter(Boolean).join(' ').slice(0, 180);
+    const wait = Math.max(0, 1000 - (Date.now() - lastPlacesRequestAt));
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+    lastPlacesRequestAt = Date.now();
+    const response = await fetch(PLACES_SEARCH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': PLACES_FIELD_MASK },
+      body: JSON.stringify({ textQuery: query, pageSize: 8, regionCode: 'US' }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(String(payload?.error?.message || `Google Places returned HTTP ${response.status}`).slice(0, 500));
+    const normalize = value => String(value || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+    const nameTokens = normalize(lead.facility_name).split(/\s+/).filter(token => token.length > 2 && !['hospital','clinic','center','centre','medical','health','healthcare','the','and','inc','llc','pllc'].includes(token));
+    const city = normalize(lead.city), state = normalize(lead.state);
+    const candidates = (payload.places || []).filter(place => place.websiteUri && isPublicHttpUrl(place.websiteUri));
+    const ranked = candidates.map(place => {
+      const placeName = normalize(place.displayName?.text);
+      const placeAddress = normalize(place.formattedAddress);
+      const matched = nameTokens.filter(token => placeName.includes(token)).length;
+      const nameScore = nameTokens.length ? matched / nameTokens.length : 0;
+      const cityMatch = city && placeAddress.includes(city);
+      const stateMatch = state && (placeAddress.includes(state) || placeAddress.includes(state.toLowerCase()));
+      const score = nameScore * 0.75 + (cityMatch ? 0.15 : 0) + (stateMatch ? 0.10 : 0);
+      return { place, score, nameScore, cityMatch, stateMatch };
+    }).sort((a,b) => b.score - a.score);
+    const best = ranked[0];
+    if (!best || best.score < 0.68 || best.nameScore < 0.5 || !best.stateMatch) {
+      return { website: '', confidence: best ? Math.round(best.score * 100) : 0, candidates: ranked.slice(0,3).map(item => ({ name: item.place.displayName?.text || '', address: item.place.formattedAddress || '', website: item.place.websiteUri || '', confidence: Math.round(item.score * 100) })), message: 'No sufficiently confident official website match found. Please review the business name and location.' };
+    }
+    const website = new URL(best.place.websiteUri).origin;
+    db.prepare('UPDATE hospitals SET website=? WHERE facility_id=?').run(website, id);
+    return { website, confidence: Math.round(best.score * 100), matchedName: best.place.displayName?.text || '', matchedAddress: best.place.formattedAddress || '', message: 'Website found and saved.' };
+  });
   ipcMain.handle('hospitals:discover-emails', async (event, input) => {
     assertTrustedSender(event);
     const id = String(input?.facilityId || '').trim();
