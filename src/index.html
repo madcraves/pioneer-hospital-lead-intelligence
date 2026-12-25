@@ -26,6 +26,17 @@
       <div><div class="eyebrow">PIONEER BILLING · SALES WORKSPACE</div><h1>Healthcare Lead Intelligence</h1><p>Find, organize and manage hospitals, clinics and physician prospects across the United States.</p></div>
       <div class="headerActions"><button id="checkUpdatesBtn" class="secondary">Check for updates</button><button id="installUpdateBtn" class="primary hidden">Restart & install update</button><button id="backupBtn" class="secondary">Backup database</button><button id="restoreBtn" class="secondary">Restore database</button><button id="nppesBtn" class="secondary">Sync NPPES hospitals</button><button id="importBtn" class="primary">↓ &nbsp; Sync CMS hospitals</button></div>
     </header>
+    <div id="updateModal" class="updateModal hidden" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle" aria-describedby="updateModalMessage">
+      <div class="updateDialog">
+        <div class="updateDialogIcon" aria-hidden="true">↻</div>
+        <div class="eyebrow">PIONEER BILLING · DESKTOP UPDATE</div>
+        <h2 id="updateModalTitle">A new update is available</h2>
+        <p id="updateModalMessage">A new version has been found and is downloading automatically.</p>
+        <div id="updateVersion" class="updateVersion"></div>
+        <div id="updateProgressWrap" class="updateProgressWrap"><div class="updateProgressTrack"><div id="updateProgressBar" class="updateProgressBar"></div></div><small id="updateProgressText">Preparing download…</small></div>
+        <div id="updateModalActions" class="updateModalActions"><button id="updateLaterBtn" class="secondary">Continue working</button><button id="updateModalInstallBtn" class="primary hidden">Restart & install</button></div>
+      </div>
+    </div>
     <div id="updateStatus" class="status" role="status" aria-live="polite">App updates are checked when requested.</div>
     <section id="dashboardStats" class="stats">
       <article><small>Healthcare leads saved</small><strong id="total">0</strong><span>Hospitals, clinics & providers</span></article>
