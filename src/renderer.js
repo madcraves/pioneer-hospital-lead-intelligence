@@ -154,7 +154,7 @@ async function refreshNppes(resetPage = false) {
     const imported = row.imported_at ? new Date(row.imported_at.replace(' ', 'T') + (row.imported_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString() : '—';
     const score = Number(row.lead_score || 0);
     const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
-    return `<tr data-id="${esc(row.facility_id)}"><td>${esc(row.facility_name)}</td><td>${esc(row.city)}</td><td>${esc(row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.hospital_type || '—')}</td><td>${esc(npi)}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === row.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(row.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(row.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(row.lead_notes || '')}</textarea></td><td>${esc(imported)}</td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${row.is_saved ? 'is-saved' : ''}" title="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${row.is_saved ? '★' : '☆'}</button><button class="secondary findEmails" title="Find publicly listed business emails">Find emails</button>${row.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}${row.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''}</td></tr>`;
+    return `<tr data-id="${esc(row.facility_id)}"><td>${esc(row.facility_name)}</td><td>${esc(row.city)}</td><td>${esc(row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.hospital_type || '—')}</td><td>${esc(npi)}</td><td><span class="score-pill ${scoreClass}" title="Profile completeness and engagement score">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === row.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(row.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="websiteInput" type="url" maxlength="500" value="${esc(row.website || '')}" placeholder="https://practice.com" aria-label="Official website"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(row.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(row.lead_notes || '')}</textarea></td><td>${esc(imported)}</td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${row.is_saved ? 'is-saved' : ''}" title="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${row.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${row.is_saved ? '★' : '☆'}</button><button class="secondary findEmails" title="Find publicly listed business emails">Find emails</button>${row.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}${row.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''}</td></tr>`;
   }).join('') : '<tr><td colspan="13" class="empty">No saved NPPES records match these filters. Run a registry search above.</td></tr>';
   const first = total ? currentNppesPage * NPPES_PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentNppesPage + 1) * NPPES_PAGE_SIZE);
@@ -265,7 +265,8 @@ $('nppesRows').addEventListener('click', async event => {
       status: row.querySelector('.leadStatus').value,
       notes: row.querySelector('.leadNotes').value,
       followUpDate: row.querySelector('.followUpDate').value,
-      contactEmail: row.querySelector('.contactEmail').value
+      contactEmail: row.querySelector('.contactEmail').value,
+      website: row.querySelector('.websiteInput').value
     });
     $('nppesRegistryStatus').textContent = 'NPPES lead status, notes, contact email and follow-up saved.';
     await refreshNppes();
@@ -429,6 +430,17 @@ $('rows').addEventListener('contextmenu', event => {
 $('rows').addEventListener('click', async event => {
   const row = event.target.closest('tr');
   if (!row) return;
+  const findButton = event.target.closest('.findEmails');
+  if (findButton) {
+    findButton.disabled = true;
+    setStatus('Checking the lead website and public contact pages for published business emails…');
+    try {
+      const result = await window.pioneer.discoverEmails({ facilityId: row.dataset.id });
+      setStatus(result.emails.length ? `Found ${result.emails.length} public email address(es): ${result.emails.join(', ')}. Source: ${result.sourceUrl}` : `No public email address found after checking ${result.pagesChecked} website page(s).`);
+      await refresh();
+    } catch (error) { setStatus('Email discovery failed: ' + error.message); findButton.disabled = false; }
+    return;
+  }
   const savedButton = event.target.closest('.toggleSaved');
   if (savedButton) {
     savedButton.disabled = true;
