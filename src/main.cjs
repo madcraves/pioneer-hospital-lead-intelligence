@@ -77,6 +77,17 @@ function initDb() {
     CREATE TABLE IF NOT EXISTS google_saved_places (
       place_id TEXT PRIMARY KEY, saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS lead_activities (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      facility_id TEXT NOT NULL,
+      activity_type TEXT NOT NULL CHECK(activity_type IN ('Call','Email','Meeting','Note','Status change','Follow-up')),
+      subject TEXT NOT NULL DEFAULT '',
+      details TEXT NOT NULL DEFAULT '',
+      outcome TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(facility_id) REFERENCES hospitals(facility_id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_lead_activities_lead_date ON lead_activities(facility_id,created_at DESC);
   `);
   const hospitalColumns = new Set(db.pragma('table_info(hospitals)').map(column => column.name));
   if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
@@ -637,6 +648,26 @@ function registerIpc() {
     db.prepare('UPDATE hospitals SET discovered_emails=?,email_source_url=?,contact_email=CASE WHEN COALESCE(contact_email,\'\')=\'\' THEN ? ELSE contact_email END WHERE facility_id=?').run(serialized, sourceUrl, primary, id);
     return { facilityId: id, emails, primaryEmail: primary, pagesChecked: visited.size, sourceUrl };
   });
+  ipcMain.handle('crm:pipeline', event => {
+    assertTrustedSender(event);
+    return db.prepare(`SELECT facility_id,facility_name,city,state,phone,contact_email,lead_status,follow_up_date,${LEAD_SCORE_SQL} AS lead_score FROM hospitals ORDER BY CASE lead_status WHEN 'New' THEN 1 WHEN 'Qualified' THEN 2 WHEN 'Contacted' THEN 3 WHEN 'Meeting Booked' THEN 4 WHEN 'Proposal Sent' THEN 5 WHEN 'Won' THEN 6 WHEN 'Lost' THEN 7 ELSE 8 END, lead_score DESC, facility_name LIMIT 3000`).all();
+  });
+  ipcMain.handle('crm:activities', (event, input) => {
+    assertTrustedSender(event); const id = String(input?.facilityId || '').trim();
+    if (!isValidFacilityId(id)) throw new Error('Invalid hospital record ID.');
+    return db.prepare('SELECT id,activity_type,subject,details,outcome,created_at FROM lead_activities WHERE facility_id=? ORDER BY created_at DESC,id DESC LIMIT 200').all(id);
+  });
+  ipcMain.handle('crm:add-activity', (event, input) => {
+    assertTrustedSender(event); const id = String(input?.facilityId || '').trim();
+    const type = String(input?.type || 'Note'); const subject = String(input?.subject || '').trim();
+    const details = String(input?.details || '').trim(); const outcome = String(input?.outcome || '').trim();
+    if (!isValidFacilityId(id)) throw new Error('Invalid hospital record ID.');
+    if (!['Call','Email','Meeting','Note','Follow-up'].includes(type)) throw new Error('Invalid activity type.');
+    if (subject.length > 180 || details.length > 5000 || outcome.length > 500) throw new Error('Activity text exceeds the allowed length.');
+    if (!db.prepare('SELECT 1 FROM hospitals WHERE facility_id=?').get(id)) throw new Error('Lead was not found.');
+    const result = db.prepare('INSERT INTO lead_activities(facility_id,activity_type,subject,details,outcome) VALUES (?,?,?,?,?)').run(id,type,subject,details,outcome);
+    return { saved: true, id: Number(result.lastInsertRowid) };
+  });
   ipcMain.handle('hospitals:update-lead', (event, input) => {
     assertTrustedSender(event);
     const id = String(input?.facilityId || '').trim();
@@ -652,8 +683,10 @@ function registerIpc() {
     if (notes.length > 5000) throw new Error('Notes must be 5,000 characters or fewer.');
     if (followUpDate && (!/^\d{4}-\d{2}-\d{2}$/.test(followUpDate) || Number.isNaN(Date.parse(followUpDate)))) throw new Error('Enter a valid follow-up date.');
     if (contactEmail && (contactEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))) throw new Error('Enter a valid email address.');
+    const previous = db.prepare('SELECT lead_status FROM hospitals WHERE facility_id=?').get(id);
     const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=?,follow_up_date=?,contact_email=?,website=CASE WHEN ?=\'\' THEN website ELSE ? END WHERE facility_id=?').run(status, notes, followUpDate || null, contactEmail, website, website, id);
     if (!result.changes) throw new Error('Hospital record was not found.');
+    if (previous && previous.lead_status !== status) db.prepare('INSERT INTO lead_activities(facility_id,activity_type,subject,details) VALUES (?,?,?,?)').run(id,'Status change',`Status: ${previous.lead_status} → ${status}`,`Lead moved from ${previous.lead_status} to ${status}.`);
     return { saved: true };
   });
   ipcMain.handle('cms:import', event => { assertTrustedSender(event); return importCms(); });
