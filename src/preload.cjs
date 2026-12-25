@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   importCms: () => ipcRenderer.invoke('cms:import'),
   importNppes: () => ipcRenderer.invoke('nppes:import'),
   searchNppes: input => ipcRenderer.invoke('nppes:search', input),
+  lookupNpi: input => ipcRenderer.invoke('npi:lookup', input),
   searchCmsClinicians: input => ipcRenderer.invoke('cms-clinicians:search', input),
   listNppes: filters => ipcRenderer.invoke('nppes:list', filters),
   countNppes: filters => ipcRenderer.invoke('nppes:count', filters),
