@@ -12,6 +12,7 @@ const { selectUnseenPlaces } = require('./places-dedupe.cjs');
 const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads.cjs');
 const { MailboxService } = require('./mailbox-service.cjs');
 const { isValidFacilityId } = require('./record-id.cjs');
+const { extractEmails, candidateContactPaths, isPublicHttpUrl } = require('./email-discovery.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -78,6 +79,8 @@ function initDb() {
   if (!hospitalColumns.has('contact_email')) db.exec("ALTER TABLE hospitals ADD COLUMN contact_email TEXT NOT NULL DEFAULT ''");
   if (!hospitalColumns.has('contact_verified_at')) db.exec("ALTER TABLE hospitals ADD COLUMN contact_verified_at TEXT");
   if (!hospitalColumns.has('is_saved')) db.exec('ALTER TABLE hospitals ADD COLUMN is_saved INTEGER NOT NULL DEFAULT 0');
+  if (!hospitalColumns.has('discovered_emails')) db.exec("ALTER TABLE hospitals ADD COLUMN discovered_emails TEXT NOT NULL DEFAULT '[]'");
+  if (!hospitalColumns.has('email_source_url')) db.exec("ALTER TABLE hospitals ADD COLUMN email_source_url TEXT NOT NULL DEFAULT ''");
 }
 async function fetchCmsRows() {
   const headers = {
@@ -326,7 +329,7 @@ function queryNppesRegistry(filters = {}, limit = 200, offset = 0) {
   const { where, params } = nppesRegistryFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,
+  const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,discovered_emails,email_source_url,
     (CASE WHEN COALESCE(phone,'')<>'' THEN 20 ELSE 0 END + CASE WHEN COALESCE(website,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(address,'')<>'' AND COALESCE(city,'')<>'' AND COALESCE(state,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(hospital_type,'')<>'' THEN 10 ELSE 0 END + CASE WHEN imported_at >= datetime('now','-90 days') THEN 10 ELSE 0 END + CASE WHEN lead_status='Qualified' THEN 10 WHEN lead_status IN ('Contacted','Meeting Booked','Proposal Sent','Won') THEN 20 ELSE 0 END) AS lead_score
     FROM hospitals ` + where + ' ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset';
   return db.prepare(sql).all({ ...params, rowLimit, rowOffset });
@@ -471,6 +474,52 @@ function registerIpc() {
     return { saved: Boolean(saved) };
   });
   ipcMain.handle('hospitals:states', event => { assertTrustedSender(event); return US_STATES.map(([code,name]) => ({code,name})); });
+  ipcMain.handle('hospitals:discover-emails', async (event, input) => {
+    assertTrustedSender(event);
+    const id = String(input?.facilityId || '').trim();
+    if (!isValidFacilityId(id)) throw new Error('Invalid hospital record ID.');
+    const lead = db.prepare('SELECT website,contact_email FROM hospitals WHERE facility_id=?').get(id);
+    if (!lead) throw new Error('Hospital record was not found.');
+    if (!lead.website) throw new Error('No website is listed for this lead. Add its official website first.');
+    const start = new URL(lead.website);
+    if (!isPublicHttpUrl(start)) throw new Error('Only public HTTP/HTTPS business websites can be checked.');
+    const queue = [start.href];
+    const visited = new Set();
+    const found = new Set();
+    let sourceUrl = '';
+    while (queue.length && visited.size < 5) {
+      const target = queue.shift();
+      if (visited.has(target)) continue;
+      visited.add(target);
+      const url = new URL(target);
+      if (url.origin !== start.origin) continue;
+      let response;
+      try {
+        response = await fetch(url, { redirect: 'manual', headers: { Accept: 'text/html,application/xhtml+xml;q=0.9', 'User-Agent': 'PioneerBillingLeadResearch/1.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(12000) });
+        if ([301,302,303,307,308].includes(response.status)) {
+          const location = response.headers.get('location');
+          if (location) { const next = new URL(location, url); if (next.origin === start.origin && isPublicHttpUrl(next)) queue.push(next.href); }
+          continue;
+        }
+        if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get('content-type') || '')) continue;
+        const length = Number(response.headers.get('content-length') || 0);
+        if (length > 1500000) continue;
+        const html = (await response.text()).slice(0, 1500000);
+        const emails = extractEmails(html);
+        for (const email of emails) found.add(email);
+        if (emails.length && !sourceUrl) sourceUrl = url.href;
+        for (const path of candidateContactPaths(html)) {
+          const next = new URL(path, start);
+          if (next.origin === start.origin && isPublicHttpUrl(next) && !visited.has(next.href) && queue.length < 8) queue.push(next.href);
+        }
+      } catch {}
+    }
+    const emails = [...found].slice(0, 30);
+    const serialized = JSON.stringify(emails);
+    const primary = lead.contact_email || emails[0] || '';
+    db.prepare('UPDATE hospitals SET discovered_emails=?,email_source_url=?,contact_email=CASE WHEN COALESCE(contact_email,\'\')=\'\' THEN ? ELSE contact_email END WHERE facility_id=?').run(serialized, sourceUrl, primary, id);
+    return { facilityId: id, emails, primaryEmail: primary, pagesChecked: visited.size, sourceUrl };
+  });
   ipcMain.handle('hospitals:update-lead', (event, input) => {
     assertTrustedSender(event);
     const id = String(input?.facilityId || '').trim();
