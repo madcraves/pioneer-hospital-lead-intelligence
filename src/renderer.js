@@ -11,7 +11,7 @@ function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   currentView = name;
   const panelView = name === 'saved' ? 'database' : name;
-  for (const view of ['database','nppes','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== panelView);
+  for (const view of ['database','nppes','npiLookup','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== panelView);
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
   if (name === 'settings') refreshKeyStatus();
   if (name === 'mailbox') refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; });
@@ -449,6 +449,60 @@ $('searchCmsCliniciansBtn').addEventListener('click', async () => {
   } catch (error) { $('nppesSearchStatus').textContent = 'CMS Doctors & Clinicians search failed: ' + error.message; }
   finally { busy = false; $('searchCmsCliniciansBtn').disabled = false; }
 });
+function renderNpiLookup(record) {
+  const addresses = (record.addresses || []).map(address => {
+    const location = [address.address1, address.address2, address.city, address.state, address.postalCode, address.country].filter(Boolean).join(', ');
+    return `<article class="npiDetailItem"><b>${esc(address.purpose || 'Address')} · ${esc(address.type || 'Address')}</b><p>${esc(location || 'Address not reported')}</p><p>Phone: ${esc(address.phone || '—')} · Fax: ${esc(address.fax || '—')}</p></article>`;
+  }).join('') || '<p class="muted">No addresses reported.</p>';
+  const taxonomies = (record.taxonomies || []).map(item => `<article class="npiDetailItem"><b>${esc(item.description || 'Taxonomy not described')} ${item.primary ? '<span class="sourceTag">PRIMARY</span>' : ''}</b><p>Code: ${esc(item.code || '—')} · License: ${esc(item.license || '—')} · State: ${esc(item.state || '—')}</p></article>`).join('') || '<p class="muted">No taxonomy information reported.</p>';
+  const identifiers = (record.identifiers || []).map(item => `<article class="npiDetailItem"><b>${esc(item.type || 'Identifier')}</b><p>${esc(item.identifier)} · ${esc(item.issuer || 'Issuer not reported')} · ${esc(item.state || '')}</p></article>`).join('');
+  const facts = [
+    ['NPI', record.npi], ['Provider type', record.providerType], ['Enumeration type', record.enumerationType],
+    ['Credential', record.credential], ['Registry status', record.status || 'Not reported'],
+    ['Gender', record.gender || 'Not applicable / not reported'], ['Sole proprietor', record.soleProprietor || 'Not reported'],
+    ['Enumeration date', record.enumerationDate || '—'], ['Last updated', record.lastUpdated || '—'],
+    ['Certification date', record.certificationDate || '—']
+  ];
+  $('npiLookupResults').innerHTML = `
+    <section class="settingsCard npiProfileHead"><div><span class="sourceTag">OFFICIAL NPPES REGISTRY</span><h2>${esc(record.name)}</h2><p>${esc(record.providerType)} · NPI ${esc(record.npi)}</p></div><button class="secondary" id="copyNpiBtn">Copy NPI</button></section>
+    <section class="settingsCard"><h3>Provider details</h3><div class="npiFacts">${facts.map(([label,value]) => `<div><small>${esc(label)}</small><b>${esc(value || '—')}</b></div>`).join('')}</div></section>
+    <section class="settingsCard"><h3>Practice addresses & contact numbers</h3><div class="npiDetailGrid">${addresses}</div></section>
+    <section class="settingsCard"><h3>Taxonomies & specialties</h3><div class="npiDetailGrid">${taxonomies}</div></section>
+    ${record.authorizedOfficial ? `<section class="settingsCard"><h3>Authorized official</h3><p>${esc(record.authorizedOfficial)} · ${esc(record.authorizedOfficialTitle || 'Title not reported')} · ${esc(record.authorizedOfficialPhone || 'Phone not reported')}</p></section>` : ''}
+    ${identifiers ? `<section class="settingsCard"><h3>Other identifiers</h3><div class="npiDetailGrid">${identifiers}</div></section>` : ''}
+  `;
+  $('npiLookupResults').classList.remove('hidden');
+  $('copyNpiBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(record.npi); $('npiLookupStatus').textContent = 'NPI copied to clipboard.'; }
+    catch { $('npiLookupStatus').textContent = 'Could not copy NPI. Select the number above manually.'; }
+  });
+}
+$('npiLookupBtn').addEventListener('click', async () => {
+  const button = $('npiLookupBtn');
+  const npi = $('npiLookupInput').value.trim();
+  if (!/^\\d{10}$/.test(npi.replace(/\\D/g, ''))) {
+    $('npiLookupStatus').textContent = 'Enter a valid 10-digit NPI number.';
+    return;
+  }
+  button.disabled = true;
+  $('npiLookupResults').classList.add('hidden');
+  $('npiLookupStatus').textContent = 'Connecting to the official CMS NPPES Registry…';
+  try {
+    const record = await window.pioneer.lookupNpi({ npi });
+    renderNpiLookup(record);
+    $('npiLookupStatus').textContent = 'Official NPPES profile retrieved successfully.';
+  } catch (error) {
+    $('npiLookupStatus').textContent = error.message || 'NPI lookup failed. Please try again.';
+  } finally { button.disabled = false; }
+});
+$('npiLookupInput').addEventListener('keydown', event => {
+  if (event.key === 'Enter') $('npiLookupBtn').click();
+});
+$('npiLookupInput').addEventListener('input', () => {
+  const digits = $('npiLookupInput').value.replace(/\\D/g, '').slice(0, 10);
+  if ($('npiLookupInput').value !== digits) $('npiLookupInput').value = digits;
+});
+
 $('mapsSearchBtn').addEventListener('click', () => searchMaps(false));
 $('mapsQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchMaps(false); });
 $('saveGoogleKey').addEventListener('click', async () => {
