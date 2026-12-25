@@ -12,6 +12,8 @@ function showView(name) {
   currentView = name;
   const panelView = name === 'saved' ? 'database' : name;
   for (const view of ['database','nppes','npiLookup','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== panelView);
+  // Dashboard metrics belong only to the Healthcare Leads workspace (including Saved Leads).
+  $('dashboardStats').classList.toggle('hidden', !['database', 'saved'].includes(name));
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
   if (name === 'settings') refreshKeyStatus();
   if (name === 'mailbox') refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; });
