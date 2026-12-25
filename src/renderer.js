@@ -465,6 +465,17 @@ $('rows').addEventListener('contextmenu', event => {
 $('rows').addEventListener('click', async event => {
   const row = event.target.closest('tr');
   if (!row) return;
+  const websiteButton = event.target.closest('.findWebsite');
+  if (websiteButton) {
+    websiteButton.disabled = true;
+    setStatus('Searching public business listings for the official website…');
+    try {
+      const result = await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
+      setStatus(result.website ? `Website found (${result.confidence}% match): ${result.website}. ${result.message}` : (result.message || 'No reliable website match found.'));
+      if (result.website) await refresh(); else websiteButton.disabled = false;
+    } catch (error) { setStatus('Website discovery failed: ' + error.message); websiteButton.disabled = false; }
+    return;
+  }
   const findButton = event.target.closest('.findEmails');
   if (findButton) {
     findButton.disabled = true;
