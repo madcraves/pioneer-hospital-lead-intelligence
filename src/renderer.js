@@ -372,6 +372,7 @@ window.pioneer.onUpdateStatus(update => {
     $('updateProgressBar').style.width = '0%';
     $('updateProgressText').textContent = 'Preparing download…';
     $('updateModalInstallBtn').classList.add('hidden');
+    $('updateLaterBtn').textContent = 'Continue working';
     $('updateLaterBtn').classList.remove('hidden');
     showUpdateModal();
   } else if (update.status === 'not-available') $('updateStatus').textContent = 'You are using the latest available version (' + update.version + ').';
@@ -381,7 +382,6 @@ window.pioneer.onUpdateStatus(update => {
     $('updateProgressText').textContent = 'Downloading update… ' + Math.max(0, Math.min(100, Number(update.percent) || 0)) + '%';
   } else if (update.status === 'downloaded') {
     $('updateStatus').textContent = 'Version ' + update.version + ' is downloaded and ready to install.';
-    $('updateInstallBtn')?.classList?.remove('hidden');
     $('installUpdateBtn').classList.remove('hidden');
     $('checkUpdatesBtn').classList.add('hidden');
     $('updateModalTitle').textContent = 'Update ready to install';
