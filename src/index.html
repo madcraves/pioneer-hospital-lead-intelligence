@@ -100,12 +100,13 @@
     </section>
 
     <section id="mapsView" class="view panel hidden">
-      <div class="panelhead"><div><h2>Google Maps Data Extractor</h2><p>Search healthcare businesses by category, keywords and US location</p></div></div>
+      <div class="panelhead"><div><h2>Google Maps Data Extractor</h2><p>Search healthcare businesses by category, keywords and US location</p></div><div class="exportActions"><button id="showSavedPlacesBtn" class="secondary">★ Saved Places</button></div></div>
       <div class="filters mapsfilters"><select id="mapsCategory" aria-label="Healthcare category"><option value="all">All healthcare</option><option value="hospitals">Hospitals</option><option value="clinics">Clinics / Medical Centers</option><option value="medical offices">Medical Offices</option><option value="primary care physicians">Primary Care</option><option value="specialist doctors">Specialist Doctors</option><option value="dentists">Dentists</option><option value="urgent care centers">Urgent Care</option><option value="physical therapy clinics">Physical Therapy</option></select><input id="mapsLocation" placeholder="City, State (e.g. Austin, Texas)" aria-label="Search location"><input id="mapsQuery" placeholder="Optional keywords / specialty (e.g. cardiology)" aria-label="Additional search keywords"><button id="mapsSearchBtn" class="primary">Extract New Results</button></div>
       <div id="mapsStatus" class="status" role="status">Configure your Google Places API key in Settings to search hospitals, clinics and doctors.</div>
       <div id="mapsResults" class="mapsresults"><div class="empty">Google Maps results will appear here.</div></div>
+      <div id="savedPlacesResults" class="mapsresults hidden"></div>
       <div class="googleAttribution" translate="no">Google Maps</div>
-      <div class="notice"><b>Google Maps data handling:</b> Google Maps place details are shown live and are not added to your CRM database or CSV exports. Only Google Place IDs may be saved. This follows Google's Places storage restrictions. <a href="https://developers.google.com/maps/documentation/places/web-service/policies" id="googlePolicyLink">Review Google Places policies</a>. Google Maps results are ranked primarily by relevance, distance, and prominence. Attribution applies.</div>
+      <div class="notice"><b>Google Maps data handling:</b> Place details are retrieved live and are not copied into the CRM or exports. Saved Places stores only Google Place IDs; details are fetched again from Google when you open Saved Places, in line with Google Places storage restrictions. <a href="https://developers.google.com/maps/documentation/places/web-service/policies" id="googlePolicyLink">Review Google Places policies</a>. Google Maps results are ranked primarily by relevance, distance, and prominence. Attribution applies.</div>
     </section>
 
 
