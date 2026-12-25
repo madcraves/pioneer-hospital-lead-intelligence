@@ -71,7 +71,10 @@ async function fetchCmsCliniciansPage({ state, specialty = '', offset = 0, size 
     headers: { Accept: 'application/json', 'User-Agent': 'Pioneer-Hospital-Lead-Intelligence/0.3.5 (+https://pioneerbilling.com)' },
     signal: AbortSignal.timeout(45000)
   });
-  if (!response.ok) {\n    const detail = await response.text().catch(() => '');\n    throw new Error(`CMS Doctors & Clinicians API returned HTTP ${response.status}${detail ? `: ${detail.slice(0, 500)}` : '.'}`);\n  }
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(`CMS Doctors & Clinicians API returned HTTP ${response.status}${detail ? `: ${detail.slice(0, 500)}` : '.'}`);
+  }
   const payload = await response.json();
   const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.data) ? payload.data : Array.isArray(payload.results) ? payload.results : []);
   if (!rows.length && (payload.error || payload.message)) throw new Error(String(payload.error || payload.message).slice(0, 400));
