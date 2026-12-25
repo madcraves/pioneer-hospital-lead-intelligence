@@ -298,7 +298,7 @@ $('nppesRows').addEventListener('click', async event => {
     if (!recipient) { $('nppesRegistryStatus').textContent = 'Add and save a contact email first.'; return; }
     showView('mailbox');
     window.pioneer.mailboxStatus().then(status => {
-      if (status.configured) openCompose(recipient, '', '');
+      if (status.configured) { openCompose(recipient, '', ''); logLeadActivity(row.dataset.id,'Email','Email compose opened',`Draft started for ${recipient}.`,'Draft opened').catch(() => {}); }
       else $('mailboxStatus').textContent = 'Connect your email account in this Mailbox view before sending to leads.';
     }).catch(error => { $('mailboxStatus').textContent = error.message; });
     return;
@@ -306,7 +306,7 @@ $('nppesRows').addEventListener('click', async event => {
   const callButton = event.target.closest('.callLead');
   if (callButton) {
     const number = String(row.querySelector('td:nth-child(4)')?.textContent || '').replace(/[^+0-9]/g, '');
-    if (number) window.pioneer.chooseAndCall(number).catch(error => { $('nppesRegistryStatus').textContent = 'Could not open calling app: ' + error.message; });
+    if (number) window.pioneer.chooseAndCall(number).then(() => logLeadActivity(row.dataset.id,'Call','Call initiated','Dialer opened from the lead record.','Dialer launched')).catch(error => { $('nppesRegistryStatus').textContent = 'Could not open calling app: ' + error.message; });
     return;
   }
   const saveButton = event.target.closest('.saveLead');
@@ -683,7 +683,7 @@ $('rows').addEventListener('click', async event => {
   const callButton = event.target.closest('.callLead');
   if (callButton) {
     const number = String(row.querySelector('td:nth-child(3)')?.textContent || '').replace(/[^+0-9]/g, '');
-    if (number) window.pioneer.chooseAndCall(number).catch(error => setStatus('Could not open calling app: ' + error.message));
+    if (number) window.pioneer.chooseAndCall(number).then(() => logLeadActivity(row.dataset.id,'Call','Call initiated','Dialer opened from the lead record.','Dialer launched')).catch(error => setStatus('Could not open calling app: ' + error.message));
     return;
   }
   const button = event.target.closest('.saveLead');
