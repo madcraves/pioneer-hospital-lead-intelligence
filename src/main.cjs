@@ -406,6 +406,20 @@ function countHospitals(filters = {}) {
   return Number(db.prepare(`SELECT COUNT(*) AS count FROM hospitals ${where}`).get(params).count || 0);
 }
 function keyPath() { return path.join(app.getPath('userData'), 'google-places-key.enc'); }
+function writeEncryptedFile(filePath, value, unavailableMessage) {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error(unavailableMessage || 'Windows secure storage is unavailable.');
+  const directory = path.dirname(filePath);
+  fs.mkdirSync(directory, { recursive: true });
+  const encrypted = safeStorage.encryptString(String(value));
+  const temporaryPath = filePath + '.' + process.pid + '.' + crypto.randomBytes(6).toString('hex') + '.tmp';
+  try {
+    fs.writeFileSync(temporaryPath, encrypted, { flag: 'wx', mode: 0o600 });
+    fs.renameSync(temporaryPath, filePath);
+  } catch (error) {
+    try { if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath); } catch {}
+    throw error;
+  }
+}
 function readPlacesKey() {
   const file = keyPath();
   if (!fs.existsSync(file)) return '';
