@@ -1,0 +1,18 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const read = file => fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8');
+
+test('Google Maps results expose calling, email discovery and saved-place actions', () => {
+  const html = read('index.html'); const renderer = read('renderer.js'); const main = read('main.cjs'); const preload = read('preload.cjs');
+  assert.match(html, /id="showSavedPlacesBtn"/);
+  assert.match(html, /id="savedPlacesResults"/);
+  for (const selector of ['.callPlace', '.findPlaceEmail', '.savePlace', '.mapOpen']) assert.ok(renderer.includes(selector), 'Maps UI should include ' + selector);
+  for (const channel of ['places:set-saved', 'places:list-saved', 'places:discover-emails']) assert.ok(main.includes(channel), 'Main process should implement ' + channel);
+  for (const method of ['setPlaceSaved', 'listSavedPlaces', 'discoverPlaceEmails']) assert.ok(preload.includes(method), 'Preload should expose ' + method);
+  assert.match(main, /CREATE TABLE IF NOT EXISTS google_saved_places\s*\(\s*place_id TEXT PRIMARY KEY/);
+  assert.match(main, /X-Goog-FieldMask': 'id,displayName,formattedAddress/);
+  assert.match(main, /return \{ emails: \[\.\.\.found\]/);
+});
