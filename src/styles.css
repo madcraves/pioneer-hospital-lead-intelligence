@@ -366,3 +366,25 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .mailPager button{padding:7px 10px;font-size:10px}
 
 .mailAction.toggleSaved{background:#fff9e9;color:#a87916;border-color:#f0dfb3}.mailAction.toggleSaved.is-saved{background:#fff1c9;color:#9b6900;border-color:#e6c76f}
+
+
+/* Dedicated NPI lookup workspace */
+.npiLookupCard{margin:18px 0}
+.npiLookupForm{display:grid;grid-template-columns:150px minmax(220px,1fr) auto;align-items:end;gap:12px;margin:18px 0}
+.npiLookupForm label{font-size:12px;font-weight:700;color:#38556a}
+.npiLookupForm input{width:100%;height:43px;padding:0 13px;border:1px solid #d9e5eb;border-radius:9px;background:#fff;color:#28465b;font:inherit;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.npiLookupForm input:focus{outline:none;border-color:#54b8a7;box-shadow:0 0 0 3px rgba(21,155,134,.15)}
+.npiLookupResults{display:grid;gap:14px;margin:18px 0}
+.npiProfileHead{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.npiProfileHead h2{margin:10px 0 4px;color:#17445f;font-size:22px}
+.npiProfileHead p{margin:0;color:#718696;font-size:12px}
+.npiFacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.npiFacts>div{display:grid;gap:5px;min-width:0;padding:12px;border:1px solid #e5edf0;border-radius:9px;background:#fbfdfd}
+.npiFacts small{font-size:10px;color:#7a8d9a;text-transform:uppercase;letter-spacing:.45px}
+.npiFacts b{font-size:12px;color:#2b4e63;overflow-wrap:anywhere}
+.npiDetailGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.npiDetailItem{min-width:0;padding:12px;border:1px solid #e5edf0;border-radius:9px;background:#fbfdfd}
+.npiDetailItem b{font-size:12px;color:#2b4e63}
+.npiDetailItem p{margin:6px 0 0;font-size:11px;color:#718696;overflow-wrap:anywhere}
+@media(max-width:760px){.npiLookupForm{grid-template-columns:1fr}.npiLookupForm label{margin-bottom:-7px}.npiFacts{grid-template-columns:repeat(2,minmax(0,1fr))}.npiDetailGrid{grid-template-columns:1fr}.npiProfileHead{align-items:flex-start;flex-direction:column}}
+@media(max-width:420px){.npiFacts{grid-template-columns:1fr}}
