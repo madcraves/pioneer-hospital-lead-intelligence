@@ -388,3 +388,21 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .npiDetailItem p{margin:6px 0 0;font-size:11px;color:#718696;overflow-wrap:anywhere}
 @media(max-width:760px){.npiLookupForm{grid-template-columns:1fr}.npiLookupForm label{margin-bottom:-7px}.npiFacts{grid-template-columns:repeat(2,minmax(0,1fr))}.npiDetailGrid{grid-template-columns:1fr}.npiProfileHead{align-items:flex-start;flex-direction:column}}
 @media(max-width:420px){.npiFacts{grid-template-columns:1fr}}
+
+
+/* Desktop updater notification dialog */
+.updateModal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(12,31,45,.58);backdrop-filter:blur(4px)}
+.updateModal.hidden{display:none}
+.updateDialog{width:min(460px,100%);padding:30px;border:1px solid #dce8ec;border-radius:18px;background:#fff;box-shadow:0 24px 90px rgba(4,25,40,.3);text-align:center}
+.updateDialogIcon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 16px;border-radius:17px;background:#e8f5f2;color:#147d78;font-size:30px;font-weight:800}
+.updateDialog .eyebrow{font-size:10px;letter-spacing:1.1px;color:#648091;font-weight:800}
+.updateDialog h2{margin:10px 0 8px;color:#183e56;font-size:22px}
+.updateDialog p{margin:0 auto 14px;max-width:360px;color:#637b8b;font-size:13px;line-height:1.6}
+.updateVersion{display:inline-flex;margin:2px auto 16px;padding:6px 11px;border-radius:20px;background:#eef5f7;color:#315a70;font-size:11px;font-weight:800}
+.updateProgressWrap{margin:5px 0 20px;text-align:left}
+.updateProgressTrack{height:9px;overflow:hidden;border-radius:20px;background:#e8eff2}
+.updateProgressBar{width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#159b86,#3cb7a1);transition:width .25s ease}
+.updateProgressWrap small{display:block;margin-top:8px;text-align:center;color:#718696;font-size:11px}
+.updateModalActions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+.updateModalActions button{min-width:145px}
+@media(max-width:520px){.updateDialog{padding:24px 18px}.updateDialog h2{font-size:19px}}
