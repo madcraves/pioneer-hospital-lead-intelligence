@@ -15,6 +15,7 @@ const { MailboxService } = require('./mailbox-service.cjs');
 const { isValidFacilityId } = require('./record-id.cjs');
 const { extractEmails, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots } = require('./email-discovery.cjs');
 const { fetchCmsCliniciansPage, normalizeCmsClinicianRow, isValidCmsClinicianRecord } = require('./cms-clinicians-source.cjs');
+const { LEAD_SCORE_SQL } = require('./lead-scoring.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -384,7 +385,7 @@ function queryNppesRegistry(filters = {}, limit = 200, offset = 0) {
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
   const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,discovered_emails,email_source_url,
-    (CASE WHEN COALESCE(phone,'')<>'' THEN 20 ELSE 0 END + CASE WHEN COALESCE(website,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(address,'')<>'' AND COALESCE(city,'')<>'' AND COALESCE(state,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(hospital_type,'')<>'' THEN 10 ELSE 0 END + CASE WHEN imported_at >= datetime('now','-90 days') THEN 10 ELSE 0 END + CASE WHEN lead_status='Qualified' THEN 10 WHEN lead_status IN ('Contacted','Meeting Booked','Proposal Sent','Won') THEN 20 ELSE 0 END) AS lead_score
+    ${LEAD_SCORE_SQL} AS lead_score
     FROM hospitals ` + where + ' ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset';
   return db.prepare(sql).all({ ...params, rowLimit, rowOffset });
 }
@@ -397,7 +398,7 @@ function queryHospitals(filters = {}, limit = 200, offset = 0) {
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
   return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,
-    (CASE WHEN COALESCE(phone,'')<>'' THEN 20 ELSE 0 END + CASE WHEN COALESCE(website,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(address,'')<>'' AND COALESCE(city,'')<>'' AND COALESCE(state,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(hospital_type,'')<>'' THEN 10 ELSE 0 END + CASE WHEN imported_at >= datetime('now','-90 days') THEN 10 ELSE 0 END + CASE WHEN lead_status='Qualified' THEN 10 WHEN lead_status IN ('Contacted','Meeting Booked','Proposal Sent','Won') THEN 20 ELSE 0 END) AS lead_score
+    ${LEAD_SCORE_SQL} AS lead_score
     FROM hospitals ${where} ORDER BY lead_score DESC,state,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
 }
 function countHospitals(filters = {}) {
@@ -508,7 +509,7 @@ function registerIpc() {
       savedPlaceIds: db.prepare('SELECT COUNT(*) n FROM google_place_ids').get().n,
       followUpsToday: db.prepare("SELECT COUNT(*) n FROM hospitals WHERE follow_up_date=date('now','localtime')").get().n,
       followUpsOverdue: db.prepare("SELECT COUNT(*) n FROM hospitals WHERE follow_up_date < date('now','localtime')").get().n,
-      highPotential: db.prepare("SELECT COUNT(*) n FROM hospitals WHERE (CASE WHEN COALESCE(phone,'')<>'' THEN 20 ELSE 0 END + CASE WHEN COALESCE(website,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(address,'')<>'' AND COALESCE(city,'')<>'' AND COALESCE(state,'')<>'' THEN 15 ELSE 0 END + CASE WHEN COALESCE(hospital_type,'')<>'' THEN 10 ELSE 0 END + CASE WHEN imported_at >= datetime('now','-90 days') THEN 10 ELSE 0 END + CASE WHEN lead_status='Qualified' THEN 10 WHEN lead_status IN ('Contacted','Meeting Booked','Proposal Sent','Won') THEN 20 ELSE 0 END) >= 60").get().n,
+      highPotential: db.prepare(`SELECT COUNT(*) n FROM hospitals WHERE ${LEAD_SCORE_SQL} >= 70`).get().n,
       lastImport: db.prepare("SELECT started_at,finished_at,status,imported,details FROM import_runs WHERE source='CMS Hospital General Information' ORDER BY id DESC LIMIT 1").get() || null
     };
   });
