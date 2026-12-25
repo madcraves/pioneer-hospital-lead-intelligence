@@ -683,7 +683,7 @@ async function handlePlaceAction(event) {
       const result = await window.pioneer.discoverPlaceEmails({ website });
       if (!result.emails.length) { $('mapsStatus').textContent = `No publicly listed email found after checking ${result.pagesChecked} website page(s).`; emailButton.textContent = '✉ Find email'; emailButton.disabled = false; return; }
       const status = await window.pioneer.mailboxStatus(); showView('mailbox');
-      if (status.configured) openCompose(result.emails[0], 'Healthcare services inquiry', 'Hello,\\n\\nI would like to connect with your team regarding your healthcare practice. Please let me know the appropriate contact person.\\n\\nRegards,\\nPioneer Billing');
+      if (status.configured) openCompose(result.emails[0], 'Healthcare services inquiry', 'Hello,\n\nI would like to connect with your team regarding your healthcare practice. Please let me know the appropriate contact person.\n\nRegards,\nPioneer Billing');
       else $('mailboxStatus').textContent = `Public email found: ${result.emails.join(', ')}. Connect your mailbox to compose and send.`;
     }
   } catch (error) { $('mapsStatus').textContent = 'Action failed: ' + error.message; if (saveButton) saveButton.disabled = false; if (emailButton) { emailButton.disabled = false; emailButton.textContent = '✉ Find email'; } }
