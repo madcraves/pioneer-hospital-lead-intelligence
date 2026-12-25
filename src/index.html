@@ -14,6 +14,7 @@
       <button class="nav active" data-view="database">▦ &nbsp; Healthcare Leads</button>
       <button class="nav" data-view="saved">★ &nbsp; Saved Leads</button>
       <button class="nav" data-view="nppes">▤ &nbsp; Official NPPES Registry</button>
+      <button class="nav" data-view="npiLookup">⌕ &nbsp; NPI Lookup</button>
       <button class="nav" data-view="maps">⌖ &nbsp; Google Maps Data Extractor</button>
       <button class="nav" data-view="mailbox">✉ &nbsp; Mailbox</button>
       <button class="nav" data-view="settings">⚙ &nbsp; Settings</button>
@@ -69,6 +70,22 @@
       <div class="tablewrap"><table><thead><tr><th>Clinic / Physician</th><th>City</th><th>State</th><th>Practice phone</th><th>Taxonomy / Specialty</th><th>NPI</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Website</th><th>Contact email</th><th>Notes</th><th>Imported</th><th>Actions</th></tr></thead><tbody id="nppesRows"><tr><td colspan="14" class="empty">No NPPES records found.</td></tr></tbody></table></div>
       <footer class="tableFooter"><span id="nppesShown">0 NPPES records</span><div class="pager"><button id="nppesPrevPage" class="secondary" disabled>Previous</button><span id="nppesPageInfo">Page 1 of 1</span><button id="nppesNextPage" class="secondary" disabled>Next</button></div></footer>
       <div class="notice"><b>Registry note:</b> NPPES is an official public NPI registry. CMS Doctors & Clinicians is a separate Medicare-enrolled clinician dataset; coverage is limited to clinicians meeting CMS publication criteria and is not every US doctor. NPI issuance does not establish licensing, accreditation, or current operational status. Search results are saved locally and remain separate from the CMS hospital list. NPPES API queries may return a maximum of 1,200 records per exact search; narrow results by city or specialty to find more.</div>
+    </section>
+
+    <section id="npiLookupView" class="view panel hidden">
+      <div class="panelhead"><div><h2>NPI Lookup</h2><p>Retrieve the official CMS NPPES profile for any individual provider or healthcare organization using its 10-digit NPI.</p></div></div>
+      <div class="settingsCard npiLookupCard">
+        <h3>Search by NPI number</h3>
+        <p>Enter a single NPI. The lookup connects directly to the public NPPES Registry and displays the current registry response without requiring an API key.</p>
+        <div class="npiLookupForm">
+          <label for="npiLookupInput">10-digit NPI</label>
+          <input id="npiLookupInput" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="e.g. 1234567890" aria-label="10-digit NPI number">
+          <button id="npiLookupBtn" class="primary">Look up NPI</button>
+        </div>
+        <div id="npiLookupStatus" class="status" role="status" aria-live="polite">Ready. Enter a 10-digit NPI to retrieve its official registry profile.</div>
+      </div>
+      <div id="npiLookupResults" class="npiLookupResults hidden" aria-live="polite"></div>
+      <div class="notice"><b>Registry note:</b> NPPES data is public administrative registry information. An active NPI record does not independently confirm a provider's license, credentials, network participation, or current practice status.</div>
     </section>
 
     <section id="mapsView" class="view panel hidden">
