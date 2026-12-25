@@ -1,6 +1,6 @@
 'use strict';
-const EMAIL_RE = /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+/gi;
-const PRIVATE_V4 = /^(?:10\\.|127\\.|169\\.254\\.|192\\.168\\.|172\\.(?:1[6-9]|2\\d|3[01])\\.|0\\.|255\\.)/;
+const EMAIL_RE = /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+/gi;
+const PRIVATE_V4 = /^(?:10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|0\.|255\.)/;
 function isPublicHttpUrl(value) {
   try {
     const url = new URL(String(value));
@@ -13,17 +13,30 @@ function isPublicHttpUrl(value) {
 function extractEmails(html) {
   const text = String(html || '').slice(0, 1500000)
     .replace(/&#(?:64|x40);?/gi,'@').replace(/&commat;/gi,'@')
-    .replace(/\\s*(?:\\[at\\]|\\(at\\)|\\sat\\s)\\s*/gi,'@')
-    .replace(/\\s*(?:\\[dot\\]|\\(dot\\)|\\sdot\\s)\\s*/gi,'.');
+    .replace(/\s*(?:\[at\]|\(at\)|\sat\s)\s*/gi,'@')
+    .replace(/\s*(?:\[dot\]|\(dot\)|\sdot\s)\s*/gi,'.');
   const found = new Set();
   for (const match of text.matchAll(EMAIL_RE)) {
     const email = match[0].replace(/[.,;:]+$/,'').toLowerCase();
-    if (email.length <= 254 && !/\\.(?:png|jpe?g|gif|svg|webp|css|js)$/i.test(email) && !/^(?:example|test)@/i.test(email)) found.add(email);
+    if (email.length <= 254 && !/\.(?:png|jpe?g|gif|svg|webp|css|js)$/i.test(email) && !/^(?:example|test)@/i.test(email)) found.add(email);
   }
   return [...found];
 }
+function isAllowedByRobots(robotsText, path) {
+  let active = false;
+  for (const raw of String(robotsText || '').split(/\\r?\\n/)) {
+    const line = raw.split('#')[0].trim();
+    if (!line) continue;
+    const match = line.match(/^([^:]+):\\s*(.*)$/);
+    if (!match) continue;
+    const key = match[1].toLowerCase(), value = match[2].trim();
+    if (key === 'user-agent') active = value === '*' || /pioneerbillingleadresearch/i.test(value);
+    else if (active && key === 'disallow' && value && (path === value || path.startsWith(value))) return false;
+  }
+  return true;
+}
 function candidateContactPaths(html) {
-  const matches = String(html || '').matchAll(/href\\s*=\\s*["']([^"'#]+)["']/gi);
+  const matches = String(html || '').matchAll(/href\s*=\s*["']([^"'#]+)["']/gi);
   const paths = [];
   for (const match of matches) {
     const href = match[1].replace(/&amp;/g,'&');
@@ -33,4 +46,4 @@ function candidateContactPaths(html) {
   }
   return [...new Set(paths)];
 }
-module.exports = { extractEmails, candidateContactPaths, isPublicHttpUrl };
+module.exports = { extractEmails, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots };
