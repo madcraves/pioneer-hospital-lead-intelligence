@@ -10,6 +10,7 @@ const { CMS_DATASET_PAGE, findCmsCsvUrl, parseCsv } = require('./cms-source.cjs'
 const { validateHospitalDatabase } = require('./database-safety.cjs');
 const { selectUnseenPlaces } = require('./places-dedupe.cjs');
 const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads.cjs');
+const { lookupNpi } = require('./npi-lookup.cjs');
 const { MailboxService } = require('./mailbox-service.cjs');
 const { isValidFacilityId } = require('./record-id.cjs');
 const { extractEmails, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots } = require('./email-discovery.cjs');
@@ -187,6 +188,11 @@ async function importNppes() {
   }
 }
 
+
+async function lookupNpiRecord(input = {}) {
+  const npi = String(input.npi || '').trim();
+  return lookupNpi(npi);
+}
 
 async function searchNppesLeads(input = {}) {
   const category = String(input.category || '').trim().toLowerCase();
@@ -635,6 +641,7 @@ function registerIpc() {
   ipcMain.handle('cms:import', event => { assertTrustedSender(event); return importCms(); });
   ipcMain.handle('nppes:import', event => { assertTrustedSender(event); return importNppes(); });
   ipcMain.handle('nppes:search', (event, input) => { assertTrustedSender(event); return searchNppesLeads(input); });
+  ipcMain.handle('npi:lookup', (event, input) => { assertTrustedSender(event); return lookupNpiRecord(input); });
   ipcMain.handle('cms-clinicians:search', (event, input) => { assertTrustedSender(event); return searchCmsClinicians(input); });
   ipcMain.handle('nppes:list', (event, input) => {
     assertTrustedSender(event);
