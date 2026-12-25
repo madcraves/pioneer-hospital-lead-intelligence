@@ -13,7 +13,7 @@
     "dist:dir": "electron-builder --dir",
     "test": "npm run test:unit",
     "release": "electron-builder --win nsis --publish always",
-    "test:unit": "node --test test/cms-source.test.cjs test/cms-clinicians-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/syntax.test.cjs test/places-dedupe.test.cjs test/nppes-leads.test.cjs test/mailbox-service.test.cjs test/record-id.test.cjs test/nppes-crm-ui.test.cjs test/npi-lookup.test.cjs test/npi-lookup-ui.test.cjs test/email-discovery.test.cjs test/lead-scoring.test.cjs",
+    "test:unit": "node --test test/cms-source.test.cjs test/cms-clinicians-source.test.cjs test/cms-utils.test.cjs test/database-safety.test.cjs test/syntax.test.cjs test/places-dedupe.test.cjs test/nppes-leads.test.cjs test/mailbox-service.test.cjs test/record-id.test.cjs test/nppes-crm-ui.test.cjs test/npi-lookup.test.cjs test/npi-lookup-ui.test.cjs test/email-discovery.test.cjs test/lead-scoring.test.cjs test/google-maps-crm-ui.test.cjs",
     "test:live": "node --test test/live-sources.test.cjs test/live-cms-clinicians.test.cjs"
   },
   "devDependencies": {
