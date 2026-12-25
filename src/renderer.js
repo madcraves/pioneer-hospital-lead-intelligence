@@ -189,12 +189,23 @@ async function refreshKeyStatus() {
     if (!status.secureStorage) $('keyStatus').textContent = 'Windows secure storage is unavailable. Key cannot be saved safely.';
   } catch (error) { $('keyStatus').textContent = error.message; }
 }
-function renderMapsResults(places) {
-  if (!places.length) { $('mapsResults').innerHTML = '<div class="empty">No new healthcare places found. Try a more specific doctor, clinic or city search.</div>'; return; }
-  $('mapsResults').innerHTML = places.map(place => `<article class="placeCard">
+function renderMapsResults(places, targetId = 'mapsResults') {
+  const target = $(targetId);
+  if (!places.length) { target.innerHTML = '<div class="empty">No places to display. Search Google Maps or save a place first.</div>'; return; }
+  target.innerHTML = places.map(place => `<article class="placeCard" data-place-id="${esc(place.id)}">
     <div class="placeInfo"><h3>${esc(place.name || 'Healthcare provider')}</h3><p>${esc(place.address)}</p><p>${esc(place.phone || 'Phone not listed')} ${place.type ? `· ${esc(place.type)}` : ''}</p>${place.website ? `<p><a href="#" class="externalLink" data-url="${esc(place.website)}">Official website</a></p>` : ''}</div>
-    <div class="placeActions"><button class="secondary mapOpen" data-url="${esc(place.mapsUrl)}">Open in Google Maps</button><span class="sourceTag">CAPTURED · NO REPEATS</span></div>
+    <div class="placeActions">${place.phone ? `<button class="mailAction callPlace" data-phone="${esc(place.phone)}" title="Call this business" aria-label="Call this business">☎ Call</button>` : '<span class="muted">No phone listed</span>'}${place.website ? '<button class="mailAction findPlaceEmail" title="Find publicly listed business email">✉ Find email</button>' : ''}<button class="mailAction savePlace ${place.isSaved ? 'is-saved' : ''}" title="${place.isSaved ? 'Remove from Saved Places' : 'Save this place'}">${place.isSaved ? '★ Saved' : '☆ Save'}</button>${place.mapsUrl ? `<button class="secondary mapOpen" data-url="${esc(place.mapsUrl)}">Open in Google Maps</button>` : ''}</div>
   </article>`).join('');
+}
+async function loadSavedPlaces() {
+  $('mapsStatus').textContent = 'Loading Saved Places from Google…';
+  $('mapsResults').classList.add('hidden'); $('savedPlacesResults').classList.remove('hidden');
+  try {
+    const places = await window.pioneer.listSavedPlaces();
+    renderMapsResults(places, 'savedPlacesResults');
+    $('mapsStatus').textContent = `${places.length} Saved Place(s). Place details are retrieved live; only Place IDs are stored locally.`;
+    $('showSavedPlacesBtn').textContent = '← Back to search results';
+  } catch (error) { $('mapsStatus').textContent = 'Could not load Saved Places: ' + error.message; }
 }
 async function searchMaps(useNextPage = false) {
   const category = $('mapsCategory').value;
@@ -209,6 +220,7 @@ async function searchMaps(useNextPage = false) {
     lastMapsQuery = query;
     const result = await window.pioneer.searchPlaces({ query, nextPageToken: useNextPage ? nextPageToken : null });
     nextPageToken = result.nextPageToken;
+    $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('showSavedPlacesBtn').textContent = '★ Saved Places';
     renderMapsResults(result.places || []);
     const shown = (result.places || []).length;
     const skipped = Number(result.duplicateCount || 0);
@@ -637,11 +649,50 @@ $('rows').addEventListener('click', async event => {
   catch (error) { setStatus(`Could not save lead: ${error.message}`); }
   finally { button.disabled = false; }
 });
-$('mapsResults').addEventListener('click', async event => {
+$('mapsResults').addEventListener('contextmenu', event => {
+  const callButton = event.target.closest('.callPlace'); if (!callButton) return;
+  event.preventDefault(); const number = callButton.dataset.phone;
+  window.pioneer.chooseAndCall(number, true).catch(error => { $('mapsStatus').textContent = error.message; });
+});
+$('savedPlacesResults').addEventListener('contextmenu', event => {
+  const callButton = event.target.closest('.callPlace'); if (!callButton) return;
+  event.preventDefault(); window.pioneer.chooseAndCall(callButton.dataset.phone, true).catch(error => { $('mapsStatus').textContent = error.message; });
+});
+async function handlePlaceAction(event) {
+  const card = event.target.closest('.placeCard'); if (!card) return;
+  const placeId = card.dataset.placeId;
   const mapButton = event.target.closest('.mapOpen');
+  const callButton = event.target.closest('.callPlace');
+  const saveButton = event.target.closest('.savePlace');
+  const emailButton = event.target.closest('.findPlaceEmail');
   try {
     if (mapButton) await window.pioneer.openExternal(mapButton.dataset.url);
-  } catch (error) { $('mapsStatus').textContent = error.message; }
+    else if (callButton) await window.pioneer.chooseAndCall(callButton.dataset.phone);
+    else if (saveButton) {
+      saveButton.disabled = true;
+      const saved = !saveButton.classList.contains('is-saved');
+      await window.pioneer.setPlaceSaved({ placeId, saved });
+      $('mapsStatus').textContent = saved ? 'Place added to Saved Places.' : 'Place removed from Saved Places.';
+      if (card.closest('#savedPlacesResults') && !saved) card.remove();
+      else { saveButton.classList.toggle('is-saved', saved); saveButton.textContent = saved ? '★ Saved' : '☆ Save'; saveButton.title = saved ? 'Remove from Saved Places' : 'Save this place'; }
+      saveButton.disabled = false;
+    } else if (emailButton) {
+      const website = card.querySelector('.externalLink')?.dataset.url;
+      if (!website) return;
+      emailButton.disabled = true; emailButton.textContent = 'Finding…';
+      const result = await window.pioneer.discoverPlaceEmails({ website });
+      if (!result.emails.length) { $('mapsStatus').textContent = `No publicly listed email found after checking ${result.pagesChecked} website page(s).`; emailButton.textContent = '✉ Find email'; emailButton.disabled = false; return; }
+      const status = await window.pioneer.mailboxStatus(); showView('mailbox');
+      if (status.configured) openCompose(result.emails[0], 'Healthcare services inquiry', 'Hello,\\n\\nI would like to connect with your team regarding your healthcare practice. Please let me know the appropriate contact person.\\n\\nRegards,\\nPioneer Billing');
+      else $('mailboxStatus').textContent = `Public email found: ${result.emails.join(', ')}. Connect your mailbox to compose and send.`;
+    }
+  } catch (error) { $('mapsStatus').textContent = 'Action failed: ' + error.message; if (saveButton) saveButton.disabled = false; if (emailButton) { emailButton.disabled = false; emailButton.textContent = '✉ Find email'; } }
+}
+$('mapsResults').addEventListener('click', handlePlaceAction);
+$('savedPlacesResults').addEventListener('click', handlePlaceAction);
+$('showSavedPlacesBtn').addEventListener('click', () => {
+  if (!$('savedPlacesResults').classList.contains('hidden')) { $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('showSavedPlacesBtn').textContent = '★ Saved Places'; }
+  else loadSavedPlaces();
 });
 document.addEventListener('click', event => {
   const external = event.target.closest('.externalLink');
