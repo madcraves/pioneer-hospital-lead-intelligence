@@ -330,6 +330,22 @@ $('clearNppesFiltersBtn').addEventListener('click', () => {
 });
 $('prevPage').addEventListener('click', () => { if (currentPage > 0) { currentPage--; refresh().catch(e => setStatus(e.message)); } });
 $('nextPage').addEventListener('click', () => { currentPage++; refresh().catch(e => setStatus(e.message)); });
+function showUpdateModal() { $('updateModal').classList.remove('hidden'); }
+function hideUpdateModal() { $('updateModal').classList.add('hidden'); }
+function installDownloadedUpdate(button) {
+  button.disabled = true;
+  $('updateModalInstallBtn').disabled = true;
+  $('updateStatus').textContent = 'Restarting to install the downloaded update…';
+  $('updateModalMessage').textContent = 'The application is restarting to finish the update.';
+  window.pioneer.installUpdate().catch(error => {
+    $('updateStatus').textContent = error.message;
+    $('updateModalMessage').textContent = 'The update could not be installed: ' + error.message;
+    button.disabled = false;
+    $('updateModalInstallBtn').disabled = false;
+  });
+}
+$('updateLaterBtn').addEventListener('click', hideUpdateModal);
+$('updateModalInstallBtn').addEventListener('click', event => installDownloadedUpdate(event.currentTarget));
 $('checkUpdatesBtn').addEventListener('click', async () => {
   const button = $('checkUpdatesBtn');
   button.disabled = true;
@@ -343,24 +359,49 @@ $('checkUpdatesBtn').addEventListener('click', async () => {
   } catch (error) { $('updateStatus').textContent = error.message; }
   finally { button.disabled = false; }
 });
-$('installUpdateBtn').addEventListener('click', async () => {
-  const button = $('installUpdateBtn');
-  button.disabled = true;
-  $('updateStatus').textContent = 'Restarting to install the downloaded update…';
-  try { await window.pioneer.installUpdate(); }
-  catch (error) { $('updateStatus').textContent = error.message; button.disabled = false; }
-});
+$('installUpdateBtn').addEventListener('click', event => installDownloadedUpdate(event.currentTarget));
 window.pioneer.onUpdateStatus(update => {
   if (!update) return;
   if (update.status === 'checking') $('updateStatus').textContent = 'Checking for updates…';
-  else if (update.status === 'available') $('updateStatus').textContent = 'Version ' + update.version + ' found. Downloading automatically…';
-  else if (update.status === 'not-available') $('updateStatus').textContent = 'You are using the latest available version (' + update.version + ').';
-  else if (update.status === 'downloading') $('updateStatus').textContent = 'Downloading update… ' + update.percent + '%';
-  else if (update.status === 'downloaded') {
+  else if (update.status === 'available') {
+    $('updateStatus').textContent = 'Version ' + update.version + ' found. Downloading automatically…';
+    $('updateModalTitle').textContent = 'A new update is available';
+    $('updateModalMessage').textContent = 'Version ' + update.version + ' has been found. It is downloading automatically while you continue working.';
+    $('updateVersion').textContent = 'New version ' + update.version;
+    $('updateProgressWrap').classList.remove('hidden');
+    $('updateProgressBar').style.width = '0%';
+    $('updateProgressText').textContent = 'Preparing download…';
+    $('updateModalInstallBtn').classList.add('hidden');
+    $('updateLaterBtn').classList.remove('hidden');
+    showUpdateModal();
+  } else if (update.status === 'not-available') $('updateStatus').textContent = 'You are using the latest available version (' + update.version + ').';
+  else if (update.status === 'downloading') {
+    $('updateStatus').textContent = 'Downloading update… ' + update.percent + '%';
+    $('updateProgressBar').style.width = Math.max(0, Math.min(100, Number(update.percent) || 0)) + '%';
+    $('updateProgressText').textContent = 'Downloading update… ' + Math.max(0, Math.min(100, Number(update.percent) || 0)) + '%';
+  } else if (update.status === 'downloaded') {
     $('updateStatus').textContent = 'Version ' + update.version + ' is downloaded and ready to install.';
+    $('updateInstallBtn')?.classList?.remove('hidden');
     $('installUpdateBtn').classList.remove('hidden');
     $('checkUpdatesBtn').classList.add('hidden');
-  } else if (update.status === 'error') $('updateStatus').textContent = 'Update service: ' + update.message;
+    $('updateModalTitle').textContent = 'Update ready to install';
+    $('updateModalMessage').textContent = 'Version ' + update.version + ' has been downloaded successfully. Restart the application now to install it, or continue working and install later.';
+    $('updateVersion').textContent = 'Ready · Version ' + update.version;
+    $('updateProgressBar').style.width = '100%';
+    $('updateProgressText').textContent = 'Download complete';
+    $('updateProgressWrap').classList.remove('hidden');
+    $('updateLaterBtn').textContent = 'Install later';
+    $('updateModalInstallBtn').classList.remove('hidden');
+    showUpdateModal();
+  } else if (update.status === 'error') {
+    $('updateStatus').textContent = 'Update service: ' + update.message;
+    $('updateModalTitle').textContent = 'Update could not be downloaded';
+    $('updateModalMessage').textContent = update.message || 'An unexpected update error occurred.';
+    $('updateProgressWrap').classList.add('hidden');
+    $('updateModalInstallBtn').classList.add('hidden');
+    $('updateLaterBtn').textContent = 'Close';
+    showUpdateModal();
+  }
 });
 $('backupBtn').addEventListener('click', async () => {
   if (busy) return;
