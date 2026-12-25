@@ -12,7 +12,7 @@ const { selectUnseenPlaces } = require('./places-dedupe.cjs');
 const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads.cjs');
 const { MailboxService } = require('./mailbox-service.cjs');
 const { isValidFacilityId } = require('./record-id.cjs');
-const { extractEmails, candidateContactPaths, isPublicHttpUrl } = require('./email-discovery.cjs');
+const { extractEmails, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots } = require('./email-discovery.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -483,6 +483,8 @@ function registerIpc() {
     if (!lead.website) throw new Error('No website is listed for this lead. Add its official website first.');
     const start = new URL(lead.website);
     if (!isPublicHttpUrl(start)) throw new Error('Only public HTTP/HTTPS business websites can be checked.');
+    let robotsText = '';
+    try { const robots = await fetch(new URL('/robots.txt', start), { headers: { 'User-Agent': 'PioneerBillingLeadResearch/1.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(5000) }); if (robots.ok) robotsText = (await robots.text()).slice(0, 100000); } catch {}
     const queue = [start.href];
     const visited = new Set();
     const found = new Set();
@@ -492,7 +494,7 @@ function registerIpc() {
       if (visited.has(target)) continue;
       visited.add(target);
       const url = new URL(target);
-      if (url.origin !== start.origin) continue;
+      if (url.origin !== start.origin || !isAllowedByRobots(robotsText, url.pathname)) continue;
       let response;
       try {
         response = await fetch(url, { redirect: 'manual', headers: { Accept: 'text/html,application/xhtml+xml;q=0.9', 'User-Agent': 'PioneerBillingLeadResearch/1.0 (+https://pioneerbilling.com)' }, signal: AbortSignal.timeout(12000) });
@@ -530,10 +532,12 @@ function registerIpc() {
     const allowed = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
     if (!isValidFacilityId(id)) throw new Error('Invalid hospital record ID.');
     if (!allowed.includes(status)) throw new Error('Invalid lead status.');
+    const website = String(input?.website || '').trim();
+    if (website && (!/^https?:\/\//i.test(website) || website.length > 500 || !isPublicHttpUrl(website))) throw new Error('Enter a valid public HTTP/HTTPS website URL.');
     if (notes.length > 5000) throw new Error('Notes must be 5,000 characters or fewer.');
     if (followUpDate && (!/^\d{4}-\d{2}-\d{2}$/.test(followUpDate) || Number.isNaN(Date.parse(followUpDate)))) throw new Error('Enter a valid follow-up date.');
     if (contactEmail && (contactEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))) throw new Error('Enter a valid email address.');
-    const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=?,follow_up_date=?,contact_email=? WHERE facility_id=?').run(status, notes, followUpDate || null, contactEmail, id);
+    const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=?,follow_up_date=?,contact_email=?,website=CASE WHEN ?=\'\' THEN website ELSE ? END WHERE facility_id=?').run(status, notes, followUpDate || null, contactEmail, website, website, id);
     if (!result.changes) throw new Error('Hospital record was not found.');
     return { saved: true };
   });
