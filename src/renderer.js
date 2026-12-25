@@ -138,7 +138,9 @@ async function readMailMessage(uid) {
   await window.pioneer.mailboxMarkSeen({ folder: currentMailFolder, uid, seen: true });
   await loadMailMessages();
 }
-function openCompose(to = '', subject = '', body = '') {
+let activeComposeLeadId = null;
+function openCompose(to = '', subject = '', body = '', leadId = null) {
+  activeComposeLeadId = leadId;
   $('composeTo').value = to;
   $('composeSubject').value = subject;
   $('composeBody').value = body;
@@ -298,7 +300,7 @@ $('nppesRows').addEventListener('click', async event => {
     if (!recipient) { $('nppesRegistryStatus').textContent = 'Add and save a contact email first.'; return; }
     showView('mailbox');
     window.pioneer.mailboxStatus().then(status => {
-      if (status.configured) { openCompose(recipient, '', ''); logLeadActivity(row.dataset.id,'Email','Email compose opened',`Draft started for ${recipient}.`,'Draft opened').catch(() => {}); }
+      if (status.configured) { openCompose(recipient, '', '', row.dataset.id); logLeadActivity(row.dataset.id,'Email','Email compose opened',`Draft started for ${recipient}.`,'Draft opened').catch(() => {}); }
       else $('mailboxStatus').textContent = 'Connect your email account in this Mailbox view before sending to leads.';
     }).catch(error => { $('mailboxStatus').textContent = error.message; });
     return;
@@ -812,6 +814,8 @@ $('sendMailBtn').addEventListener('click', async () => {
   try {
     const result = await window.pioneer.mailboxSend({ to: $('composeTo').value, subject: $('composeSubject').value, text: $('composeBody').value, attachments: currentMailAttachments });
     $('mailboxStatus').textContent = 'Email accepted by outgoing mail server. Message ID: ' + result.messageId;
+    if (activeComposeLeadId) await logLeadActivity(activeComposeLeadId,'Email','Email sent: ' + $('composeSubject').value,`Sent to ${$('composeTo').value}. Message ID: ${result.messageId || 'accepted by server'}`,'Accepted by outgoing mail server');
+    activeComposeLeadId = null;
     $('mailCompose').classList.add('hidden');
     if (/sent/i.test(currentMailFolder)) await loadMailMessages();
   } catch (error) { $('mailboxStatus').textContent = error.message; }
