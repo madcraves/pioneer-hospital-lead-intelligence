@@ -13,6 +13,7 @@ const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads
 const { MailboxService } = require('./mailbox-service.cjs');
 const { isValidFacilityId } = require('./record-id.cjs');
 const { extractEmails, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots } = require('./email-discovery.cjs');
+const { fetchCmsCliniciansPage, normalizeCmsClinicianRow, isValidCmsClinicianRecord } = require('./cms-clinicians-source.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -307,8 +308,55 @@ function hospitalFilter(filters = {}) {
   }
   return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
 }
+async function searchCmsClinicians(input = {}) {
+  const state = String(input.state || '').trim().toUpperCase();
+  const city = String(input.city || '').trim().slice(0, 80);
+  const specialty = String(input.specialty || '').trim().slice(0, 80);
+  if (!US_STATES.some(([code]) => code === state)) throw new Error('Choose a valid US state or DC.');
+  if (specialty.length < 2) throw new Error('Enter a physician specialty to search the CMS Doctors & Clinicians dataset.');
+  const run = db.prepare("INSERT INTO import_runs(source,status) VALUES ('CMS Doctors and Clinicians','running')").run();
+  const importedAt = new Date().toISOString();
+  const unique = new Map();
+  let fetched = 0, total = 0, pages = 0;
+  const maxRows = 20000, pageSize = 2000;
+  try {
+    for (let offset = 0; offset < maxRows; offset += pageSize) {
+      const page = await fetchCmsCliniciansPage({ state, specialty, offset, size: pageSize });
+      pages++; total = page.total || total; fetched += page.rows.length;
+      for (const row of page.rows) {
+        const record = normalizeCmsClinicianRow(row, importedAt);
+        if (!isValidCmsClinicianRecord(record)) continue;
+        if (city && !record.city.toLowerCase().includes(city.toLowerCase())) continue;
+        unique.set(record.facility_id, record);
+      }
+      if (page.rows.length < pageSize || offset + page.rows.length >= total) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    const records = [...unique.values()];
+    if (!records.length) throw new Error('CMS returned no matching clinician records. Try another specialty or city.');
+    const existing = Number(db.prepare('SELECT COUNT(*) AS count FROM hospitals WHERE facility_id IN (' + records.map(() => '?').join(',') + ')').get(...records.map(r => r.facility_id)).count || 0);
+    const upsert = db.prepare(`INSERT INTO hospitals
+      (facility_id,facility_name,address,city,state,zip_code,phone,hospital_type,ownership,source,source_updated_at)
+      VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@phone,@hospital_type,'NPI-1','CMS Doctors and Clinicians',@source_updated_at)
+      ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,
+      address=CASE WHEN excluded.address<>'' THEN excluded.address ELSE hospitals.address END,
+      city=CASE WHEN excluded.city<>'' THEN excluded.city ELSE hospitals.city END,
+      state=excluded.state,zip_code=CASE WHEN excluded.zip_code<>'' THEN excluded.zip_code ELSE hospitals.zip_code END,
+      phone=CASE WHEN excluded.phone<>'' THEN excluded.phone ELSE hospitals.phone END,
+      hospital_type=excluded.hospital_type,source='CMS Doctors and Clinicians',
+      source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+    const saved = db.transaction(items => { for (const record of items) upsert.run(record); return items.length; })(records);
+    const capped = total > maxRows && fetched >= maxRows;
+    const details = `CMS Doctors & Clinicians: ${fetched} rows checked across ${pages} page(s); ${saved} unique NPI records saved for ${state} / ${specialty}.${capped ? ' Search capped at 20,000 rows; narrow by city.' : ''}`;
+    db.prepare('UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,imported=?,status=?,details=? WHERE id=?').run(saved, capped ? 'partial' : 'success', details, run.lastInsertRowid);
+    return { saved, newRecords: Math.max(0, saved - existing), refreshedRecords: Math.min(saved, existing), fetched, total, pages, capped, state, city, specialty, source: 'CMS Doctors and Clinicians' };
+  } catch (error) {
+    db.prepare("UPDATE import_runs SET finished_at=CURRENT_TIMESTAMP,status='failed',details=? WHERE id=?").run(String(error.message || error).slice(0, 1000), run.lastInsertRowid);
+    throw error;
+  }
+}
 function nppesRegistryFilter(filters = {}) {
-  const clauses = ["source='NPPES NPI Registry'"];
+  const clauses = ["source IN ('NPPES NPI Registry','CMS Doctors and Clinicians')"];
   const params = {};
   const state = String(filters.state || '').trim().toUpperCase();
   const city = String(filters.city || '').trim().slice(0, 80);
@@ -587,6 +635,7 @@ function registerIpc() {
   ipcMain.handle('cms:import', event => { assertTrustedSender(event); return importCms(); });
   ipcMain.handle('nppes:import', event => { assertTrustedSender(event); return importNppes(); });
   ipcMain.handle('nppes:search', (event, input) => { assertTrustedSender(event); return searchNppesLeads(input); });
+  ipcMain.handle('cms-clinicians:search', (event, input) => { assertTrustedSender(event); return searchCmsClinicians(input); });
   ipcMain.handle('nppes:list', (event, input) => {
     assertTrustedSender(event);
     const request = input || {};
