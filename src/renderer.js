@@ -814,7 +814,7 @@ $('sendMailBtn').addEventListener('click', async () => {
   try {
     const result = await window.pioneer.mailboxSend({ to: $('composeTo').value, subject: $('composeSubject').value, text: $('composeBody').value, attachments: currentMailAttachments });
     $('mailboxStatus').textContent = 'Email accepted by outgoing mail server. Message ID: ' + result.messageId;
-    if (activeComposeLeadId) await logLeadActivity(activeComposeLeadId,'Email','Email sent: ' + $('composeSubject').value,`Sent to ${$('composeTo').value}. Message ID: ${result.messageId || 'accepted by server'}`,'Accepted by outgoing mail server');
+    if (activeComposeLeadId) { try { await logLeadActivity(activeComposeLeadId,'Email','Email sent: ' + $('composeSubject').value,`Sent to ${$('composeTo').value}. Message ID: ${result.messageId || 'accepted by server'}`,'Accepted by outgoing mail server'); } catch (activityError) { $('mailboxStatus').textContent += ' (CRM history could not be updated: ' + activityError.message + ')'; } }
     activeComposeLeadId = null;
     $('mailCompose').classList.add('hidden');
     if (/sent/i.test(currentMailFolder)) await loadMailMessages();
