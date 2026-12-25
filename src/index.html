@@ -46,7 +46,7 @@
         <button id="filterBtn" class="primary">Apply filters</button><button id="clearFiltersBtn" class="secondary" type="button">Clear filters</button>
       </div>
       <div id="status" class="status" role="status">Sync CMS data to populate the database.</div>
-      <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Contact email</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
+      <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Website</th><th>Contact email</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
       <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer>
       <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
     </section>
@@ -55,7 +55,7 @@
       <div class="panelhead"><div><h2>Official NPPES Registry</h2><p>Dedicated directory for clinic organizations and individual physicians from the CMS National Plan and Provider Enumeration System.</p></div><div class="exportActions"><button id="exportNppesExcelBtn" class="primary">↓ &nbsp; Export NPPES Excel</button></div></div>
       <div class="settingsCard">
         <h3>Official NPPES Registry — clinics & individual doctors</h3>
-        <p>Search CMS NPI public records by state, city and taxonomy. Practice phone numbers are saved in your local CRM and deduplicated by NPI.</p>
+        <p>Search CMS NPI public records by state, city and taxonomy. Use Find emails to check each listed business website for publicly published contact addresses.</p>
         <div class="filters">
           <select id="nppesCategory" aria-label="NPPES provider category"><option value="clinic">Clinics / Medical Centers</option><option value="doctor">Individual Doctors</option></select><input id="nppesMonth" type="month" aria-label="Filter NPPES records by month imported" title="Filter NPPES records by import month">
           <select id="nppesState" aria-label="NPPES state"><option value="">Choose state</option></select>
@@ -66,7 +66,7 @@
         <div id="nppesSearchStatus" class="status" role="status">Choose a category and state. Doctor searches support the full NPPES taxonomy: choose a suggestion or type any specialty name.</div>
       </div>
       <div id="nppesRegistryStatus" class="status" role="status">Search the official NPPES registry to view saved clinic and physician records here.</div>
-      <div class="tablewrap"><table><thead><tr><th>Clinic / Physician</th><th>City</th><th>State</th><th>Practice phone</th><th>Taxonomy / Specialty</th><th>NPI</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Contact email</th><th>Notes</th><th>Imported</th><th>Actions</th></tr></thead><tbody id="nppesRows"><tr><td colspan="13" class="empty">No NPPES records found.</td></tr></tbody></table></div>
+      <div class="tablewrap"><table><thead><tr><th>Clinic / Physician</th><th>City</th><th>State</th><th>Practice phone</th><th>Taxonomy / Specialty</th><th>NPI</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Website</th><th>Contact email</th><th>Notes</th><th>Imported</th><th>Actions</th></tr></thead><tbody id="nppesRows"><tr><td colspan="14" class="empty">No NPPES records found.</td></tr></tbody></table></div>
       <footer class="tableFooter"><span id="nppesShown">0 NPPES records</span><div class="pager"><button id="nppesPrevPage" class="secondary" disabled>Previous</button><span id="nppesPageInfo">Page 1 of 1</span><button id="nppesNextPage" class="secondary" disabled>Next</button></div></footer>
       <div class="notice"><b>Registry note:</b> NPPES is an official public NPI registry. NPI issuance does not establish licensing, accreditation, or current operational status. Search results are saved locally and remain separate from the CMS hospital list. NPPES API queries may return a maximum of 1,200 records per exact search; narrow results by city or specialty to find more.</div>
     </section>
