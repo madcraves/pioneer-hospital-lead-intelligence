@@ -1,3 +1,14 @@
+  const websiteButton = event.target.closest('.findWebsite');
+  if (websiteButton) {
+    websiteButton.disabled = true;
+    setStatus('Searching public business listings for the official website…');
+    try {
+      const result = await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
+      setStatus(result.website ? `Website found (${result.confidence}% match): ${result.website}. ${result.message}` : (result.message || 'No reliable website match found.'));
+      if (result.website) await refresh(); else websiteButton.disabled = false;
+    } catch (error) { setStatus('Website discovery failed: ' + error.message); websiteButton.disabled = false; }
+    return;
+  }
 'use strict';
 const $ = id => document.getElementById(id);
 const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
@@ -235,18 +246,6 @@ $('nppesRows').addEventListener('click', async event => {
     }
     return;
   }
-  const websiteButton = event.target.closest('.findWebsite');
-  if (websiteButton) {
-    websiteButton.disabled = true;
-    setStatus('Searching public business listings for the official website…');
-    try {
-      const result = await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
-      setStatus(result.website ? `Website found (${result.confidence}% match): ${result.website}. ${result.message}` : (result.message || 'No reliable website match found.'));
-      if (result.website) await refresh();
-      else websiteButton.disabled = false;
-    } catch (error) { setStatus('Website discovery failed: ' + error.message); websiteButton.disabled = false; }
-    return;
-  }
   const findButton = event.target.closest('.findEmails');
   if (findButton) {
     findButton.disabled = true;
@@ -257,7 +256,7 @@ $('nppesRows').addEventListener('click', async event => {
       if (!row.querySelector('.websiteInput')?.value && !row.querySelector('.externalLink')) {
         websiteResult = await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
       }
-      const websiteResult = row.querySelector('.externalLink') ? null : await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
+
       const result = await window.pioneer.discoverEmails({ facilityId: row.dataset.id });
       statusEl.textContent = (websiteResult?.website ? `Website found: ${websiteResult.website}. ` : '') + (result.emails.length ? `Found ${result.emails.length} public email address(es): ${result.emails.join(', ')}. Source: ${result.sourceUrl}` : `No public email address found after checking ${result.pagesChecked} website page(s).`);
       if (row.closest('#nppesRows')) await refreshNppes(); else await refresh();
@@ -471,6 +470,7 @@ $('rows').addEventListener('click', async event => {
     findButton.disabled = true;
     setStatus('Checking the lead website and public contact pages for published business emails…');
     try {
+      const websiteResult = row.querySelector('.externalLink') ? null : await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
       const result = await window.pioneer.discoverEmails({ facilityId: row.dataset.id });
       setStatus((websiteResult?.website ? `Website found: ${websiteResult.website}. ` : '') + (result.emails.length ? `Found ${result.emails.length} public email address(es): ${result.emails.join(', ')}. Source: ${result.sourceUrl}` : `No public email address found after checking ${result.pagesChecked} website page(s).`));
       await refresh();
