@@ -9,11 +9,11 @@ const {
 test('builds a CMS Doctors and Clinicians state-filtered API request', () => {
   const url = new URL(buildCmsCliniciansUrl({ state: 'tx', specialty: 'Family Medicine', offset: 2000, size: 9000 }));
   assert.match(url.href, new RegExp(CMS_CLINICIANS_DATASET_ID));
-  assert.equal(url.searchParams.get('size'), '2000');
+  assert.equal(url.searchParams.get('limit'), '2000');
   assert.equal(url.searchParams.get('offset'), '2000');
-  assert.equal(url.searchParams.get('conditions[0][property]'), 'st');
+  assert.equal(url.searchParams.get('conditions[0][property]'), 'State');
   assert.equal(url.searchParams.get('conditions[0][value]'), 'TX');
-  assert.equal(url.searchParams.get('conditions[1][property]'), 'pri_spec');
+  assert.equal(url.searchParams.get('conditions[1][property]'), 'Pri_spec');
   assert.equal(url.searchParams.get('conditions[1][value]'), 'Family Medicine');
 });
 
@@ -23,10 +23,10 @@ test('rejects invalid state codes before making a CMS request', () => {
 
 test('normalizes CMS clinician rows including practice phone, address and specialty', () => {
   const record = normalizeCmsClinicianRow({
-    ' NPI ': '1234567890', ' frst_nm ': 'Jane', ' mid_nm ': 'A', ' lst_nm ': 'Doe',
-    ' Cred ': 'MD', ' pri_spec ': 'Family Medicine', ' org_nm ': 'Doe Family Practice',
-    ' adr_ln_1 ': '100 Main St', ' adr_ln_2 ': 'Suite 2', ' cty ': 'Austin',
-    ' st ': 'TX', ' zip ': '78701', ' phn_numbr ': '5125550100'
+    ' NPI ': '1234567890', ' Provider First Name ': 'Jane', ' Provider Middle Name ': 'A', ' Provider Last Name ': 'Doe',
+    ' Cred ': 'MD', ' Pri_spec ': 'Family Medicine', ' Facility Name ': 'Doe Family Practice',
+    ' adr_ln_1 ': '100 Main St', ' adr_ln_2 ': 'Suite 2', ' City/Town ': 'Austin',
+    ' State ': 'TX', ' ZIP Code ': '78701', ' Telephone Number ': '5125550100'
   }, '2026-12-25T00:00:00.000Z');
   assert.equal(record.facility_id, 'NPI-1234567890');
   assert.equal(record.facility_name, 'Jane A Doe, MD');
@@ -47,9 +47,9 @@ test('rejects incomplete CMS clinician rows', () => {
 test('fetches and normalizes CMS API response envelopes', async () => {
   const fakeFetch = async url => ({
     ok: true,
-    json: async () => ({ data: [{ NPI: '1234567890', frst_nm: 'Jane', lst_nm: 'Doe', st: 'TX', pri_spec: 'Family Medicine' }], meta: { count: 42 } })
+    json: async () => ({ results: [{ NPI: '1234567890', 'Provider First Name': 'Jane', 'Provider Last Name': 'Doe', State: 'TX', Pri_spec: 'Family Medicine' }], count: 42 })
   });
   const result = await fetchCmsCliniciansPage({ state: 'TX', size: 10, fetchImpl: fakeFetch });
   assert.equal(result.rows.length, 1);
-  assert.equal(result.total, 42);
+  assert.equal(result.total, 42);\n  const requestUrl = new URL(result.url);\n  assert.equal(requestUrl.searchParams.get('limit'), '10');\n  assert.equal(requestUrl.searchParams.get('conditions[0][property]'), 'State');
 });
