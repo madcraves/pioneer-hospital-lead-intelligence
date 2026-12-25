@@ -402,7 +402,9 @@ $('exportExcelBtn').addEventListener('click', async () => {
   finally { $('exportExcelBtn').disabled = false; }
 });
 $('nppesCategory').addEventListener('change', () => {
-  $('nppesSpecialty').classList.toggle('hidden', $('nppesCategory').value !== 'doctor');
+  const doctorsSelected = $('nppesCategory').value === 'doctor';
+  $('nppesSpecialty').classList.toggle('hidden', !doctorsSelected);
+  $('searchCmsCliniciansBtn').classList.toggle('hidden', !doctorsSelected);
   refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 });
 $('nppesState').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
@@ -434,6 +436,19 @@ $('searchNppesBtn').addEventListener('click', async () => {
   finally { busy = false; $('searchNppesBtn').disabled = false; }
 });
 
+$('searchCmsCliniciansBtn').addEventListener('click', async () => {
+  if (busy) return;
+  const state = $('nppesState').value, city = $('nppesCity').value.trim(), specialty = $('nppesSpecialty').value.trim();
+  if (!state) { $('nppesSearchStatus').textContent = 'Choose a US state first.'; return; }
+  if (specialty.length < 2) { $('nppesSearchStatus').textContent = 'Enter a specific CMS primary specialty, such as Family Medicine.'; return; }
+  busy = true; $('searchCmsCliniciansBtn').disabled = true; $('nppesSearchStatus').textContent = 'Searching the official CMS Doctors & Clinicians dataset…';
+  try {
+    const result = await window.pioneer.searchCmsClinicians({ state, city, specialty });
+    $('nppesSearchStatus').textContent = result.newRecords.toLocaleString() + ' new physician NPI(s) added; ' + result.refreshedRecords.toLocaleString() + ' existing NPI(s) refreshed. ' + result.fetched.toLocaleString() + ' CMS rows checked across ' + result.pages + ' page(s).' + (result.capped ? ' Search reached the 20,000-row safety cap; narrow by city.' : '');
+    await refreshNppes(true);
+  } catch (error) { $('nppesSearchStatus').textContent = 'CMS Doctors & Clinicians search failed: ' + error.message; }
+  finally { busy = false; $('searchCmsCliniciansBtn').disabled = false; }
+});
 $('mapsSearchBtn').addEventListener('click', () => searchMaps(false));
 $('mapsQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchMaps(false); });
 $('saveGoogleKey').addEventListener('click', async () => {
