@@ -51,5 +51,8 @@ test('fetches and normalizes CMS API response envelopes', async () => {
   });
   const result = await fetchCmsCliniciansPage({ state: 'TX', size: 10, fetchImpl: fakeFetch });
   assert.equal(result.rows.length, 1);
-  assert.equal(result.total, 42);\n  const requestUrl = new URL(result.url);\n  assert.equal(requestUrl.searchParams.get('limit'), '10');\n  assert.equal(requestUrl.searchParams.get('conditions[0][property]'), 'State');
+  assert.equal(result.total, 42);
+  const requestUrl = new URL(result.url);
+  assert.equal(requestUrl.searchParams.get('limit'), '10');
+  assert.equal(requestUrl.searchParams.get('conditions[0][property]'), 'State');
 });
