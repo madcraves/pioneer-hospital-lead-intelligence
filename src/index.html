@@ -13,6 +13,7 @@
     <nav>
       <button class="nav active" data-view="database">▦ &nbsp; Healthcare Leads</button>
       <button class="nav" data-view="saved">★ &nbsp; Saved Leads</button>
+      <button class="nav" data-view="crm">▥ &nbsp; CRM Pipeline</button>
       <button class="nav" data-view="nppes">▤ &nbsp; Official NPPES Registry</button>
       <button class="nav" data-view="npiLookup">⌕ &nbsp; NPI Lookup</button>
       <button class="nav" data-view="maps">⌖ &nbsp; Google Maps Data Extractor</button>
@@ -62,6 +63,30 @@
       <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer>
       <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
     </section>
+
+    <section id="crmView" class="view panel hidden">
+      <div class="panelhead"><div><h2>CRM Sales Pipeline</h2><p>Track every healthcare prospect from first contact to conversion.</p></div><button id="refreshCrmBtn" class="secondary">↻ Refresh pipeline</button></div>
+      <div id="crmPipelineSummary" class="crmSummary"></div>
+      <div id="crmPipelineBoard" class="crmBoard"><div class="empty">Loading sales pipeline…</div></div>
+      <div class="notice">Lead status changes are automatically recorded in each lead's activity history. Use Activity History to log calls, emails, meetings, notes and follow-ups.</div>
+    </section>
+    <div id="activityModal" class="activityModal hidden" role="dialog" aria-modal="true" aria-labelledby="activityModalTitle">
+      <div class="activityDialog">
+        <div class="panelhead"><div><h2 id="activityModalTitle">Lead Activity History</h2><p id="activityLeadName"></p></div><button id="closeActivityBtn" class="secondary">Close</button></div>
+        <div id="activityTimeline" class="activityTimeline"></div>
+        <div class="activityComposer">
+          <h3>Log an activity</h3>
+          <div class="activityFields">
+            <label>Activity type<select id="activityType"><option>Call</option><option>Email</option><option>Meeting</option><option>Note</option><option>Follow-up</option></select></label>
+            <label>Subject<input id="activitySubject" maxlength="180" placeholder="e.g. Spoke with office manager"></label>
+            <label class="activityWide">Details<textarea id="activityDetails" maxlength="5000" rows="3" placeholder="Add conversation notes, next steps or context…"></textarea></label>
+            <label>Outcome<input id="activityOutcome" maxlength="500" placeholder="e.g. Interested / no answer"></label>
+          </div>
+          <div class="mailSetupActions"><button id="saveActivityBtn" class="primary">Save activity</button></div>
+          <div id="activityStatus" class="status" role="status"></div>
+        </div>
+      </div>
+    </div>
 
     <section id="nppesView" class="view panel hidden">
       <div class="panelhead"><div><h2>Official NPPES Registry</h2><p>Dedicated directory for clinic organizations and individual physicians from the CMS National Plan and Provider Enumeration System.</p></div><div class="exportActions"><button id="exportNppesExcelBtn" class="primary">↓ &nbsp; Export NPPES Excel</button></div></div>
