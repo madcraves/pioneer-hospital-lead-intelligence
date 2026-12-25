@@ -480,7 +480,7 @@ function renderNpiLookup(record) {
 $('npiLookupBtn').addEventListener('click', async () => {
   const button = $('npiLookupBtn');
   const npi = $('npiLookupInput').value.trim();
-  if (!/^\\d{10}$/.test(npi.replace(/\\D/g, ''))) {
+  if (!/^\d{10}$/.test(npi.replace(/\D/g, ''))) {
     $('npiLookupStatus').textContent = 'Enter a valid 10-digit NPI number.';
     return;
   }
@@ -499,7 +499,7 @@ $('npiLookupInput').addEventListener('keydown', event => {
   if (event.key === 'Enter') $('npiLookupBtn').click();
 });
 $('npiLookupInput').addEventListener('input', () => {
-  const digits = $('npiLookupInput').value.replace(/\\D/g, '').slice(0, 10);
+  const digits = $('npiLookupInput').value.replace(/\D/g, '').slice(0, 10);
   if ($('npiLookupInput').value !== digits) $('npiLookupInput').value = digits;
 });
 
