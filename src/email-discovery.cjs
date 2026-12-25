@@ -24,10 +24,10 @@ function extractEmails(html) {
 }
 function isAllowedByRobots(robotsText, path) {
   let active = false;
-  for (const raw of String(robotsText || '').split(/\\r?\\n/)) {
+  for (const raw of String(robotsText || '').split(/\r?\n/)) {
     const line = raw.split('#')[0].trim();
     if (!line) continue;
-    const match = line.match(/^([^:]+):\\s*(.*)$/);
+    const match = line.match(/^([^:]+):\s*(.*)$/);
     if (!match) continue;
     const key = match[1].toLowerCase(), value = match[2].trim();
     if (key === 'user-agent') active = value === '*' || /pioneerbillingleadresearch/i.test(value);
