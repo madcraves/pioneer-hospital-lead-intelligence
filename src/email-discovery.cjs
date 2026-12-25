@@ -1,0 +1,36 @@
+'use strict';
+const EMAIL_RE = /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+/gi;
+const PRIVATE_V4 = /^(?:10\\.|127\\.|169\\.254\\.|192\\.168\\.|172\\.(?:1[6-9]|2\\d|3[01])\\.|0\\.|255\\.)/;
+function isPublicHttpUrl(value) {
+  try {
+    const url = new URL(String(value));
+    return ['http:','https:'].includes(url.protocol) && !url.username && !url.password &&
+      (!url.port || (url.protocol === 'https:' && url.port === '443') || (url.protocol === 'http:' && url.port === '80')) &&
+      !['localhost','localhost.localdomain'].includes(url.hostname.toLowerCase()) &&
+      !PRIVATE_V4.test(url.hostname) && !url.hostname.startsWith('[') && url.hostname.includes('.');
+  } catch { return false; }
+}
+function extractEmails(html) {
+  const text = String(html || '').slice(0, 1500000)
+    .replace(/&#(?:64|x40);?/gi,'@').replace(/&commat;/gi,'@')
+    .replace(/\\s*(?:\\[at\\]|\\(at\\)|\\sat\\s)\\s*/gi,'@')
+    .replace(/\\s*(?:\\[dot\\]|\\(dot\\)|\\sdot\\s)\\s*/gi,'.');
+  const found = new Set();
+  for (const match of text.matchAll(EMAIL_RE)) {
+    const email = match[0].replace(/[.,;:]+$/,'').toLowerCase();
+    if (email.length <= 254 && !/\\.(?:png|jpe?g|gif|svg|webp|css|js)$/i.test(email) && !/^(?:example|test)@/i.test(email)) found.add(email);
+  }
+  return [...found];
+}
+function candidateContactPaths(html) {
+  const matches = String(html || '').matchAll(/href\\s*=\\s*["']([^"'#]+)["']/gi);
+  const paths = [];
+  for (const match of matches) {
+    const href = match[1].replace(/&amp;/g,'&');
+    if (/^(?:mailto:|tel:|javascript:)/i.test(href)) continue;
+    if (/(contact|about|team|staff|location|office|leadership)/i.test(href)) paths.push(href);
+    if (paths.length >= 8) break;
+  }
+  return [...new Set(paths)];
+}
+module.exports = { extractEmails, candidateContactPaths, isPublicHttpUrl };
