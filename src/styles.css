@@ -406,3 +406,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .updateModalActions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
 .updateModalActions button{min-width:145px}
 @media(max-width:520px){.updateDialog{padding:24px 18px}.updateDialog h2{font-size:19px}}
+
+.placeActions .mailAction{width:auto;min-width:82px;height:34px;margin:0;padding:0 11px;font-size:12px;font-weight:650}.placeActions .mailAction.savePlace{background:#fff9e9;color:#a87916;border-color:#f0dfb3}.placeActions .mailAction.savePlace.is-saved{background:#fff1c9;color:#9b6900;border-color:#e6c76f}.placeActions .mailAction.callPlace{background:#eef5fa;color:#17658b;border-color:#d6e7f0}
