@@ -15,4 +15,4 @@ test('only permits public HTTP/HTTPS website URLs', () => {
   assert.equal(isPublicHttpUrl('http://192.168.1.5'), false);
 });
 
-test('respects robots.txt disallow rules for the wildcard crawler', () => { assert.equal(isAllowedByRobots('User-agent: *\\nDisallow: /contact', '/contact'), false); assert.equal(isAllowedByRobots('User-agent: *\\nDisallow: /private', '/about'), true); });
+test('respects robots.txt disallow rules for the wildcard crawler', () => { assert.equal(isAllowedByRobots('User-agent: *\nDisallow: /contact', '/contact'), false); assert.equal(isAllowedByRobots('User-agent: *\nDisallow: /private', '/about'), true); });
