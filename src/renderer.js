@@ -1,14 +1,3 @@
-  const websiteButton = event.target.closest('.findWebsite');
-  if (websiteButton) {
-    websiteButton.disabled = true;
-    setStatus('Searching public business listings for the official website…');
-    try {
-      const result = await window.pioneer.discoverWebsite({ facilityId: row.dataset.id });
-      setStatus(result.website ? `Website found (${result.confidence}% match): ${result.website}. ${result.message}` : (result.message || 'No reliable website match found.'));
-      if (result.website) await refresh(); else websiteButton.disabled = false;
-    } catch (error) { setStatus('Website discovery failed: ' + error.message); websiteButton.disabled = false; }
-    return;
-  }
 'use strict';
 const $ = id => document.getElementById(id);
 const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
