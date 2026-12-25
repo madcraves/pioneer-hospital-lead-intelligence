@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   count: filters => ipcRenderer.invoke('hospitals:count', filters),
   updateLead: input => ipcRenderer.invoke('hospitals:update-lead', input),
   discoverEmails: input => ipcRenderer.invoke('hospitals:discover-emails', input),
+  discoverWebsite: input => ipcRenderer.invoke('hospitals:discover-website', input),
   setLeadSaved: input => ipcRenderer.invoke('hospitals:set-saved', input),
   states: () => ipcRenderer.invoke('hospitals:states'),
   importCms: () => ipcRenderer.invoke('cms:import'),
