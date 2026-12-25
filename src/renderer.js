@@ -675,7 +675,7 @@ $('rows').addEventListener('click', async event => {
     const recipient = row.querySelector('.contactEmail').value;
     showView('mailbox');
     window.pioneer.mailboxStatus().then(status => {
-      if (status.configured) openCompose(recipient, '', '');
+      if (status.configured) { openCompose(recipient, '', ''); logLeadActivity(row.dataset.id,'Email','Email compose opened',`Draft started for ${recipient}.`,'Draft opened').catch(() => {}); }
       else $('mailboxStatus').textContent = 'Connect your email account in this Mailbox view before sending to leads.';
     }).catch(error => { $('mailboxStatus').textContent = error.message; });
     return;
