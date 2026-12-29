@@ -57,7 +57,7 @@ function initDb() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS hospitals (
       facility_id TEXT PRIMARY KEY, facility_name TEXT NOT NULL, address TEXT, city TEXT,
-      state TEXT, zip_code TEXT, county TEXT, phone TEXT, hospital_type TEXT,
+      state TEXT, zip_code TEXT, county TEXT, phone TEXT, hospital_type TEXT, taxonomy_code TEXT NOT NULL DEFAULT '',
       ownership TEXT, rating TEXT, website TEXT,
       source TEXT NOT NULL DEFAULT 'CMS Hospital General Information',
       source_updated_at TEXT, imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -108,6 +108,7 @@ function initDb() {
   if (!hospitalColumns.has('called_at')) db.exec('ALTER TABLE hospitals ADD COLUMN called_at TEXT');
   if (!hospitalColumns.has('discovered_emails')) db.exec("ALTER TABLE hospitals ADD COLUMN discovered_emails TEXT NOT NULL DEFAULT '[]'");
   if (!hospitalColumns.has('email_source_url')) db.exec("ALTER TABLE hospitals ADD COLUMN email_source_url TEXT NOT NULL DEFAULT ''");
+  if (!hospitalColumns.has('taxonomy_code')) db.exec("ALTER TABLE hospitals ADD COLUMN taxonomy_code TEXT NOT NULL DEFAULT ''");
 }
 function saveEmailLead(input = {}) {
   const email = String(input.email || '').trim().toLowerCase();
@@ -294,11 +295,11 @@ async function searchNppesLeads(input = {}) {
   const existingCount = Number(db.prepare(`SELECT COUNT(*) AS count FROM hospitals WHERE facility_id IN (${uniqueRecords.map(() => '?').join(',')})`).get(...uniqueRecords.map(record => record.facility_id)).count || 0);
   const newRecords = uniqueRecords.length - existingCount;
   const upsert = db.prepare(`INSERT INTO hospitals
-    (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
-    VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
+    (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,taxonomy_code,ownership,rating,website,source,source_updated_at)
+    VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@taxonomy_code,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
     ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
     city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
-    hospital_type=excluded.hospital_type,ownership=excluded.ownership,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+    hospital_type=excluded.hospital_type,taxonomy_code=excluded.taxonomy_code,ownership=excluded.ownership,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
   const saved = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(uniqueRecords);
   return { saved, newRecords, refreshedRecords: saved - newRecords, duplicatesInResponse, fetched, total, capped: total > 1200, category, taxonomy, state, city };
 }
