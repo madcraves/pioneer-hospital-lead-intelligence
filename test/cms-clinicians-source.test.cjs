@@ -17,6 +17,13 @@ test('builds a CMS Doctors and Clinicians state-filtered API request', () => {
   assert.equal(url.searchParams.get('conditions[1][value]'), 'Family Medicine');
 });
 
+test('builds a nationwide CMS Doctors and Clinicians API request without a state condition', () => {
+  const url = new URL(buildCmsCliniciansUrl({ state: '', specialty: 'Family Medicine' }));
+  assert.equal(url.searchParams.get('conditions[0][property]'), 'Pri_spec');
+  assert.equal(url.searchParams.get('conditions[0][value]'), 'Family Medicine');
+  assert.equal(url.searchParams.get('conditions[1][property]'), null);
+});
+
 test('rejects invalid state codes before making a CMS request', () => {
   assert.throws(() => buildCmsCliniciansUrl({ state: 'Texas' }), /valid US state/);
 });
