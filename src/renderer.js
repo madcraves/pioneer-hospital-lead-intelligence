@@ -743,7 +743,7 @@ function renderNpiLookup(record) {
     const location = [address.address1, address.address2, address.city, address.state, address.postalCode, address.country].filter(Boolean).join(', ');
     return `<article class="npiDetailItem"><b>${esc(address.purpose || 'Address')} · ${esc(address.type || 'Address')}</b><p>${esc(location || 'Address not reported')}</p><p>Phone: ${esc(address.phone || '—')} · Fax: ${esc(address.fax || '—')}</p></article>`;
   }).join('') || '<p class="muted">No addresses reported.</p>';
-  const taxonomies = (record.taxonomies || []).map(item => `<article class="npiDetailItem"><b>${esc(item.description || 'Taxonomy not described')} ${item.primary ? '<span class="sourceTag">PRIMARY</span>' : ''}</b><p>Code: ${esc(item.code || '—')} · License: ${esc(item.license || '—')} · State: ${esc(item.state || '—')}</p></article>`).join('') || '<p class="muted">No taxonomy information reported.</p>';
+  const taxonomies = (record.taxonomies || []).map(item => `<article class="npiDetailItem"><b>${esc(item.specialty || item.description || 'Specialty not reported')} ${item.primary ? '<span class="sourceTag">PRIMARY</span>' : ''}</b><p>${esc(item.license ? 'License: ' + item.license : 'License not reported')} · ${esc(item.state ? 'State: ' + item.state : 'State not reported')}</p></article>`).join('') || '<p class="muted">No specialty information reported.</p>';
   const identifiers = (record.identifiers || []).map(item => `<article class="npiDetailItem"><b>${esc(item.type || 'Identifier')}</b><p>${esc(item.identifier)} · ${esc(item.issuer || 'Issuer not reported')} · ${esc(item.state || '')}</p></article>`).join('');
   const facts = [
     ['NPI', record.npi], ['Provider type', record.providerType], ['Enumeration type', record.enumerationType],
@@ -756,7 +756,7 @@ function renderNpiLookup(record) {
     <section class="settingsCard npiProfileHead"><div><span class="sourceTag">OFFICIAL NPPES REGISTRY</span><h2>${esc(record.name)}</h2><p>${esc(record.providerType)} · NPI ${esc(record.npi)}</p></div><button class="secondary" id="copyNpiBtn">Copy NPI</button></section>
     <section class="settingsCard"><h3>Provider details</h3><div class="npiFacts">${facts.map(([label,value]) => `<div><small>${esc(label)}</small><b>${esc(value || '—')}</b></div>`).join('')}</div></section>
     <section class="settingsCard"><h3>Practice addresses & contact numbers</h3><div class="npiDetailGrid">${addresses}</div></section>
-    <section class="settingsCard"><h3>Taxonomies & specialties</h3><div class="npiDetailGrid">${taxonomies}</div></section>
+    <section class="settingsCard"><h3>Provider specialties</h3><div class="npiDetailGrid">${taxonomies}</div></section>
     ${record.authorizedOfficial ? `<section class="settingsCard"><h3>Authorized official</h3><p>${esc(record.authorizedOfficial)} · ${esc(record.authorizedOfficialTitle || 'Title not reported')} · <span class="leadPhoneValue">${esc(record.authorizedOfficialPhone || 'Phone not reported')}</span>${record.authorizedOfficialPhone ? ' <button class="mailAction npiAuthorizedCall" type="button" title="Call authorized official" aria-label="Call authorized official">☎</button>' : ''}</p></section>` : ''}
     ${identifiers ? `<section class="settingsCard"><h3>Other identifiers</h3><div class="npiDetailGrid">${identifiers}</div></section>` : ''}
   `;
