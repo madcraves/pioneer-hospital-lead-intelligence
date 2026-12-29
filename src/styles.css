@@ -476,7 +476,7 @@ body.sidebar-collapsed .brand{padding:0 0 30px;justify-content:center;gap:0}
 body.sidebar-collapsed .brandText,body.sidebar-collapsed .navLabel,body.sidebar-collapsed .sidefoot{display:none}
 body.sidebar-collapsed .logo{width:42px;height:42px;flex-basis:42px}
 body.sidebar-collapsed .logo svg{width:42px;height:42px}
-body.sidebar-collapsed .sidebarToggle{position:absolute;right:-3px;top:49px;z-index:2;width:25px;height:25px;flex-basis:25px;background:#1b3a60;border-color:#526b89}
+body.sidebar-collapsed .sidebarToggle{position:absolute;left:50%;right:auto;top:49px;transform:translateX(-50%);z-index:2;width:25px;height:25px;flex-basis:25px;background:#1b3a60;border-color:#526b89}
 body.sidebar-collapsed nav{gap:9px}
 body.sidebar-collapsed .nav{justify-content:center;padding:11px 5px;gap:0}
 body.sidebar-collapsed .navIcon{flex-basis:auto;width:26px;font-size:19px}
