@@ -300,9 +300,13 @@ class MailboxService {
   async saveDraft(input) {
     const config = this._config();
     const to = cleanText(input?.to, 1000);
+    const cc = cleanText(input?.cc, 1000);
+    const bcc = cleanText(input?.bcc, 1000);
     const subject = cleanText(input?.subject, 998);
     const text = String(input?.text || '').slice(0, 100000);
-    if (to && !to.split(',').every(address => EMAIL_RE.test(address.trim()))) throw new Error('Draft recipient email address is invalid.');
+    for (const [label, value] of [['Draft recipient', to], ['Cc recipient', cc], ['Bcc recipient', bcc]]) {
+      if (value && !value.split(',').every(address => EMAIL_RE.test(address.trim()))) throw new Error(label + ' email address is invalid.');
+    }
     const attachments = Array.isArray(input?.attachments) ? input.attachments.slice(0, 10).map(file => {
       const filePath = String(file?.path || '');
       if (!filePath || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) throw new Error('A draft attachment could not be accessed.');
@@ -313,7 +317,7 @@ class MailboxService {
     try {
       const rendered = await transport.sendMail({
         from: { name: 'Pioneer Billing', address: config.email },
-        ...(to ? { to } : {}), subject, text, attachments
+        ...(to ? { to } : {}), ...(cc ? { cc } : {}), ...(bcc ? { bcc } : {}), subject, text, attachments
       });
       const client = this._imap(config);
       await client.connect();
@@ -330,10 +334,15 @@ class MailboxService {
   async send(input) {
     const config = this._config();
     const to = cleanText(input?.to, 1000);
+    const cc = cleanText(input?.cc, 1000);
+    const bcc = cleanText(input?.bcc, 1000);
     const subject = cleanText(input?.subject, 998);
     const text = String(input?.text || '').slice(0, 100000);
     const html = typeof input?.html === 'string' ? input.html.slice(0, 150000) : undefined;
-    if (!to || !to.split(',').every(address => EMAIL_RE.test(address.trim()))) throw new Error('Enter one or more valid recipient email addresses.');
+    for (const [label, value] of [['To', to], ['Cc', cc], ['Bcc', bcc]]) {
+      if (value && !value.split(',').every(address => EMAIL_RE.test(address.trim()))) throw new Error(label + ' contains an invalid email address.');
+    }
+    if (!to) throw new Error('Enter at least one To recipient.');
     if (!text.trim() && !html?.trim()) throw new Error('Email message cannot be empty.');
     const attachments = Array.isArray(input?.attachments) ? input.attachments.slice(0, 10).map(file => {
       const filePath = String(file?.path || '');
@@ -342,7 +351,7 @@ class MailboxService {
       return { filename: cleanText(file.name || require('node:path').basename(filePath), 180), path: filePath };
     }) : [];
     const mailOptions = {
-      from: { name: 'Pioneer Billing', address: config.email }, to, subject,
+      from: { name: 'Pioneer Billing', address: config.email }, to, ...(cc ? { cc } : {}), ...(bcc ? { bcc } : {}), subject,
       text, ...(html ? { html } : {}), attachments,
       headers: { 'X-Mailer': 'Pioneer Billing Lead Intelligence' }
     };
