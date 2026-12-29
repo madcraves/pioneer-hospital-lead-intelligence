@@ -735,13 +735,24 @@ function renderNpiLookup(record) {
     <section class="settingsCard"><h3>Provider details</h3><div class="npiFacts">${facts.map(([label,value]) => `<div><small>${esc(label)}</small><b>${esc(value || '—')}</b></div>`).join('')}</div></section>
     <section class="settingsCard"><h3>Practice addresses & contact numbers</h3><div class="npiDetailGrid">${addresses}</div></section>
     <section class="settingsCard"><h3>Taxonomies & specialties</h3><div class="npiDetailGrid">${taxonomies}</div></section>
-    ${record.authorizedOfficial ? `<section class="settingsCard"><h3>Authorized official</h3><p>${esc(record.authorizedOfficial)} · ${esc(record.authorizedOfficialTitle || 'Title not reported')} · ${esc(record.authorizedOfficialPhone || 'Phone not reported')}</p></section>` : ''}
+    ${record.authorizedOfficial ? `<section class="settingsCard"><h3>Authorized official</h3><p>${esc(record.authorizedOfficial)} · ${esc(record.authorizedOfficialTitle || 'Title not reported')} · <span class="leadPhoneValue">${esc(record.authorizedOfficialPhone || 'Phone not reported')}</span>${record.authorizedOfficialPhone ? ' <button class="mailAction npiAuthorizedCall" type="button" title="Call authorized official" aria-label="Call authorized official">☎</button>' : ''}</p></section>` : ''}
     ${identifiers ? `<section class="settingsCard"><h3>Other identifiers</h3><div class="npiDetailGrid">${identifiers}</div></section>` : ''}
   `;
   $('npiLookupResults').classList.remove('hidden');
   $('copyNpiBtn').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(record.npi); $('npiLookupStatus').textContent = 'NPI copied to clipboard.'; }
     catch { $('npiLookupStatus').textContent = 'Could not copy NPI. Select the number above manually.'; }
+  });
+  const authorizedCallButton = $('npiLookupResults').querySelector('.npiAuthorizedCall');
+  if (authorizedCallButton) authorizedCallButton.addEventListener('click', async () => {
+    const number = String(record.authorizedOfficialPhone || '').replace(/[^+0-9]/g, '');
+    if (!number) return;
+    authorizedCallButton.disabled = true;
+    try {
+      const launched = await window.pioneer.chooseAndCall(number);
+      $('npiLookupStatus').textContent = launched?.cancelled ? 'Calling cancelled.' : 'Calling app opened for the authorized official.';
+    } catch (error) { $('npiLookupStatus').textContent = 'Could not open calling app: ' + error.message; }
+    finally { authorizedCallButton.disabled = false; }
   });
 }
 $('npiLookupBtn').addEventListener('click', async () => {
