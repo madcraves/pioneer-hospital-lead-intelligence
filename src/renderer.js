@@ -25,19 +25,22 @@ function updateUsTimeZones() {
   const now = new Date();
   document.querySelectorAll('[data-clock-time]').forEach(node => {
     const zone = node.dataset.clockTime;
+    const options = zone === 'local' ? {} : { timeZone: zone };
     try {
       node.textContent = new Intl.DateTimeFormat('en-US', {
-        timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+        ...options, hour: '2-digit', minute: '2-digit', hour12: true
       }).format(now);
       const dateNode = document.querySelector('[data-clock-date="' + zone + '"]');
       if (dateNode) dateNode.textContent = new Intl.DateTimeFormat('en-US', {
-        timeZone: zone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+        ...options, weekday: 'short', month: 'short', day: 'numeric'
       }).format(now);
       const zoneNode = document.querySelector('[data-clock-zone="' + zone + '"]');
       if (zoneNode) {
-        const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'short' }).formatToParts(now);
-        const abbreviation = parts.find(part => part.type === 'timeZoneName')?.value || '';
-        zoneNode.textContent = abbreviation;
+        const formatter = new Intl.DateTimeFormat('en-US', { ...options, timeZoneName: 'short' });
+        const abbreviation = formatter.formatToParts(now).find(part => part.type === 'timeZoneName')?.value || '';
+        zoneNode.textContent = zone === 'local'
+          ? (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local time') + (abbreviation ? ' · ' + abbreviation : '')
+          : abbreviation;
       }
     } catch (error) {
       node.textContent = 'Unavailable';
