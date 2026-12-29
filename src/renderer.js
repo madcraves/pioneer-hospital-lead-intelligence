@@ -204,17 +204,30 @@ async function refresh(resetPage = false) {
 
 async function refreshCalledLeads() {
   const rows = await window.pioneer.calledLeadsList();
-  $('calledLeadsCount').textContent = rows.length.toLocaleString() + ' called lead(s)';
+  $('calledLeadsCount').textContent = rows.length.toLocaleString() + ' dialed lead(s)';
   $('calledLeadsRows').innerHTML = rows.length ? rows.map(row => {
     const calledDate = row.called_at ? new Date(row.called_at).toLocaleString() : '—';
-    return `<tr data-id="${esc(row.facility_id)}"><td>${esc(row.facility_name)}</td><td>${leadLocationTime(row.city,row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.source || '—')}</td><td>${esc(calledDate)}</td><td>${esc(row.facility_id)}</td><td><button class="secondary restoreCalledLead">↶ Restore to active</button><button class="secondary calledLeadHistory">History</button></td></tr>`;
-  }).join('') : '<tr><td colspan="7" class="empty">No called leads yet. Leads move here when you launch a call from the Call button.</td></tr>';
+    return `<tr data-id="${esc(row.facility_id)}" data-phone="${esc(row.phone || '')}"><td>${esc(row.facility_name)}</td><td>${leadLocationTime(row.city,row.state)}</td><td><span class="leadPhoneValue">${esc(row.phone || '—')}</span>${row.phone ? ' <button class="secondary dialedLeadCall">☎ Call</button>' : ''}</td><td>${esc(row.source || '—')}</td><td>${esc(calledDate)}</td><td>${esc(row.facility_id)}</td><td><button class="secondary restoreCalledLead">↶ Restore to active</button><button class="secondary calledLeadHistory">History</button></td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="empty">No dialed leads yet. A lead appears here when its calling app is launched. This records that the dialer opened; it does not confirm a completed conversation.</td></tr>';
 }
 $('calledLeadsRows').addEventListener('click', async event => {
   const row = event.target.closest('tr');
   if (!row) return;
   const history = event.target.closest('.calledLeadHistory');
   if (history) { openLeadActivity(row.dataset.id,row.querySelector('td')?.textContent).catch(error => { $('activityStatus').textContent = error.message; }); return; }
+  const call = event.target.closest('.dialedLeadCall');
+  if (call) {
+    const number = String(row.dataset.phone || '').replace(/[^+0-9]/g, '');
+    if (!number) return;
+    call.disabled = true;
+    try {
+      await window.pioneer.chooseAndCall(number);
+      $('calledLeadsCount').textContent = 'Dialer opened for ' + (row.querySelector('td')?.textContent || 'selected lead') + '.';
+    } catch (error) {
+      $('calledLeadsCount').textContent = 'Could not open dialer: ' + error.message;
+    } finally { call.disabled = false; }
+    return;
+  }
   const restore = event.target.closest('.restoreCalledLead');
   if (!restore) return;
   restore.disabled = true;
@@ -462,7 +475,7 @@ $('nppesRows').addEventListener('click', async event => {
       const launched = await window.pioneer.chooseAndCall(number);
       if (launched?.cancelled) { callButton.disabled = false; $('nppesRegistryStatus').textContent = 'Calling cancelled. Lead remains in NPPES Registry.'; return; }
       await window.pioneer.setLeadCalled({ facilityId: row.dataset.id, called: true });
-      $('nppesRegistryStatus').textContent = 'Call opened. Lead moved to Called Leads.';
+      $('nppesRegistryStatus').textContent = 'Call opened. Lead moved to Dialed Leads.';
       await refreshNppes();
     } catch (error) { $('nppesRegistryStatus').textContent = 'Could not open calling app: ' + error.message; callButton.disabled = false; }
     return;
@@ -895,7 +908,7 @@ $('rows').addEventListener('click', async event => {
       const launched = await window.pioneer.chooseAndCall(number);
       if (launched?.cancelled) { callButton.disabled = false; setStatus('Calling cancelled. Lead remains in Healthcare Leads.'); return; }
       await window.pioneer.setLeadCalled({ facilityId: row.dataset.id, called: true });
-      setStatus('Call opened. Lead moved to Called Leads.');
+      setStatus('Call opened. Lead moved to Dialed Leads.');
       await refresh();
     } catch (error) { setStatus('Could not open calling app: ' + error.message); callButton.disabled = false; }
     return;
