@@ -515,3 +515,65 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
 .dashboardPageHeading p{margin:0;color:#718493;font-size:12px}
 #dashboardView .dashboardStatsPanel{margin:14px 0 18px}
 #dashboardView .usClockPanel{margin:0 0 22px}
+
+
+/* Outlook-inspired mailbox workspace */
+.mailboxView{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+.mailTopbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;background:#fff;border:1px solid #e2eaf0;border-radius:14px 14px 0 0}
+.mailBrand{display:flex;align-items:center;gap:12px}.mailBrandIcon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#eaf3fb;color:#1760a4;font-size:22px}
+.mailBrand h2{margin:0;color:#183b56;font-size:20px}.mailBrand p{margin:3px 0 0;color:#8293a1;font-size:11px}
+.mailTopActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mailConnectionStatus{padding:9px 18px;background:#f5f9fc;border-left:1px solid #e2eaf0;border-right:1px solid #e2eaf0;color:#667f90;font-size:11px}
+.mailboxView #mailboxSetup{margin:18px 0}
+.mailWorkspace{display:grid;grid-template-columns:205px minmax(280px,360px) minmax(360px,1fr);gap:0;margin:0;min-height:620px;height:min(72vh,780px);border:1px solid #e0e8ee;border-top:0;border-radius:0 0 14px 14px;background:#fff;overflow:hidden}
+.mailFolders{display:flex;flex-direction:column;padding:15px 10px;background:#f7f9fb;border:0;border-right:1px solid #e8edf1;border-radius:0;overflow:auto}
+.mailFolderHeader{display:flex;align-items:center;justify-content:space-between;padding:2px 9px 13px;color:#8192a0;font-size:10px;font-weight:800;letter-spacing:1px}
+.mailFolderBtn{display:flex;align-items:center;gap:11px;width:100%;min-height:40px;margin:2px 0;padding:9px 11px;border:0;border-radius:8px;text-align:left;background:transparent;color:#536c7e;font:inherit;font-size:12px;cursor:pointer}
+.mailFolderBtn:hover{background:#edf3f8;color:#214c6b}.mailFolderBtn.active{background:#e4eff9;color:#145b91;font-weight:750}
+.mailFolderIcon{width:18px;text-align:center;font-size:15px}
+.mailFolderFooter{margin-top:auto;padding:14px 9px 4px;border-top:1px solid #e7edf1;color:#8495a2;font-size:10px}
+.mailSecureDot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#22a06b}
+.mailListPane{display:flex;flex-direction:column;min-height:0;border:0;border-right:1px solid #e8edf1;border-radius:0;overflow:hidden}
+.mailListToolbar{display:flex;align-items:center;justify-content:space-between;padding:16px 15px 12px}
+.mailListToolbar h3{margin:0;color:#1b405c;font-size:16px}.mailListToolbar span{display:block;margin-top:4px;color:#8a9aa7;font-size:10px}
+.mailIconButton{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid #e0e8ed;border-radius:8px;background:#fff;color:#536e80;font-size:15px;cursor:pointer}
+.mailIconButton:hover{background:#f1f6fa;border-color:#cbdbe5;color:#1b5d8d}
+.mailSearchBar{display:flex;align-items:center;gap:7px;margin:0 12px;padding:0 9px;border:1px solid #dfe8ed;border-radius:9px;background:#fbfcfd;color:#8295a2}
+.mailSearchBar input{width:100%;min-width:0;padding:10px 2px;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#2a485d;font:inherit;font-size:11px}
+.mailQuickFilters{display:flex;align-items:center;justify-content:space-between;padding:10px 15px;border-bottom:1px solid #edf1f4;color:#8797a3;font-size:10px}
+.mailQuickFilters label{display:flex;align-items:center;gap:6px;color:#61798a;cursor:pointer}
+.mailQuickFilters input{accent-color:#1766a5}
+.mailMessageList{flex:1;max-height:none;overflow:auto}
+.mailMessageItem{display:flex;flex-direction:column;gap:5px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid #edf1f4;border-left:3px solid transparent;text-align:left;background:#fff;color:#5a7182;cursor:pointer}
+.mailMessageItem:hover{background:#f7fafc}.mailMessageItem.selected{background:#edf5fb;border-left-color:#2879b8}
+.mailMessageItem.unread{background:#f8fbfe}.mailMessageItem.unread b,.mailMessageItem.unread strong{color:#173f60;font-weight:800}
+.mailMessageTop{display:flex;align-items:center;justify-content:space-between;gap:8px}.mailMessageTop b{max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#405d71;font-size:11px}
+.mailMessageTop small{flex-shrink:0;color:#8b9aa5;font-size:9px}
+.mailMessageItem strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#536b7d;font-size:11px;font-weight:600}
+.mailMessagePreview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#91a0aa;font-size:9px}
+.mailMessageFlags{min-height:10px}.mailMessageFlags i{color:#1767a3;font-size:8px;font-style:normal;font-weight:800;letter-spacing:.5px}
+.mailPager{padding:10px 12px;border-top:1px solid #e9eef2;font-size:10px}.mailPager button{font-size:10px}
+.mailReader{padding:20px 24px;border:0;border-radius:0;background:#fff;overflow:auto}
+.mailReaderEmpty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:420px;text-align:center;color:#8193a0}
+.mailEmptyIcon{display:grid;place-items:center;width:68px;height:68px;margin-bottom:16px;border-radius:20px;background:#f0f5f9;color:#8aa5b8;font-size:30px}
+.mailReaderEmpty h3{margin:0;color:#3e5c71;font-size:16px}.mailReaderEmpty p{font-size:11px}
+.mailReaderToolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;padding-bottom:13px;border-bottom:1px solid #edf1f4}
+.mailReaderToolbarLabel{color:#93a1ab;font-size:9px;font-weight:800;letter-spacing:1px}.mailReadActions{display:flex;gap:6px;flex-wrap:wrap}.mailReadActions button{font-size:10px;padding:7px 10px}
+.mailReader h2{font-size:21px;line-height:1.35;color:#1b3f5b;margin:0 0 15px}
+.mailReadMeta{padding:13px 0;border-top:1px solid #edf1f4;border-bottom:1px solid #edf1f4;color:#708596;font-size:11px;line-height:1.9}
+.mailReadBody{font:13px/1.8 Inter,"Segoe UI",Arial,sans-serif;color:#344f63;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:20px}
+.mailReadAttachments{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mailHealthCard{margin-top:16px}
+.mailCompose{position:fixed;z-index:30;right:28px;bottom:20px;width:min(620px,calc(100vw - 36px));max-height:90vh;overflow:auto;padding:0 20px 18px;border:1px solid #dbe5ec;border-radius:14px;background:#fff;box-shadow:0 22px 75px rgba(18,45,65,.28)}
+.mailComposeHead{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;margin:0 -20px 14px;padding:15px 20px;border-bottom:1px solid #e8eef2;background:#fff}
+.mailComposeHead div{display:grid;gap:3px}.mailComposeHead span{color:#8295a3;font-size:9px;font-weight:800;letter-spacing:1px}.mailComposeHead b{color:#24465f;font-size:14px}
+.mailCompose label{display:grid;gap:6px;margin:10px 0;color:#536d7e;font-size:11px;font-weight:700}
+.mailCompose input,.mailCompose textarea{width:100%;padding:10px 11px;border:1px solid #dce6ec;border-radius:8px;background:#fbfcfd;color:#29485e;font:inherit;font-size:12px}
+.mailCompose input:focus,.mailCompose textarea:focus{outline:0;border-color:#6ba5cc;box-shadow:0 0 0 3px rgba(54,125,179,.12)}
+.mailCompose textarea{min-height:190px;resize:vertical;line-height:1.6}
+.mailComposeOptional{display:flex;justify-content:flex-end;gap:12px;margin-top:-3px}.mailComposeOptional button{padding:2px 4px;border:0;background:transparent;color:#2873a8;font-size:10px;cursor:pointer}
+.mailCompose .mailSetupActions{justify-content:flex-end;align-items:center;padding-top:12px;border-top:1px solid #edf1f4}
+.mailCompose .mailSetupActions button{font-size:11px}
+@media(max-width:1150px){.mailWorkspace{grid-template-columns:170px minmax(260px,330px) minmax(300px,1fr)}.mailReader{padding:16px}}
+@media(max-width:900px){.mailWorkspace{grid-template-columns:160px minmax(250px,1fr);height:auto;min-height:0}.mailReader{grid-column:1/-1;min-height:350px;border-top:1px solid #e8edf1}.mailMessageList{max-height:440px}}
+@media(max-width:620px){.mailTopbar{align-items:flex-start;flex-direction:column}.mailTopActions{width:100%}.mailWorkspace{grid-template-columns:1fr}.mailFolders{max-height:190px;border-right:0;border-bottom:1px solid #e8edf1}.mailFolderFooter{display:none}.mailListPane{border-right:0}.mailReader{grid-column:auto}.mailReaderToolbar{align-items:flex-start;flex-direction:column}.mailCompose{right:8px;bottom:8px;width:calc(100vw - 16px)}}
