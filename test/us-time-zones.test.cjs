@@ -22,3 +22,5 @@ test('dashboard shows only local, Pacific, Mountain, Central and Eastern live cl
   assert.match(renderer, /setInterval\(updateUsTimeZones, 1000\)/);
   assert.match(css, /\.usClockGrid/);
 });
+
+test('lead rows and CRM cards show live location-specific time zones',()=>{assert.match(renderer,/US_STATE_TIME_ZONES/);assert.match(renderer,/function leadTimeZone\(city, state\)/);assert.match(renderer,/function leadLocationTime\(city, state\)/);assert.match(renderer,/data-lead-zone/);assert.match(renderer,/updateLeadLocalTimes/);assert.match(renderer,/leadLocationTime\(r\.city, r\.state\)/);assert.match(renderer,/leadLocationTime\(row\.city, row\.state\)/);assert.match(renderer,/leadLocationTime\(lead\.city, lead\.state\)/);});
