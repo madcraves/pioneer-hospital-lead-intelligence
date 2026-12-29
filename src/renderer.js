@@ -375,7 +375,7 @@ $('nppesRows').addEventListener('click', async event => {
     callButton.disabled = true;
     try {
       const launched = await window.pioneer.chooseAndCall(number);
-      if (launched?.cancelled) { $('nppesRegistryStatus').textContent = 'Calling cancelled. Lead remains in NPPES Registry.'; return; }
+      if (launched?.cancelled) { callButton.disabled = false; $('nppesRegistryStatus').textContent = 'Calling cancelled. Lead remains in NPPES Registry.'; return; }
       await window.pioneer.setLeadCalled({ facilityId: row.dataset.id, called: true });
       $('nppesRegistryStatus').textContent = 'Call opened. Lead moved to Called Leads.';
       await refreshNppes();
@@ -797,7 +797,7 @@ $('rows').addEventListener('click', async event => {
     callButton.disabled = true;
     try {
       const launched = await window.pioneer.chooseAndCall(number);
-      if (launched?.cancelled) { setStatus('Calling cancelled. Lead remains in Healthcare Leads.'); return; }
+      if (launched?.cancelled) { callButton.disabled = false; setStatus('Calling cancelled. Lead remains in Healthcare Leads.'); return; }
       await window.pioneer.setLeadCalled({ facilityId: row.dataset.id, called: true });
       setStatus('Call opened. Lead moved to Called Leads.');
       await refresh();
