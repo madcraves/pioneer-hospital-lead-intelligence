@@ -510,3 +510,11 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
 .filterToggleIcon{display:grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border-radius:9px;font-size:19px;line-height:1}
 #databaseFilterContent.filters{margin:0;padding:14px;border:0;border-top:1px solid #e5eef0;border-radius:0;background:#fff}
 .databaseFilterPanel.filters-collapsed .databaseFilterBar{min-height:50px}
+
+
+/* Dedicated dashboard workspace */
+.dashboardPageHeading{margin:22px 0 4px;padding:0 2px;border:0;background:transparent;box-shadow:none}
+.dashboardPageHeading h2{margin:0 0 5px;color:#173e55;font-size:23px}
+.dashboardPageHeading p{margin:0;color:#718493;font-size:12px}
+#dashboardView .dashboardStatsPanel{margin:14px 0 18px}
+#dashboardView .usClockPanel{margin:0 0 22px}
