@@ -431,3 +431,21 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .leadPhoneValue{white-space:nowrap}
 #emailLeadsRows .leadPhoneActions .mailAction{width:27px;height:27px;padding:0}
 @media(max-width:760px){.leadPhoneActions{margin-left:5px}}
+
+/* Live US time-zone dashboard */
+.usClockPanel{margin:0 0 18px;padding:18px 20px;background:#fff;border:1px solid #e2eaf0;border-radius:14px;box-shadow:0 3px 14px #183e5510}
+.usClockHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:15px}
+.usClockHeading h2{margin:4px 0 5px;color:#173e55;font-size:19px}
+.usClockHeading p{margin:0;color:#718493;font-size:12px}
+.liveClockStatus{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:20px;background:#eaf7f3;color:#14745f;font-size:10px;font-weight:800;letter-spacing:.8px}
+.livePulse{width:7px;height:7px;border-radius:50%;background:#1ba783;box-shadow:0 0 0 4px #1ba78320}
+.usClockGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.usClockCard{min-width:0;padding:13px 14px;border:1px solid #e5edf1;border-radius:11px;background:linear-gradient(145deg,#fbfdfe,#f5f8fa)}
+.usClockTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.usClockTop b{font-size:12px;color:#36566a}
+.usClockTop span{padding:3px 6px;border-radius:5px;background:#e8f0f5;color:#557184;font-size:9px;font-weight:800}
+.usClockCard>strong{display:block;color:#173e55;font-size:clamp(19px,2vw,25px);font-weight:750;letter-spacing:-.7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.usClockCard>div:nth-of-type(2){margin-top:5px;color:#607889;font-size:10px}
+.usClockCard>small{display:block;margin-top:6px;color:#8a9aa5;font-size:9px}
+@media(max-width:1100px){.usClockGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.usClockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.usClockPanel{padding:14px}.usClockCard{padding:11px}.usClockHeading h2{font-size:16px}}
