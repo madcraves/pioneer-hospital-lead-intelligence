@@ -43,6 +43,12 @@ test('captures only explicit NPPES Sole Proprietor Yes/No values', () => {
   assert.equal(unknown.sole_proprietor, '');
 });
 
+test('normalizes nationwide NPPES records using the returned practice state', () => {
+  const record = normalizeNppesLeadRow({ number: '1234567890', enumeration_type: 'NPI-1', basic: { first_name: 'Jane', last_name: 'Nationwide' }, addresses: [{ address_purpose: 'LOCATION', city: 'Austin', state: 'TX' }], taxonomies: [{ primary: true, code: '207Q00000X', desc: 'Family Medicine' }] }, '', '2026-12-24T00:00:00.000Z');
+  assert.equal(record.state, 'TX');
+  assert.equal(isValidNppesLeadRecord(record), true);
+});
+
 test('rejects incomplete NPPES leads', () => {
   assert.equal(normalizeNppesLeadRow({ number: '123', basic: {}, taxonomies: [] }, 'TX', 'now'), null);
   assert.equal(isValidNppesLeadRecord(null), false);
