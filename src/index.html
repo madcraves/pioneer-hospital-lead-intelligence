@@ -14,7 +14,7 @@
       <button class="nav active" data-view="dashboard" aria-label="Dashboard" title="Dashboard"><span class="navIcon" aria-hidden="true">▦</span><span class="navLabel">Dashboard</span></button>
       <button class="nav" data-view="database" aria-label="Healthcare Leads" title="Healthcare Leads"><span class="navIcon" aria-hidden="true">▦</span><span class="navLabel">Healthcare Leads</span></button>
       <button class="nav" data-view="saved" aria-label="Saved Leads" title="Saved Leads"><span class="navIcon" aria-hidden="true">★</span><span class="navLabel">Saved Leads</span></button>
-      <button class="nav" data-view="called" aria-label="Called Leads" title="Called Leads"><span class="navIcon" aria-hidden="true">☎</span><span class="navLabel">Called Leads</span></button>
+      <button class="nav" data-view="called" aria-label="Dialed Leads" title="Dialed Leads"><span class="navIcon" aria-hidden="true">☎</span><span class="navLabel">Dialed Leads</span></button>
       <button class="nav" data-view="crm" aria-label="CRM Pipeline" title="CRM Pipeline"><span class="navIcon" aria-hidden="true">▥</span><span class="navLabel">CRM Pipeline</span></button>
       <button class="nav" data-view="emailLeads" aria-label="Email Leads" title="Email Leads"><span class="navIcon" aria-hidden="true">✉</span><span class="navLabel">Email Leads</span></button>
       <button class="nav" data-view="nppes" aria-label="Official NPPES Registry" title="Official NPPES Registry"><span class="navIcon" aria-hidden="true">▤</span><span class="navLabel">Official NPPES Registry</span></button>
@@ -86,7 +86,7 @@
     </section>
 
     <section id="calledView" class="view panel hidden">
-      <div class="panelhead"><div><h2>Called Leads</h2><p>Leads whose Call button successfully opened your selected dialer.</p></div><div class="exportActions"><span id="calledLeadsCount" class="status">Loading called leads…</span><button id="refreshCalledLeadsBtn" class="secondary">↻ Refresh</button></div></div>
+      <div class="panelhead"><div><h2>Dialed Leads</h2><p>Leads for which your selected dialer was successfully opened.</p></div><div class="exportActions"><span id="calledLeadsCount" class="status">Loading called leads…</span><button id="refreshCalledLeadsBtn" class="secondary">↻ Refresh</button></div></div>
       <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Source</th><th>Call initiated</th><th>Source ID</th><th>Actions</th></tr></thead><tbody id="calledLeadsRows"><tr><td colspan="7" class="empty">Loading called leads…</td></tr></tbody></table></div>
       <div class="notice">A lead moves here when its calling app is launched. This records that the dialer opened; it does not claim that the conversation was completed.</div>
     </section>
