@@ -170,9 +170,12 @@
     </section>
 
 
-    <section id="mailboxView" class="view panel hidden">
-      <div class="panelhead"><div><h2>Mailbox</h2><p>Connect your email account to send, receive and manage messages inside Pioneer Billing.</p></div><div class="exportActions"><button id="composeEmailBtn" class="primary">＋ Compose email</button><button id="refreshMailboxBtn" class="secondary">↻ Refresh</button><button id="mailManageAccountBtn" class="secondary hidden">Manage account</button></div></div>
-      <div id="mailboxStatus" class="status">Checking mailbox connection…</div>
+    <section id="mailboxView" class="view mailboxView hidden">
+      <header class="mailTopbar">
+        <div class="mailBrand"><div class="mailBrandIcon">✉</div><div><h2>Mailbox</h2><p>Professional email workspace</p></div></div>
+        <div class="mailTopActions"><button id="composeEmailBtn" class="primary">＋ New message</button><button id="refreshMailboxBtn" class="secondary">↻ Sync</button><button id="mailManageAccountBtn" class="secondary hidden">⚙ Account</button></div>
+      </header>
+      <div id="mailboxStatus" class="mailConnectionStatus">Checking mailbox connection…</div>
       <div id="mailboxSetup" class="settingsCard hidden">
         <h3>Connect an email account</h3>
         <p>Hostinger Mail is prefilled. You can also use another provider that supports standard IMAP and SMTP. Your password is encrypted using Windows secure storage.</p>
@@ -185,25 +188,45 @@
           <label>SMTP server<input id="mailSmtpHost" value="smtp.hostinger.com"></label>
           <label>SMTP port<input id="mailSmtpPort" type="number" value="465"></label>
         </div>
-        <div class="mailSetupActions"><button id="saveMailboxBtn" class="primary">Save & connect</button><button id="testMailboxBtn" class="secondary">Test connection</button><button id="disconnectMailboxBtn" class="secondary">Disconnect</button></div>
+        <div class="mailSetupActions"><button id="saveMailboxBtn" class="primary">Connect mailbox</button><button id="testMailboxBtn" class="secondary">Test connection</button><button id="disconnectMailboxBtn" class="secondary">Disconnect</button></div>
         <small class="muted">Hostinger defaults: IMAP 993 SSL/TLS, SMTP 465 SSL/TLS. Port 587 uses STARTTLS. Use the full mailbox email as username. Mail provider may require an app-specific password.</small>
       </div>
       <div id="mailWorkspace" class="mailWorkspace hidden">
-        <aside class="mailFolders"><h3>Folders</h3><div id="mailFolderList"></div></aside>
-        <div class="mailListPane"><div class="mailPaneHeading"><b id="mailFolderTitle">Inbox</b><span id="mailCount">0 messages</span></div><div class="mailSearchBar"><input id="mailSearchInput" type="search" maxlength="120" placeholder="Search sender, subject or message" aria-label="Search mailbox"><button id="mailSearchBtn" class="secondary">Search</button><label><input id="mailUnreadOnly" type="checkbox"> Unread only</label></div><div id="mailMessageList" class="mailMessageList"><div class="empty">Choose a folder to load messages.</div></div><div class="mailPager"><button id="mailPrevPage" class="secondary" disabled>Newer</button><span id="mailPageInfo">Page 1</span><button id="mailNextPage" class="secondary" disabled>Older</button></div></div>
-        <article class="mailReader"><div id="mailReaderEmpty" class="empty">Select an email to read it.</div><div id="mailReaderContent" class="hidden"><h2 id="mailReadSubject"></h2><div id="mailReadMeta" class="mailReadMeta"></div><div class="mailReadActions"><button id="replyMailBtn" class="secondary">Reply</button><button id="forwardMailBtn" class="secondary">Forward</button><button id="archiveMailBtn" class="secondary">Archive</button><button id="trashMailBtn" class="secondary">Delete</button><button id="markUnreadMailBtn" class="secondary">Mark unread</button></div><div id="mailReadAttachments" class="mailReadAttachments"></div><pre id="mailReadBody" class="mailReadBody"></pre></div></article>
+        <aside class="mailFolders">
+          <div class="mailFolderHeader"><span>MAILBOX</span><button id="mailManageAccountBtnInline" class="mailIconButton" type="button" title="Manage account">⚙</button></div>
+          <div id="mailFolderList"></div>
+          <div class="mailFolderFooter"><span class="mailSecureDot"></span> Connected securely</div>
+        </aside>
+        <section class="mailListPane">
+          <div class="mailListToolbar"><div><h3 id="mailFolderTitle">Inbox</h3><span id="mailCount">0 messages</span></div><button id="mailRefreshListBtn" class="mailIconButton" title="Refresh folder">↻</button></div>
+          <div class="mailSearchBar"><span aria-hidden="true">⌕</span><input id="mailSearchInput" type="search" maxlength="120" placeholder="Search mail" aria-label="Search mailbox"><button id="mailSearchBtn" class="mailIconButton" title="Search">↵</button></div>
+          <div class="mailQuickFilters"><label><input id="mailUnreadOnly" type="checkbox"> Unread only</label><span id="mailSortLabel">Newest first</span></div>
+          <div id="mailMessageList" class="mailMessageList"><div class="empty">Choose a folder to load messages.</div></div>
+          <div class="mailPager"><button id="mailPrevPage" class="secondary" disabled>← Newer</button><span id="mailPageInfo">Page 1</span><button id="mailNextPage" class="secondary" disabled>Older →</button></div>
+        </section>
+        <article class="mailReader">
+          <div id="mailReaderEmpty" class="mailReaderEmpty"><div class="mailEmptyIcon">✉</div><h3>Your inbox, in focus</h3><p>Select a message to read it here.</p></div>
+          <div id="mailReaderContent" class="hidden">
+            <div class="mailReaderToolbar"><div class="mailReaderToolbarLabel">MESSAGE</div><div class="mailReadActions"><button id="replyMailBtn" class="secondary">↩ Reply</button><button id="forwardMailBtn" class="secondary">Forward ↗</button><button id="archiveMailBtn" class="mailIconButton" title="Archive">▣</button><button id="trashMailBtn" class="mailIconButton" title="Delete">⌫</button><button id="markUnreadMailBtn" class="mailIconButton" title="Mark unread">●</button></div></div>
+            <h2 id="mailReadSubject"></h2><div id="mailReadMeta" class="mailReadMeta"></div>
+            <div id="mailReadAttachments" class="mailReadAttachments"></div>
+            <pre id="mailReadBody" class="mailReadBody"></pre>
+          </div>
+        </article>
       </div>
       <div class="settingsCard mailHealthCard"><div class="panelhead"><div><h3>Email deliverability health</h3><p>Check public DNS records that help receiving providers authenticate your domain.</p></div><button id="checkMailHealthBtn" class="secondary">Check SPF / DKIM / DMARC</button></div><div id="mailHealthResults" class="muted">Connect a mailbox to run the domain checks.</div><small class="muted">These checks improve configuration visibility; no email app can guarantee inbox placement.</small></div>
       <div id="mailCompose" class="mailCompose hidden">
-        <div class="mailComposeHead"><b>New message</b><button id="closeComposeBtn" class="secondary">Close</button></div>
+        <div class="mailComposeHead"><div><span>NEW MESSAGE</span><b>Compose email</b></div><button id="closeComposeBtn" class="mailIconButton" title="Close">×</button></div>
         <label>To<input id="composeTo" type="text" placeholder="recipient@example.com"></label>
-        <label>Subject<input id="composeSubject" type="text" maxlength="998" placeholder="Subject"></label>
-        <label>Message<textarea id="composeBody" rows="9" placeholder="Write your email…"></textarea></label>
+        <div class="mailComposeOptional"><button id="toggleCcBtn" type="button">Cc</button><button id="toggleBccBtn" type="button">Bcc</button></div>
+        <label id="composeCcWrap" class="hidden">Cc<input id="composeCc" type="text" placeholder="carbon copy recipients"></label>
+        <label id="composeBccWrap" class="hidden">Bcc<input id="composeBcc" type="text" placeholder="blind carbon copy recipients"></label>
+        <label>Subject<input id="composeSubject" type="text" maxlength="998" placeholder="Add a subject"></label>
+        <label>Message<textarea id="composeBody" rows="10" placeholder="Write your message…"></textarea></label>
         <div id="composeAttachments" class="muted">No attachments selected.</div>
-        <div class="mailSetupActions"><button id="attachMailFilesBtn" class="secondary">Attach files</button><button id="saveMailDraftBtn" class="secondary">Save draft</button><button id="sendMailBtn" class="primary">Send email</button></div>
+        <div class="mailSetupActions"><button id="attachMailFilesBtn" class="secondary">＋ Attach files</button><button id="saveMailDraftBtn" class="secondary">Save draft</button><button id="sendMailBtn" class="primary">Send email ↗</button></div>
       </div>
-    </section>
-    <section id="settingsView" class="view panel hidden">
+    </section>    <section id="settingsView" class="view panel hidden">
       <div class="panelhead"><div><h2>Settings & integrations</h2><p>Configure your Google Maps Platform connection</p></div></div>
       <div class="settingsCard">
         <h3>Application & database management</h3>
