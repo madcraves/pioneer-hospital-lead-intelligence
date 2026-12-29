@@ -1034,7 +1034,7 @@ $('mailFolderList').addEventListener('click', event => {
 });
 function resetAndSearchMailbox() { currentMailOffset = 0; loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); }
 $('mailSearchBtn').addEventListener('click', resetAndSearchMailbox);
-$('mailRefreshListBtn').addEventListener('click', () => loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }));
+
 $('mailSearchInput').addEventListener('keydown', event => { if (event.key === 'Enter') resetAndSearchMailbox(); });
 $('mailUnreadOnly').addEventListener('change', resetAndSearchMailbox);
 $('mailPrevPage').addEventListener('click', () => { currentMailOffset = Math.max(0, currentMailOffset - MAIL_PAGE_SIZE); loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
