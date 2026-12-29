@@ -103,7 +103,7 @@ $('sidebarToggle').addEventListener('click', () => applySidebarCollapsed(!docume
 $('toggleClockPanel').addEventListener('click', () => applyClockCollapsed(!$('usTimeZones').classList.contains('clock-collapsed')));
 $('toggleDashboardStats').addEventListener('click', () => applyDashboardStatsCollapsed(!$('dashboardStats').classList.contains('stats-collapsed')));
 
-function setStatus(message) { $('status').textContent = message; }
+function setStatus(message) { $('status').textContent = message; const settingsStatus = $('settingsActionStatus'); if (settingsStatus) settingsStatus.textContent = message; }
 function showView(name) {
   currentView = name;
   const panelView = name === 'saved' ? 'database' : name;
