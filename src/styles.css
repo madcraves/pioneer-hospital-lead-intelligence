@@ -483,3 +483,16 @@ body.sidebar-collapsed .navIcon{flex-basis:auto;width:26px;font-size:19px}
 body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fixed;left:86px;z-index:2000;padding:8px 11px;border-radius:7px;background:#102442;color:#fff;font-size:12px;white-space:nowrap;box-shadow:0 5px 18px #10244230;pointer-events:none}
 @media(max-width:1150px){body.sidebar-collapsed main{margin-left:78px}}
 @media(max-width:650px){.clockHeadingActions{gap:6px}.compactToggle{padding:7px 9px}.usClockHeading{align-items:center}}
+
+
+/* Collapsible Healthcare Leads overview */
+.dashboardStatsPanel{display:block;padding:17px 19px 19px;margin:24px 0 18px;background:#fff;border:1px solid #e2eaf0;border-radius:14px;box-shadow:0 3px 14px #183e550a}
+.dashboardStatsHeading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.dashboardStatsHeading h2{margin:3px 0 4px;color:#173e55;font-size:17px}
+.dashboardStatsHeading p{margin:0;color:#718493;font-size:11px}
+.dashboardStatsPanel .statsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.dashboardStatsPanel .statsGrid article{margin:0;padding:15px 17px;min-width:0}
+.dashboardStatsPanel.stats-collapsed{padding-bottom:16px}
+.dashboardStatsPanel.stats-collapsed .dashboardStatsHeading{margin-bottom:0}
+.dashboardStatsPanel.stats-collapsed .statsGrid{display:none}
+@media(max-width:760px){.dashboardStatsPanel{padding:14px}.dashboardStatsPanel .statsGrid{grid-template-columns:1fr}.dashboardStatsHeading{align-items:flex-start}.dashboardStatsHeading h2{font-size:16px}}
