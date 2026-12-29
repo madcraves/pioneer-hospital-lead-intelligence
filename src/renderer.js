@@ -98,6 +98,23 @@ function applyClockCollapsed(collapsed) {
 }
 applySidebarCollapsed(getCollapsedPreference('pioneer.sidebarCollapsed'));
 applyClockCollapsed(getCollapsedPreference('pioneer.clockCollapsed'));
+function applyDatabaseFiltersCollapsed(collapsed) {
+  const panel = $('databaseFilterPanel');
+  const content = $('databaseFilterContent');
+  const button = $('toggleDatabaseFilters');
+  if (!panel || !content || !button) return;
+  panel.classList.toggle('filters-collapsed', collapsed);
+  content.classList.toggle('hidden', collapsed);
+  button.setAttribute('aria-expanded', String(!collapsed));
+  button.setAttribute('aria-label', collapsed ? 'Expand database filters' : 'Collapse database filters');
+  button.title = collapsed ? 'Show filters' : 'Hide filters';
+  button.querySelector('span').textContent = collapsed ? '☷' : '×';
+  setCollapsedPreference('pioneer.databaseFiltersCollapsed', collapsed);
+}
+applyDatabaseFiltersCollapsed(getCollapsedPreference('pioneer.databaseFiltersCollapsed') !== false);
+$('toggleDatabaseFilters').addEventListener('click', () => {
+  applyDatabaseFiltersCollapsed(!$('databaseFilterPanel').classList.contains('filters-collapsed'));
+});
 applyDashboardStatsCollapsed(getCollapsedPreference('pioneer.dashboardStatsCollapsed'));
 $('sidebarToggle').addEventListener('click', () => applySidebarCollapsed(!document.body.classList.contains('sidebar-collapsed')));
 $('toggleClockPanel').addEventListener('click', () => applyClockCollapsed(!$('usTimeZones').classList.contains('clock-collapsed')));
