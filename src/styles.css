@@ -496,3 +496,8 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
 .dashboardStatsPanel.stats-collapsed .dashboardStatsHeading{margin-bottom:0}
 .dashboardStatsPanel.stats-collapsed .statsGrid{display:none}
 @media(max-width:760px){.dashboardStatsPanel{padding:14px}.dashboardStatsPanel .statsGrid{grid-template-columns:1fr}.dashboardStatsHeading{align-items:flex-start}.dashboardStatsHeading h2{font-size:16px}}
+
+
+/* Settings management actions */
+.settingsActions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 12px}
+.settingsActions button{min-height:38px}
