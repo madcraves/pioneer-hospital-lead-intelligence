@@ -104,6 +104,8 @@ function initDb() {
   if (!hospitalColumns.has('contact_email')) db.exec("ALTER TABLE hospitals ADD COLUMN contact_email TEXT NOT NULL DEFAULT ''");
   if (!hospitalColumns.has('contact_verified_at')) db.exec("ALTER TABLE hospitals ADD COLUMN contact_verified_at TEXT");
   if (!hospitalColumns.has('is_saved')) db.exec('ALTER TABLE hospitals ADD COLUMN is_saved INTEGER NOT NULL DEFAULT 0');
+  if (!hospitalColumns.has('is_called')) db.exec('ALTER TABLE hospitals ADD COLUMN is_called INTEGER NOT NULL DEFAULT 0');
+  if (!hospitalColumns.has('called_at')) db.exec('ALTER TABLE hospitals ADD COLUMN called_at TEXT');
   if (!hospitalColumns.has('discovered_emails')) db.exec("ALTER TABLE hospitals ADD COLUMN discovered_emails TEXT NOT NULL DEFAULT '[]'");
   if (!hospitalColumns.has('email_source_url')) db.exec("ALTER TABLE hospitals ADD COLUMN email_source_url TEXT NOT NULL DEFAULT ''");
 }
@@ -357,6 +359,8 @@ function hospitalFilter(filters = {}) {
   else if (filters.followUp === 'none') clauses.push("(follow_up_date IS NULL OR follow_up_date='')");
   if (filters.source) { clauses.push('source=@source'); params.source = String(filters.source).slice(0,100); }
   if (filters.savedOnly === true) clauses.push('is_saved=1');
+  if (filters.calledOnly === true) clauses.push('is_called=1');
+  else clauses.push('is_called=0');
   const importMonth = String(filters.importMonth || '');
   if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
   const freshnessDays = Number(filters.freshnessDays);
@@ -421,6 +425,8 @@ function nppesRegistryFilter(filters = {}) {
   const city = String(filters.city || '').trim().slice(0, 80);
   const category = String(filters.category || '').trim().toLowerCase();
   const specialty = String(filters.specialty || '').trim().slice(0, 80);
+  if (filters.calledOnly === true) clauses.push('is_called=1');
+  else clauses.push('is_called=0');
   const importMonth = String(filters.importMonth || '');
   if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
   if (state && US_STATES.some(([code]) => code === state)) { clauses.push('state=@state'); params.state = state; }
@@ -585,6 +591,23 @@ function registerIpc() {
     return queryHospitals(request, request.limit, request.offset);
   });
   ipcMain.handle('hospitals:count', (event, filters) => { assertTrustedSender(event); return countHospitals(filters || {}); });
+  ipcMain.handle('hospitals:set-called', (event, input) => {
+    assertTrustedSender(event);
+    const id = String(input?.facilityId || '').trim();
+    const called = input?.called === true;
+    if (!isValidFacilityId(id)) throw new Error('Invalid hospital record ID.');
+    const lead = db.prepare('SELECT facility_name FROM hospitals WHERE facility_id=?').get(id);
+    if (!lead) throw new Error('Hospital record was not found.');
+    const update = db.prepare('UPDATE hospitals SET is_called=?,called_at=? WHERE facility_id=?').run(called ? 1 : 0, called ? new Date().toISOString() : null, id);
+    if (!update.changes) throw new Error('Hospital record was not updated.');
+    if (called) db.prepare("INSERT INTO lead_activities(facility_id,activity_type,subject,details,outcome) VALUES (?,'Call','Call initiated','Dialer opened from the lead record.','Dialer launched')").run(id);
+    else db.prepare("INSERT INTO lead_activities(facility_id,activity_type,subject,details,outcome) VALUES (?,'Note','Lead restored','Lead moved back to active leads.','Restored')").run(id);
+    return { called, calledAt: called ? db.prepare('SELECT called_at FROM hospitals WHERE facility_id=?').get(id).called_at : null };
+  });
+  ipcMain.handle('hospitals:called-list', event => {
+    assertTrustedSender(event);
+    return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,phone,hospital_type,source,contact_email,called_at,lead_status,lead_notes FROM hospitals WHERE is_called=1 ORDER BY called_at DESC,facility_name LIMIT 10000`).all();
+  });
   ipcMain.handle('hospitals:set-saved', (event, input) => {
     assertTrustedSender(event);
     const id = String(input?.facilityId || '').trim();
@@ -703,7 +726,7 @@ function registerIpc() {
   });
   ipcMain.handle('crm:pipeline', event => {
     assertTrustedSender(event);
-    return db.prepare(`SELECT facility_id,facility_name,city,state,phone,contact_email,lead_status,follow_up_date,${LEAD_SCORE_SQL} AS lead_score FROM hospitals ORDER BY CASE lead_status WHEN 'New' THEN 1 WHEN 'Qualified' THEN 2 WHEN 'Contacted' THEN 3 WHEN 'Meeting Booked' THEN 4 WHEN 'Proposal Sent' THEN 5 WHEN 'Won' THEN 6 WHEN 'Lost' THEN 7 ELSE 8 END, lead_score DESC, facility_name LIMIT 3000`).all();
+    return db.prepare(`SELECT facility_id,facility_name,city,state,phone,contact_email,lead_status,follow_up_date,${LEAD_SCORE_SQL} AS lead_score FROM hospitals WHERE is_called=0 ORDER BY CASE lead_status WHEN 'New' THEN 1 WHEN 'Qualified' THEN 2 WHEN 'Contacted' THEN 3 WHEN 'Meeting Booked' THEN 4 WHEN 'Proposal Sent' THEN 5 WHEN 'Won' THEN 6 WHEN 'Lost' THEN 7 ELSE 8 END, lead_score DESC, facility_name LIMIT 3000`).all();
   });
   ipcMain.handle('crm:activities', (event, input) => {
     assertTrustedSender(event); const id = String(input?.facilityId || '').trim();
