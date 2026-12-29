@@ -77,6 +77,14 @@ function initDb() {
     CREATE TABLE IF NOT EXISTS google_saved_places (
       place_id TEXT PRIMARY KEY, saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS email_leads (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, facility_id TEXT NOT NULL DEFAULT '',
+      lead_name TEXT NOT NULL DEFAULT '', organization TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL, email_normalized TEXT NOT NULL UNIQUE, phone TEXT NOT NULL DEFAULT '',
+      source TEXT NOT NULL DEFAULT 'Manual', source_url TEXT NOT NULL DEFAULT '',
+      added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, notes TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_email_leads_added ON email_leads(added_at DESC);
     CREATE TABLE IF NOT EXISTS lead_activities (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       facility_id TEXT NOT NULL,
@@ -98,6 +106,29 @@ function initDb() {
   if (!hospitalColumns.has('is_saved')) db.exec('ALTER TABLE hospitals ADD COLUMN is_saved INTEGER NOT NULL DEFAULT 0');
   if (!hospitalColumns.has('discovered_emails')) db.exec("ALTER TABLE hospitals ADD COLUMN discovered_emails TEXT NOT NULL DEFAULT '[]'");
   if (!hospitalColumns.has('email_source_url')) db.exec("ALTER TABLE hospitals ADD COLUMN email_source_url TEXT NOT NULL DEFAULT ''");
+}
+function saveEmailLead(input = {}) {
+  const email = String(input.email || '').trim().toLowerCase();
+  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return false;
+  db.prepare(`INSERT INTO email_leads(facility_id,lead_name,organization,email,email_normalized,phone,source,source_url,notes)
+    VALUES (@facility_id,@lead_name,@organization,@email,@email_normalized,@phone,@source,@source_url,@notes)
+    ON CONFLICT(email_normalized) DO UPDATE SET
+      facility_id=CASE WHEN email_leads.facility_id='' THEN excluded.facility_id ELSE email_leads.facility_id END,
+      lead_name=CASE WHEN email_leads.lead_name='' THEN excluded.lead_name ELSE email_leads.lead_name END,
+      organization=CASE WHEN email_leads.organization='' THEN excluded.organization ELSE email_leads.organization END,
+      phone=CASE WHEN email_leads.phone='' THEN excluded.phone ELSE email_leads.phone END,
+      source_url=CASE WHEN email_leads.source_url='' THEN excluded.source_url ELSE email_leads.source_url END`).run({
+        facility_id:String(input.facilityId || '').slice(0,120), lead_name:String(input.name || '').slice(0,200),
+        organization:String(input.organization || '').slice(0,200), email, email_normalized:email,
+        phone:String(input.phone || '').slice(0,40), source:String(input.source || 'Manual').slice(0,100),
+        source_url:String(input.sourceUrl || '').slice(0,500), notes:String(input.notes || '').slice(0,2000)
+      });
+  return true;
+}
+function syncHospitalEmailLead(facilityId, email, source = 'Healthcare lead database', sourceUrl = '') {
+  const lead = db.prepare('SELECT facility_name,phone FROM hospitals WHERE facility_id=?').get(facilityId);
+  if (!lead || !email) return false;
+  return saveEmailLead({facilityId,name:lead.facility_name,organization:lead.facility_name,phone:lead.phone,email,source,sourceUrl});
 }
 async function fetchCmsRows() {
   const headers = {
@@ -646,7 +677,22 @@ function registerIpc() {
     const serialized = JSON.stringify(emails);
     const primary = lead.contact_email || emails[0] || '';
     db.prepare('UPDATE hospitals SET discovered_emails=?,email_source_url=?,contact_email=CASE WHEN COALESCE(contact_email,\'\')=\'\' THEN ? ELSE contact_email END WHERE facility_id=?').run(serialized, sourceUrl, primary, id);
+    for (const email of emails) syncHospitalEmailLead(id,email,'Public website discovery',sourceUrl);
     return { facilityId: id, emails, primaryEmail: primary, pagesChecked: visited.size, sourceUrl };
+  });
+  ipcMain.handle('email-leads:list', (event, input) => {
+    assertTrustedSender(event);
+    const search = String(input?.search || '').trim().slice(0,120);
+    const where = search ? "WHERE email LIKE @search OR lead_name LIKE @search OR organization LIKE @search OR phone LIKE @search" : "";
+    return db.prepare(`SELECT id,facility_id,lead_name,organization,email,phone,source,source_url,added_at,notes FROM email_leads ${where} ORDER BY added_at DESC,id DESC LIMIT 10000`).all(search ? {search:'%'+search+'%'} : {});
+  });
+  ipcMain.handle('email-leads:add', (event, input) => {
+    assertTrustedSender(event);
+    const email = String(input?.email || '').trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw new Error('Enter a valid email address.');
+    if (String(input?.name || '').length > 200 || String(input?.organization || '').length > 200 || String(input?.phone || '').length > 40 || String(input?.notes || '').length > 2000) throw new Error('Email lead details exceed the allowed length.');
+    saveEmailLead({...input,email,source:input?.source || 'Manual'});
+    return {saved:true};
   });
   ipcMain.handle('crm:pipeline', event => {
     assertTrustedSender(event);
@@ -686,6 +732,7 @@ function registerIpc() {
     const previous = db.prepare('SELECT lead_status FROM hospitals WHERE facility_id=?').get(id);
     const result = db.prepare('UPDATE hospitals SET lead_status=?,lead_notes=?,follow_up_date=?,contact_email=?,website=CASE WHEN ?=\'\' THEN website ELSE ? END WHERE facility_id=?').run(status, notes, followUpDate || null, contactEmail, website, website, id);
     if (!result.changes) throw new Error('Hospital record was not found.');
+    if (contactEmail) syncHospitalEmailLead(id,contactEmail,'Contact email saved');
     if (previous && previous.lead_status !== status) db.prepare('INSERT INTO lead_activities(facility_id,activity_type,subject,details) VALUES (?,?,?,?)').run(id,'Status change',`Status: ${previous.lead_status} → ${status}`,`Lead moved from ${previous.lead_status} to ${status}.`);
     return { saved: true };
   });
