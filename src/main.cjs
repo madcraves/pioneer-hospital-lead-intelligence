@@ -257,7 +257,7 @@ async function searchNppesLeads(input = {}) {
   const city = String(input.city || '').trim().slice(0, 80);
   const specialty = String(input.specialty || '').trim().slice(0, 80);
   if (!['clinic', 'doctor'].includes(category)) throw new Error('Choose Clinic or Individual Doctor.');
-  if (!US_STATES.some(([code]) => code === state)) throw new Error('Choose a valid US state or DC.');
+  if (state !== 'ALL' && !US_STATES.some(([code]) => code === state)) throw new Error('Choose a valid US state, DC, or All States.');
   if (city && city.length < 2) throw new Error('Enter at least two characters for the city.');
   if (category === 'doctor' && specialty.length < 2) throw new Error('Choose or enter a physician specialty, such as Family Medicine.');
   const enumerationType = category === 'clinic' ? 'NPI-2' : 'NPI-1';
@@ -269,7 +269,7 @@ async function searchNppesLeads(input = {}) {
     url.searchParams.set('version', '2.1');
     url.searchParams.set('enumeration_type', enumerationType);
     url.searchParams.set('taxonomy_description', taxonomy);
-    url.searchParams.set('state', state);
+    if (state !== 'ALL') url.searchParams.set('state', state);
     if (city) url.searchParams.set('city', city);
     url.searchParams.set('limit', '200');
     url.searchParams.set('skip', String(skip));
@@ -387,7 +387,7 @@ async function searchCmsClinicians(input = {}) {
   const maxRows = 20000, pageSize = 2000;
   try {
     for (let offset = 0; offset < maxRows; offset += pageSize) {
-      const page = await fetchCmsCliniciansPage({ state, specialty, offset, size: pageSize });
+      const page = await fetchCmsCliniciansPage({ state: state === 'ALL' ? '' : state, specialty, offset, size: pageSize });
       pages++; total = page.total || total; fetched += page.rows.length;
       for (const row of page.rows) {
         const record = normalizeCmsClinicianRow(row, importedAt);
@@ -432,7 +432,7 @@ function nppesRegistryFilter(filters = {}) {
   else clauses.push('is_called=0');
   const importMonth = String(filters.importMonth || '');
   if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
-  if (state && US_STATES.some(([code]) => code === state)) { clauses.push('state=@state'); params.state = state; }
+  if (state && state !== 'ALL' && US_STATES.some(([code]) => code === state)) { clauses.push('state=@state'); params.state = state; }
   if (city) { clauses.push('city LIKE @city'); params.city = '%' + city + '%'; }
   if (category === 'clinic') { clauses.push("ownership='NPI-2'"); clauses.push("hospital_type LIKE '%Clinic/Center%'"); }
   else if (category === 'doctor') {
@@ -445,7 +445,7 @@ function queryNppesRegistry(filters = {}, limit = 200, offset = 0) {
   const { where, params } = nppesRegistryFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,sole_proprietor,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,discovered_emails,email_source_url,
+  const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,taxonomy_code,ownership,sole_proprietor,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,discovered_emails,email_source_url,
     ${LEAD_SCORE_SQL} AS lead_score
     FROM hospitals ` + where + ' ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset';
   return db.prepare(sql).all({ ...params, rowLimit, rowOffset });
