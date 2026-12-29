@@ -58,7 +58,7 @@ function initDb() {
     CREATE TABLE IF NOT EXISTS hospitals (
       facility_id TEXT PRIMARY KEY, facility_name TEXT NOT NULL, address TEXT, city TEXT,
       state TEXT, zip_code TEXT, county TEXT, phone TEXT, hospital_type TEXT, taxonomy_code TEXT NOT NULL DEFAULT '',
-      ownership TEXT, rating TEXT, website TEXT,
+      ownership TEXT, sole_proprietor TEXT NOT NULL DEFAULT '', rating TEXT, website TEXT,
       source TEXT NOT NULL DEFAULT 'CMS Hospital General Information',
       source_updated_at TEXT, imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -98,6 +98,7 @@ function initDb() {
     CREATE INDEX IF NOT EXISTS idx_lead_activities_lead_date ON lead_activities(facility_id,created_at DESC);
   `);
   const hospitalColumns = new Set(db.pragma('table_info(hospitals)').map(column => column.name));
+  if (!hospitalColumns.has('sole_proprietor')) db.exec("ALTER TABLE hospitals ADD COLUMN sole_proprietor TEXT NOT NULL DEFAULT ''");
   if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
   if (!hospitalColumns.has('lead_notes')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_notes TEXT NOT NULL DEFAULT ''");
   if (!hospitalColumns.has('follow_up_date')) db.exec("ALTER TABLE hospitals ADD COLUMN follow_up_date TEXT");
@@ -295,11 +296,11 @@ async function searchNppesLeads(input = {}) {
   const existingCount = Number(db.prepare(`SELECT COUNT(*) AS count FROM hospitals WHERE facility_id IN (${uniqueRecords.map(() => '?').join(',')})`).get(...uniqueRecords.map(record => record.facility_id)).count || 0);
   const newRecords = uniqueRecords.length - existingCount;
   const upsert = db.prepare(`INSERT INTO hospitals
-    (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,taxonomy_code,ownership,rating,website,source,source_updated_at)
-    VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@taxonomy_code,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
+    (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,taxonomy_code,ownership,sole_proprietor,rating,website,source,source_updated_at)
+    VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@taxonomy_code,@ownership,@sole_proprietor,@rating,@website,'NPPES NPI Registry',@source_updated_at)
     ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
     city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
-    hospital_type=excluded.hospital_type,taxonomy_code=excluded.taxonomy_code,ownership=excluded.ownership,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+    hospital_type=excluded.hospital_type,taxonomy_code=excluded.taxonomy_code,ownership=excluded.ownership,sole_proprietor=excluded.sole_proprietor,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
   const saved = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(uniqueRecords);
   return { saved, newRecords, refreshedRecords: saved - newRecords, duplicatesInResponse, fetched, total, capped: total > 1200, category, taxonomy, state, city };
 }
@@ -360,6 +361,7 @@ function hospitalFilter(filters = {}) {
   else if (filters.followUp === 'none') clauses.push("(follow_up_date IS NULL OR follow_up_date='')");
   if (filters.source) { clauses.push('source=@source'); params.source = String(filters.source).slice(0,100); }
   if (filters.savedOnly === true) clauses.push('is_saved=1');
+  if (filters.soleProprietorOnly === true) clauses.push("sole_proprietor='YES'");
   if (filters.calledOnly === true) clauses.push('is_called=1');
   else clauses.push('is_called=0');
   const importMonth = String(filters.importMonth || '');
@@ -443,7 +445,7 @@ function queryNppesRegistry(filters = {}, limit = 200, offset = 0) {
   const { where, params } = nppesRegistryFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,discovered_emails,email_source_url,
+  const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,sole_proprietor,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,discovered_emails,email_source_url,
     ${LEAD_SCORE_SQL} AS lead_score
     FROM hospitals ` + where + ' ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset';
   return db.prepare(sql).all({ ...params, rowLimit, rowOffset });
@@ -592,6 +594,7 @@ function registerIpc() {
     return queryHospitals(request, request.limit, request.offset);
   });
   ipcMain.handle('hospitals:count', (event, filters) => { assertTrustedSender(event); return countHospitals(filters || {}); });
+  ipcMain.handle('hospitals:sole-proprietors:count', event => { assertTrustedSender(event); return Number(db.prepare("SELECT COUNT(*) AS count FROM hospitals WHERE sole_proprietor='YES' AND is_called=0").get().count || 0); });
   ipcMain.handle('hospitals:set-called', (event, input) => {
     assertTrustedSender(event);
     const id = String(input?.facilityId || '').trim();
