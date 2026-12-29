@@ -26,6 +26,7 @@ function normalizeNpiLookupResult(item) {
   const taxonomies = (Array.isArray(item.taxonomies) ? item.taxonomies : []).map(taxonomy => ({
     code: String(taxonomy.code || ''),
     description: String(taxonomy.desc || ''),
+    specialty: String(taxonomy.desc || 'Specialty not reported'),
     primary: Boolean(taxonomy.primary),
     license: String(taxonomy.license || ''),
     state: String(taxonomy.state || '')
