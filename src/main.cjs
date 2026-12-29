@@ -109,7 +109,7 @@ function initDb() {
 }
 function saveEmailLead(input = {}) {
   const email = String(input.email || '').trim().toLowerCase();
-  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return false;
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
   db.prepare(`INSERT INTO email_leads(facility_id,lead_name,organization,email,email_normalized,phone,source,source_url,notes)
     VALUES (@facility_id,@lead_name,@organization,@email,@email_normalized,@phone,@source,@source_url,@notes)
     ON CONFLICT(email_normalized) DO UPDATE SET
@@ -689,7 +689,7 @@ function registerIpc() {
   ipcMain.handle('email-leads:add', (event, input) => {
     assertTrustedSender(event);
     const email = String(input?.email || '').trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw new Error('Enter a valid email address.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new Error('Enter a valid email address.');
     if (String(input?.name || '').length > 200 || String(input?.organization || '').length > 200 || String(input?.phone || '').length > 40 || String(input?.notes || '').length > 2000) throw new Error('Email lead details exceed the allowed length.');
     saveEmailLead({...input,email,source:input?.source || 'Manual'});
     return {saved:true};
