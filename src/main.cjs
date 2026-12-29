@@ -458,7 +458,7 @@ function queryHospitals(filters = {}, limit = 200, offset = 0) {
   const { where, params } = hospitalFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,
+  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,sole_proprietor,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,
     ${LEAD_SCORE_SQL} AS lead_score
     FROM hospitals ${where} ORDER BY lead_score DESC,state,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
 }
