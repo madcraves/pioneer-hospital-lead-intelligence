@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   count: filters => ipcRenderer.invoke('hospitals:count', filters),
   updateLead: input => ipcRenderer.invoke('hospitals:update-lead', input),
   crmPipeline: () => ipcRenderer.invoke('crm:pipeline'),
+  emailLeadsList: input => ipcRenderer.invoke('email-leads:list', input),
+  emailLeadsAdd: input => ipcRenderer.invoke('email-leads:add', input),
   crmActivities: input => ipcRenderer.invoke('crm:activities', input),
   crmAddActivity: input => ipcRenderer.invoke('crm:add-activity', input),
   discoverEmails: input => ipcRenderer.invoke('hospitals:discover-emails', input),
