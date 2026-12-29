@@ -40,3 +40,16 @@ test('dashboard clock panel and sidebar can collapse and expand with preferences
   assert.match(css, /body\.sidebar-collapsed \.navIcon/);
   assert.match(css, /\.usClockPanel\.clock-collapsed \.usClockGrid/);
 });
+
+
+test('Healthcare Leads overview metrics can collapse and expand with a saved preference', () => {
+  assert.match(html, /id="dashboardStats"/);
+  assert.match(html, /Healthcare Leads Overview/);
+  assert.match(html, /id="dashboardStatsGrid"/);
+  assert.match(html, /id="toggleDashboardStats"[^>]*aria-expanded="true"/);
+  for (const metric of ['total','states','lastImport','highPotential','followUpsToday']) assert.ok(html.includes('id="' + metric + '"'), 'missing dashboard metric ' + metric);
+  assert.match(renderer, /function applyDashboardStatsCollapsed\(collapsed\)/);
+  assert.match(renderer, /pioneer\.dashboardStatsCollapsed/);
+  assert.match(renderer, /toggleDashboardStats.*applyDashboardStatsCollapsed/);
+  assert.match(css, /\.dashboardStatsPanel\.stats-collapsed \.statsGrid\{display:none\}/);
+});
