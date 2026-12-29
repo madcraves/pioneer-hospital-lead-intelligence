@@ -449,3 +449,5 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .usClockCard>small{display:block;margin-top:6px;color:#8a9aa5;font-size:9px}
 @media(max-width:1100px){.usClockGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.usClockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.usClockPanel{padding:14px}.usClockCard{padding:11px}.usClockHeading h2{font-size:16px}}
+
+.leadLocalTime{display:block;margin-top:5px;color:#53728c;font-size:10px;font-weight:650;font-variant-numeric:tabular-nums}.leadZip{display:block;margin-top:3px;color:#8998a8;font-size:10px}
