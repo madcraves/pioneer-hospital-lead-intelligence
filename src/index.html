@@ -61,14 +61,18 @@
 
     <section id="databaseView" class="view panel">
       <div class="panelhead"><div><h2 id="leadDatabaseTitle">Lead database</h2><p id="leadDatabaseSubtitle">Hospitals, clinics, medical groups and individual providers</p></div><div class="exportActions"><button id="exportExcelBtn" class="primary">↓ &nbsp; Export Excel</button><button id="exportBtn" class="secondary">Export CSV</button></div></div>
-      <div class="filters">
-        <input id="search" placeholder="Search practice, provider, city, ZIP or NPI" aria-label="Search hospitals">
-        <select id="state" aria-label="Filter by state"><option value="">All states</option></select>
-        <input id="type" placeholder="Provider / facility type or specialty" aria-label="Filter by provider or facility type or specialty">
-        <select id="leadStatusFilter" aria-label="Filter by lead status"><option value="">All lead statuses</option><option>New</option><option>Qualified</option><option>Contacted</option><option>Meeting Booked</option><option>Proposal Sent</option><option>Won</option><option>Lost</option></select>
-        <select id="sourceFilter" aria-label="Filter by data source"><option value="">All data sources</option><option value="CMS Hospital General Information">CMS</option><option value="NPPES NPI Registry">NPPES</option></select><input id="importMonth" type="month" aria-label="Filter by import month" title="Filter records by month imported"><select id="freshnessFilter" aria-label="Filter by last checked"><option value="">Any last checked date</option><option value="7">Checked in last 7 days</option><option value="30">Checked in last 30 days</option><option value="90">Checked in last 90 days</option></select>
-        <select id="followUpFilter" aria-label="Filter by follow-up date"><option value="">All follow-ups</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="none">No follow-up scheduled</option></select>
-        <button id="filterBtn" class="primary">Apply filters</button><button id="clearFiltersBtn" class="secondary" type="button">Clear filters</button>
+      <div id="databaseFilterPanel" class="databaseFilterPanel filters-collapsed">
+        <div class="databaseFilterBar"><span class="databaseFilterLabel">Database filters</span><button id="toggleDatabaseFilters" class="secondary filterToggleIcon" type="button" aria-label="Expand database filters" title="Show filters" aria-expanded="false"><span aria-hidden="true">☷</span></button></div>
+        <div id="databaseFilterContent" class="filters hidden">
+          <input id="search" placeholder="Search practice, provider, city, ZIP or NPI" aria-label="Search hospitals">
+          <select id="state" aria-label="Filter by state"><option value="">All states</option></select>
+          <input id="type" placeholder="Provider / facility type or specialty" aria-label="Filter by provider or facility type or specialty">
+          <select id="leadStatusFilter" aria-label="Filter by lead status"><option value="">All lead statuses</option><option>New</option><option>Qualified</option><option>Contacted</option><option>Meeting Booked</option><option>Proposal Sent</option><option>Won</option><option>Lost</option></select>
+          <select id="sourceFilter" aria-label="Filter by data source"><option value="">All data sources</option><option value="CMS Hospital General Information">CMS</option><option value="NPPES NPI Registry">NPPES</option></select><input id="importMonth" type="month" aria-label="Filter by import month" title="Filter records by month imported"><select id="freshnessFilter" aria-label="Filter by last checked"><option value="">Any last checked date</option><option value="7">Checked in last 7 days</option><option value="30">Checked in last 30 days</option><option value="90">Checked in last 90 days</option></select>
+          <select id="followUpFilter" aria-label="Filter by follow-up date"><option value="">All follow-ups</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="none">No follow-up scheduled</option></select>
+          <button id="filterBtn" class="primary">Apply filters</button><button id="clearFiltersBtn" class="secondary" type="button">Clear filters</button>
+          
+        </div>
       </div>
       <div id="status" class="status" role="status">Sync CMS data to populate the database.</div>
       <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Website</th><th>Contact email</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
