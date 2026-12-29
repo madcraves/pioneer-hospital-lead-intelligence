@@ -65,9 +65,8 @@
     </section>
 
     <section id="databaseView" class="view panel hidden">
-      <div class="panelhead"><div><h2 id="leadDatabaseTitle">Lead database</h2><p id="leadDatabaseSubtitle">Hospitals, clinics, medical groups and individual providers</p></div><div class="exportActions"><button id="exportExcelBtn" class="primary">↓ &nbsp; Export Excel</button><button id="exportBtn" class="secondary">Export CSV</button></div></div>
+      <div class="panelhead"><div><h2 id="leadDatabaseTitle">Lead database</h2><p id="leadDatabaseSubtitle">Hospitals, clinics, medical groups and individual providers</p></div><div class="exportActions"><button id="toggleDatabaseFilters" class="secondary filterToggleIcon" type="button" aria-label="Expand database filters" title="Show filters" aria-expanded="false"><span aria-hidden="true">☷</span></button><button id="exportExcelBtn" class="primary">↓ &nbsp; Export Excel</button><button id="exportBtn" class="secondary">Export CSV</button></div></div>
       <div id="databaseFilterPanel" class="databaseFilterPanel filters-collapsed">
-        <div class="databaseFilterBar"><span class="databaseFilterLabel">Database filters</span><button id="toggleDatabaseFilters" class="secondary filterToggleIcon" type="button" aria-label="Expand database filters" title="Show filters" aria-expanded="false"><span aria-hidden="true">☷</span></button></div>
         <div id="databaseFilterContent" class="filters hidden">
           <input id="search" placeholder="Search practice, provider, city, ZIP or NPI" aria-label="Search hospitals">
           <select id="state" aria-label="Filter by state"><option value="">All states</option></select>
