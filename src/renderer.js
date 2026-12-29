@@ -156,6 +156,7 @@ function showView(name) {
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
   if (name === 'database' || name === 'saved') refresh(true).catch(error => setStatus(error.message));
 }
+refreshDashboardOverview().catch(error => { $('importStatus').textContent = 'Unable to load overview: ' + error.message; });
 async function refresh(resetPage = false) {
   const requestId = ++refreshSequence;
   if (resetPage) currentPage = 0;
