@@ -501,3 +501,12 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
 /* Settings management actions */
 .settingsActions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 12px}
 .settingsActions button{min-height:38px}
+
+
+/* Compact, expandable filter drawer for the main Lead database. */
+.databaseFilterPanel{margin:18px 0 14px;border:1px solid #e3ecef;border-radius:12px;background:#f8fbfc;overflow:hidden}
+.databaseFilterBar{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:7px 12px 7px 16px}
+.databaseFilterLabel{font-size:12px;font-weight:750;letter-spacing:.25px;color:#36576a}
+.filterToggleIcon{display:grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border-radius:9px;font-size:19px;line-height:1}
+#databaseFilterContent.filters{margin:0;padding:14px;border:0;border-top:1px solid #e5eef0;border-radius:0;background:#fff}
+.databaseFilterPanel.filters-collapsed .databaseFilterBar{min-height:50px}
