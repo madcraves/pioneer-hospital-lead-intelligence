@@ -111,7 +111,9 @@ function applyDatabaseFiltersCollapsed(collapsed) {
   button.querySelector('span').textContent = collapsed ? '☷' : '×';
   setCollapsedPreference('pioneer.databaseFiltersCollapsed', collapsed);
 }
-applyDatabaseFiltersCollapsed(getCollapsedPreference('pioneer.databaseFiltersCollapsed') !== false);
+let databaseFiltersStartCollapsed = true;
+try { const savedDatabaseFiltersState = localStorage.getItem('pioneer.databaseFiltersCollapsed'); if (savedDatabaseFiltersState !== null) databaseFiltersStartCollapsed = savedDatabaseFiltersState === '1'; } catch {}
+applyDatabaseFiltersCollapsed(databaseFiltersStartCollapsed);
 $('toggleDatabaseFilters').addEventListener('click', () => {
   applyDatabaseFiltersCollapsed(!$('databaseFilterPanel').classList.contains('filters-collapsed'));
 });
