@@ -22,6 +22,7 @@ function normalizeNppesLeadRow(item, fallbackState, importedAt) {
     county: '',
     phone: address.telephone_number || '',
     hospital_type: String(taxonomy.desc || (individual ? 'Physician' : 'Healthcare Organization')),
+    taxonomy_code: String(taxonomy.code || ''),
     ownership: individual ? 'NPI-1' : 'NPI-2',
     rating: '',
     website: '',
