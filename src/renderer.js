@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
 let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, currentNppesPage = 0;
 let refreshSequence = 0, nppesRefreshSequence = 0;
-let currentView = 'database';
+let currentView = 'dashboard';
 const PAGE_SIZE = 200, NPPES_PAGE_SIZE = 100;
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function filters() { return { search: $('search').value.trim(), state: $('state').value, type: $('type').value.trim(), leadStatus: $('leadStatusFilter').value, source: $('sourceFilter').value, importMonth: $('importMonth').value, freshnessDays: $('freshnessFilter').value, followUp: $('followUpFilter').value }; }
@@ -123,13 +123,31 @@ $('toggleClockPanel').addEventListener('click', () => applyClockCollapsed(!$('us
 $('toggleDashboardStats').addEventListener('click', () => applyDashboardStatsCollapsed(!$('dashboardStats').classList.contains('stats-collapsed')));
 
 function setStatus(message) { $('status').textContent = message; const settingsStatus = $('settingsActionStatus'); if (settingsStatus) settingsStatus.textContent = message; }
+async function refreshDashboardOverview() {
+  const stats = await window.pioneer.stats();
+  $('total').textContent = Number(stats.total || 0).toLocaleString();
+  $('states').textContent = `${stats.states || 0} / ${stats.stateCount || 51}`;
+  $('highPotential').textContent = Number(stats.highPotential || 0).toLocaleString();
+  $('followUpsToday').textContent = Number(stats.followUpsToday || 0).toLocaleString();
+  $('followUpsOverdue').textContent = `${Number(stats.followUpsOverdue || 0).toLocaleString()} overdue follow-ups`;
+  if (stats.lastImport) {
+    const date = new Date(stats.lastImport.started_at + 'Z');
+    $('lastImport').textContent = Number.isNaN(date.getTime()) ? 'Available' : date.toLocaleDateString();
+    $('importStatus').textContent = `${stats.lastImport.status} · ${Number(stats.lastImport.imported || 0).toLocaleString()} records`;
+  } else {
+    $('lastImport').textContent = 'Never';
+    $('importStatus').textContent = 'Awaiting first sync';
+  }
+}
 function showView(name) {
   currentView = name;
   const panelView = name === 'saved' ? 'database' : name;
-  for (const view of ['database','called','crm','emailLeads','nppes','npiLookup','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== panelView);
-  // Dashboard metrics are visible only on the Healthcare Leads page, never on Saved Leads or other sections.
-  $('dashboardStats').classList.toggle('hidden', name !== 'database');
+  for (const view of ['dashboard','database','called','crm','emailLeads','nppes','npiLookup','maps','mailbox','settings']) {
+    const panel = $(`${view}View`);
+    if (panel) panel.classList.toggle('hidden', view !== panelView);
+  }
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
+  if (name === 'dashboard') refreshDashboardOverview().catch(error => { $('importStatus').textContent = 'Unable to load overview: ' + error.message; });
   if (name === 'called') refreshCalledLeads().catch(error => { $('calledLeadsRows').innerHTML = '<tr><td colspan="7" class="empty">' + esc(error.message) + '</td></tr>'; });
   if (name === 'crm') refreshCrmPipeline().catch(error => { $('crmPipelineBoard').textContent = error.message; });
   if (name === 'emailLeads') refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; });
