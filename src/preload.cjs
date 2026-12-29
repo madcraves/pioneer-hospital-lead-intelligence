@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   setLeadCalled: input => ipcRenderer.invoke('hospitals:set-called', input),
   calledLeadsList: () => ipcRenderer.invoke('hospitals:called-list'),
   states: () => ipcRenderer.invoke('hospitals:states'),
+  hospitalTypes: () => ipcRenderer.invoke('hospitals:types'),
   importCms: () => ipcRenderer.invoke('cms:import'),
   importNppes: () => ipcRenderer.invoke('nppes:import'),
   searchNppes: input => ipcRenderer.invoke('nppes:search', input),
