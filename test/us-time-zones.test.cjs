@@ -24,3 +24,19 @@ test('dashboard shows only local, Pacific, Mountain, Central and Eastern live cl
 });
 
 test('lead rows and CRM cards show live location-specific time zones',()=>{assert.match(renderer,/US_STATE_TIME_ZONES/);assert.match(renderer,/function leadTimeZone\(city, state\)/);assert.match(renderer,/function leadLocationTime\(city, state\)/);assert.match(renderer,/data-lead-zone/);assert.match(renderer,/updateLeadLocalTimes/);assert.match(renderer,/leadLocationTime\(r\.city, r\.state\)/);assert.match(renderer,/leadLocationTime\(row\.city, row\.state\)/);assert.match(renderer,/leadLocationTime\(lead\.city, lead\.state\)/);});
+
+
+test('dashboard clock panel and sidebar can collapse and expand with preferences', () => {
+  assert.match(html, /id="toggleClockPanel"/);
+  assert.match(html, /aria-expanded="true"/);
+  assert.match(html, /id="sidebarToggle"/);
+  assert.match(html, /class="navIcon"/);
+  assert.match(html, /class="navLabel"/);
+  assert.match(renderer, /function applySidebarCollapsed\(collapsed\)/);
+  assert.match(renderer, /function applyClockCollapsed\(collapsed\)/);
+  assert.match(renderer, /pioneer\.sidebarCollapsed/);
+  assert.match(renderer, /pioneer\.clockCollapsed/);
+  assert.match(css, /body\.sidebar-collapsed \.sidebar/);
+  assert.match(css, /body\.sidebar-collapsed \.navIcon/);
+  assert.match(css, /\.usClockPanel\.clock-collapsed \.usClockGrid/);
+});
