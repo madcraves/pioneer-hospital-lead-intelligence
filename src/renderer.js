@@ -142,8 +142,8 @@ async function refresh(resetPage = false) {
   const requestId = ++refreshSequence;
   if (resetPage) currentPage = 0;
   const activeFilters = { ...filters(), ...(currentView === 'saved' ? { savedOnly: true } : {}) };
-  const [stats, states, total] = await Promise.all([
-    window.pioneer.stats(), window.pioneer.states(), window.pioneer.count(activeFilters)
+  const [stats, states, types, total] = await Promise.all([
+    window.pioneer.stats(), window.pioneer.states(), window.pioneer.hospitalTypes(), window.pioneer.count(activeFilters)
   ]);
   $('leadDatabaseTitle').textContent = currentView === 'saved' ? 'Saved Leads' : 'Lead database';
   $('leadDatabaseSubtitle').textContent = currentView === 'saved' ? 'Your bookmarked hospitals, clinics and physician prospects' : 'Hospitals, clinics, medical groups and individual providers';
@@ -164,6 +164,9 @@ async function refresh(resetPage = false) {
   const selected = $('state').value;
   $('state').innerHTML = '<option value="">All states</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
   $('state').value = selected;
+  const selectedType = $('type').value;
+  $('type').innerHTML = '<option value="">All facility types / specialties</option>' + types.map(type => `<option value="${esc(type)}">${esc(type)}</option>`).join('');
+  $('type').value = selectedType;
   const nppesSelected = $('nppesState').value;
   $('nppesState').innerHTML = '<option value="">Choose state</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
   $('nppesState').value = nppesSelected;
