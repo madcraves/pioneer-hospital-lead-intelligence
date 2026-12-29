@@ -5,20 +5,23 @@ const CMS_CLINICIANS_API = 'https://data.cms.gov/provider-data/api/1/datastore/q
 
 function buildCmsCliniciansUrl({ state, specialty = '', offset = 0, size = 2000 } = {}) {
   const code = String(state || '').trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(code)) throw new Error('Choose a valid US state or DC.');
+  if (code && !/^[A-Z]{2}$/.test(code)) throw new Error('Choose a valid US state or DC.');
   const limit = Math.max(1, Math.min(2000, Math.trunc(Number(size) || 2000)));
   const skip = Math.max(0, Math.trunc(Number(offset) || 0));
   const url = new URL(`${CMS_CLINICIANS_API}/${CMS_CLINICIANS_DATASET_ID}/0`);
   url.searchParams.set('limit', String(limit));
   url.searchParams.set('offset', String(skip));
-  url.searchParams.set('conditions[0][property]', 'State');
-  url.searchParams.set('conditions[0][value]', code);
-  url.searchParams.set('conditions[0][operator]', '=');
+  if (code) {
+    url.searchParams.set('conditions[0][property]', 'State');
+    url.searchParams.set('conditions[0][value]', code);
+    url.searchParams.set('conditions[0][operator]', '=');
+  }
   const spec = String(specialty || '').trim().slice(0, 80);
   if (spec) {
-    url.searchParams.set('conditions[1][property]', 'Pri_spec');
-    url.searchParams.set('conditions[1][value]', spec);
-    url.searchParams.set('conditions[1][operator]', '=');
+    const index = code ? 1 : 0;
+    url.searchParams.set(`conditions[${index}][property]`, 'Pri_spec');
+    url.searchParams.set(`conditions[${index}][value]`, spec);
+    url.searchParams.set(`conditions[${index}][operator]`, '=');
   }
   return url.href;
 }
