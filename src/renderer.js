@@ -76,6 +76,17 @@ function applySidebarCollapsed(collapsed) {
   }
   setCollapsedPreference('pioneer.sidebarCollapsed', collapsed);
 }
+function applyDashboardStatsCollapsed(collapsed) {
+  const panel = $('dashboardStats');
+  const button = $('toggleDashboardStats');
+  if (!panel || !button) return;
+  panel.classList.toggle('stats-collapsed', collapsed);
+  button.setAttribute('aria-expanded', String(!collapsed));
+  button.setAttribute('aria-label', collapsed ? 'Expand healthcare leads overview' : 'Collapse healthcare leads overview');
+  button.title = collapsed ? 'Expand healthcare leads overview' : 'Collapse healthcare leads overview';
+  button.textContent = collapsed ? 'Expand' : 'Collapse';
+  setCollapsedPreference('pioneer.dashboardStatsCollapsed', collapsed);
+}
 function applyClockCollapsed(collapsed) {
   const panel = $('usTimeZones');
   const button = $('toggleClockPanel');
@@ -87,8 +98,10 @@ function applyClockCollapsed(collapsed) {
 }
 applySidebarCollapsed(getCollapsedPreference('pioneer.sidebarCollapsed'));
 applyClockCollapsed(getCollapsedPreference('pioneer.clockCollapsed'));
+applyDashboardStatsCollapsed(getCollapsedPreference('pioneer.dashboardStatsCollapsed'));
 $('sidebarToggle').addEventListener('click', () => applySidebarCollapsed(!document.body.classList.contains('sidebar-collapsed')));
 $('toggleClockPanel').addEventListener('click', () => applyClockCollapsed(!$('usTimeZones').classList.contains('clock-collapsed')));
+$('toggleDashboardStats').addEventListener('click', () => applyDashboardStatsCollapsed(!$('dashboardStats').classList.contains('stats-collapsed')));
 
 function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
