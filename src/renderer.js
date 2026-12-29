@@ -25,11 +25,12 @@ function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   currentView = name;
   const panelView = name === 'saved' ? 'database' : name;
-  for (const view of ['database','crm','nppes','npiLookup','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== panelView);
+  for (const view of ['database','crm','emailLeads','nppes','npiLookup','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== panelView);
   // Dashboard metrics are visible only on the Healthcare Leads page, never on Saved Leads or other sections.
   $('dashboardStats').classList.toggle('hidden', name !== 'database');
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
   if (name === 'crm') refreshCrmPipeline().catch(error => { $('crmPipelineBoard').textContent = error.message; });
+  if (name === 'emailLeads') refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; });
   if (name === 'settings') refreshKeyStatus();
   if (name === 'mailbox') refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; });
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
@@ -327,6 +328,13 @@ $('nppesRows').addEventListener('click', async event => {
     await refreshNppes();
   } catch (error) { $('nppesRegistryStatus').textContent = 'Could not save NPPES lead: ' + error.message; saveButton.disabled = false; }
 });
+async function refreshEmailLeads() {
+  const search = $('emailLeadSearch').value.trim();
+  $('emailLeadsStatus').textContent = 'Loading saved email leads…';
+  const rows = await window.pioneer.emailLeadsList({search});
+  $('emailLeadsRows').innerHTML = rows.length ? rows.map(lead => `<tr data-id="${lead.id}" data-facility-id="${esc(lead.facility_id)}" data-email="${esc(lead.email)}" data-phone="${esc(lead.phone)}"><td><b>${esc(lead.lead_name || lead.organization || 'Business contact')}</b>${lead.organization && lead.organization !== lead.lead_name ? `<small class="emailLeadOrg">${esc(lead.organization)}</small>` : ''}</td><td><a href="#" class="emailLeadCompose" data-email="${esc(lead.email)}">${esc(lead.email)}</a></td><td>${esc(lead.phone || '—')}</td><td>${esc(lead.source)}</td><td>${esc(lead.added_at || '')}</td><td><button class="mailAction emailLeadCompose" data-email="${esc(lead.email)}" title="Compose email">✉ Email</button>${lead.phone ? '<button class="mailAction callEmailLead" title="Call lead">☎ Call</button>' : ''}${lead.source_url ? `<button class="secondary openEmailSource" data-url="${esc(lead.source_url)}">Source</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No email leads found. Use Find emails on a healthcare lead or add one manually.</td></tr>';
+  $('emailLeadsStatus').textContent = `${rows.length.toLocaleString()} email lead(s). New public business emails are added automatically when discovered.`;
+}
 const CRM_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
 let activeActivityLead = null;
 async function refreshCrmPipeline() {
@@ -364,6 +372,36 @@ $('saveActivityBtn').addEventListener('click', async () => {
   catch (error) { $('activityStatus').textContent = 'Could not save activity: ' + error.message; } finally { button.disabled = false; }
 });
 $('refreshCrmBtn').addEventListener('click', () => refreshCrmPipeline().catch(error => { $('crmPipelineBoard').textContent = error.message; }));
+$('refreshEmailLeadsBtn').addEventListener('click', () => refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; }));
+$('searchEmailLeadsBtn').addEventListener('click', () => refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; }));
+$('emailLeadSearch').addEventListener('keydown', event => { if (event.key === 'Enter') refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; }); });
+$('addEmailLeadBtn').addEventListener('click', () => $('emailLeadForm').classList.toggle('hidden'));
+$('cancelEmailLeadBtn').addEventListener('click', () => $('emailLeadForm').classList.add('hidden'));
+$('saveEmailLeadBtn').addEventListener('click', async () => {
+  const button = $('saveEmailLeadBtn'); button.disabled = true;
+  try {
+    await window.pioneer.emailLeadsAdd({name:$('emailLeadName').value,organization:$('emailLeadOrganization').value,email:$('emailLeadAddress').value,phone:$('emailLeadPhone').value,notes:$('emailLeadNotes').value});
+    for (const id of ['emailLeadName','emailLeadOrganization','emailLeadAddress','emailLeadPhone','emailLeadNotes']) $(id).value = '';
+    $('emailLeadForm').classList.add('hidden'); $('emailLeadsStatus').textContent = 'Email lead saved.'; await refreshEmailLeads();
+  } catch (error) { $('emailLeadsStatus').textContent = 'Could not save email lead: ' + error.message; }
+  finally { button.disabled = false; }
+});
+$('emailLeadsRows').addEventListener('click', async event => {
+  const row = event.target.closest('tr'); if (!row) return;
+  const emailButton = event.target.closest('.emailLeadCompose');
+  if (emailButton) {
+    event.preventDefault(); const email = emailButton.dataset.email || row.dataset.email;
+    const status = await window.pioneer.mailboxStatus(); showView('mailbox');
+    if (status.configured) openCompose(email, '', '', row.dataset.facilityId || '');
+    else $('mailboxStatus').textContent = 'Connect your mailbox before composing email to this lead.';
+    return;
+  }
+  const callButton = event.target.closest('.callEmailLead');
+  if (callButton) { if (row.dataset.phone) window.pioneer.chooseAndCall(row.dataset.phone).catch(error => { $('emailLeadsStatus').textContent = error.message; }); return; }
+  const sourceButton = event.target.closest('.openEmailSource');
+  if (sourceButton) window.pioneer.openExternal(sourceButton.dataset.url).catch(error => { $('emailLeadsStatus').textContent = error.message; });
+});
+
 $('crmPipelineBoard').addEventListener('change', async event => {
   const select = event.target.closest('.crmMoveStatus'); if (!select) return;
   const card = select.closest('.crmLeadCard'); const id = card.dataset.id; const nextStatus = select.value; select.disabled = true;
