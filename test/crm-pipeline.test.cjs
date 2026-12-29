@@ -12,5 +12,5 @@ test('CRM pipeline and lead activity history are wired end-to-end', () => {
   for(const channel of ['crm:pipeline','crm:activities','crm:add-activity']) assert.ok(main.includes(channel));
   for(const method of ['crmPipeline','crmActivities','crmAddActivity']) assert.ok(preload.includes(method));
   assert.match(main,/Status change/); assert.match(renderer,/refreshCrmPipeline/); assert.match(renderer,/activityHistory/);
-  assert.match(renderer,/crmMoveStatus/); assert.match(renderer,/Save activity/);
+  assert.match(renderer,/crmMoveStatus/); assert.match(html,/Save activity/);
 });
