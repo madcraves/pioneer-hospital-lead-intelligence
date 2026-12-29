@@ -63,10 +63,11 @@ function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   currentView = name;
   const panelView = name === 'saved' ? 'database' : name;
-  for (const view of ['database','crm','emailLeads','nppes','npiLookup','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== panelView);
+  for (const view of ['database','called','crm','emailLeads','nppes','npiLookup','maps','mailbox','settings']) $(`${view}View`).classList.toggle('hidden', view !== panelView);
   // Dashboard metrics are visible only on the Healthcare Leads page, never on Saved Leads or other sections.
   $('dashboardStats').classList.toggle('hidden', name !== 'database');
   document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
+  if (name === 'called') refreshCalledLeads().catch(error => { $('calledLeadsRows').innerHTML = '<tr><td colspan="7" class="empty">' + esc(error.message) + '</td></tr>'; });
   if (name === 'crm') refreshCrmPipeline().catch(error => { $('crmPipelineBoard').textContent = error.message; });
   if (name === 'emailLeads') refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; });
   if (name === 'settings') refreshKeyStatus();
@@ -115,6 +116,29 @@ async function refresh(resetPage = false) {
   $('prevPage').disabled = currentPage === 0;
   $('nextPage').disabled = currentPage >= totalPages - 1;
 }
+
+async function refreshCalledLeads() {
+  const rows = await window.pioneer.calledLeadsList();
+  $('calledLeadsCount').textContent = rows.length.toLocaleString() + ' called lead(s)';
+  $('calledLeadsRows').innerHTML = rows.length ? rows.map(row => {
+    const calledDate = row.called_at ? new Date(row.called_at).toLocaleString() : '—';
+    return `<tr data-id="${esc(row.facility_id)}"><td>${esc(row.facility_name)}</td><td>${leadLocationTime(row.city,row.state)}</td><td>${esc(row.phone || '—')}</td><td>${esc(row.source || '—')}</td><td>${esc(calledDate)}</td><td>${esc(row.facility_id)}</td><td><button class="secondary restoreCalledLead">↶ Restore to active</button><button class="secondary calledLeadHistory">History</button></td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="empty">No called leads yet. Leads move here when you launch a call from the Call button.</td></tr>';
+}
+$('calledLeadsRows').addEventListener('click', async event => {
+  const row = event.target.closest('tr');
+  if (!row) return;
+  const history = event.target.closest('.calledLeadHistory');
+  if (history) { openLeadActivity(row.dataset.id,row.querySelector('td')?.textContent).catch(error => { $('activityStatus').textContent = error.message; }); return; }
+  const restore = event.target.closest('.restoreCalledLead');
+  if (!restore) return;
+  restore.disabled = true;
+  try {
+    await window.pioneer.setLeadCalled({ facilityId: row.dataset.id, called: false });
+    $('calledLeadsCount').textContent = 'Lead restored to active Healthcare Leads.';
+    await refreshCalledLeads();
+  } catch (error) { $('calledLeadsCount').textContent = 'Could not restore lead: ' + error.message; restore.disabled = false; }
+});
 
 let currentMailFolder = 'INBOX';
 let currentMailOffset = 0, currentMailTotal = 0;
@@ -347,7 +371,15 @@ $('nppesRows').addEventListener('click', async event => {
   const callButton = event.target.closest('.callLead');
   if (callButton) {
     const number = String(row.querySelector('td:nth-child(4)')?.textContent || '').replace(/[^+0-9]/g, '');
-    if (number) window.pioneer.chooseAndCall(number).then(() => logLeadActivity(row.dataset.id,'Call','Call initiated','Dialer opened from the lead record.','Dialer launched')).catch(error => { $('nppesRegistryStatus').textContent = 'Could not open calling app: ' + error.message; });
+    if (!number) return;
+    callButton.disabled = true;
+    try {
+      const launched = await window.pioneer.chooseAndCall(number);
+      if (launched?.cancelled) { $('nppesRegistryStatus').textContent = 'Calling cancelled. Lead remains in NPPES Registry.'; return; }
+      await window.pioneer.setLeadCalled({ facilityId: row.dataset.id, called: true });
+      $('nppesRegistryStatus').textContent = 'Call opened. Lead moved to Called Leads.';
+      await refreshNppes();
+    } catch (error) { $('nppesRegistryStatus').textContent = 'Could not open calling app: ' + error.message; callButton.disabled = false; }
     return;
   }
   const saveButton = event.target.closest('.saveLead');
@@ -761,7 +793,15 @@ $('rows').addEventListener('click', async event => {
   const callButton = event.target.closest('.callLead');
   if (callButton) {
     const number = String(row.querySelector('td:nth-child(3)')?.textContent || '').replace(/[^+0-9]/g, '');
-    if (number) window.pioneer.chooseAndCall(number).then(() => logLeadActivity(row.dataset.id,'Call','Call initiated','Dialer opened from the lead record.','Dialer launched')).catch(error => setStatus('Could not open calling app: ' + error.message));
+    if (!number) return;
+    callButton.disabled = true;
+    try {
+      const launched = await window.pioneer.chooseAndCall(number);
+      if (launched?.cancelled) { setStatus('Calling cancelled. Lead remains in Healthcare Leads.'); return; }
+      await window.pioneer.setLeadCalled({ facilityId: row.dataset.id, called: true });
+      setStatus('Call opened. Lead moved to Called Leads.');
+      await refresh();
+    } catch (error) { setStatus('Could not open calling app: ' + error.message); callButton.disabled = false; }
     return;
   }
   const button = event.target.closest('.saveLead');
