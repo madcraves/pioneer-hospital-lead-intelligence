@@ -455,3 +455,31 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 /* Called leads workspace */
 #calledLeadsCount { display:inline-flex; align-items:center; margin:0; }
 #calledLeadsRows .restoreCalledLead { margin-right:6px; }
+
+
+/* Collapsible live clock panel and icon-rail sidebar */
+.clockHeadingActions{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.compactToggle{padding:7px 12px;font-size:11px;white-space:nowrap}
+.usClockPanel.clock-collapsed{padding-bottom:16px}
+.usClockPanel.clock-collapsed .usClockHeading{margin-bottom:0}
+.usClockPanel.clock-collapsed .usClockGrid{display:none}
+.sidebar{transition:width .22s ease,padding .22s ease}
+.brand{position:relative;min-height:48px}
+.brandText{min-width:0}
+.sidebarToggle{margin-left:auto;flex:0 0 30px;width:30px;height:30px;border:1px solid #ffffff26;border-radius:8px;background:#ffffff10;color:#fff;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px}
+.navIcon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px;width:22px;font-size:17px;line-height:1}
+.navLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.sidebar-collapsed .sidebar{width:78px;padding:24px 12px 18px}
+body.sidebar-collapsed main{margin-left:78px}
+body.sidebar-collapsed .brand{padding:0 0 30px;justify-content:center;gap:0}
+body.sidebar-collapsed .brandText,body.sidebar-collapsed .navLabel,body.sidebar-collapsed .sidefoot{display:none}
+body.sidebar-collapsed .logo{width:42px;height:42px;flex-basis:42px}
+body.sidebar-collapsed .logo svg{width:42px;height:42px}
+body.sidebar-collapsed .sidebarToggle{position:absolute;right:-3px;top:49px;z-index:2;width:25px;height:25px;flex-basis:25px;background:#1b3a60;border-color:#526b89}
+body.sidebar-collapsed nav{gap:9px}
+body.sidebar-collapsed .nav{justify-content:center;padding:11px 5px;gap:0}
+body.sidebar-collapsed .navIcon{flex-basis:auto;width:26px;font-size:19px}
+body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fixed;left:86px;z-index:2000;padding:8px 11px;border-radius:7px;background:#102442;color:#fff;font-size:12px;white-space:nowrap;box-shadow:0 5px 18px #10244230;pointer-events:none}
+@media(max-width:1150px){body.sidebar-collapsed main{margin-left:78px}}
+@media(max-width:650px){.clockHeadingActions{gap:6px}.compactToggle{padding:7px 9px}.usClockHeading{align-items:center}}
