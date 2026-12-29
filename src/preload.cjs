@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   stats: () => ipcRenderer.invoke('dashboard:stats'),
   list: filters => ipcRenderer.invoke('hospitals:list', filters),
   count: filters => ipcRenderer.invoke('hospitals:count', filters),
+  soleProprietorsCount: () => ipcRenderer.invoke('hospitals:sole-proprietors:count'),
   updateLead: input => ipcRenderer.invoke('hospitals:update-lead', input),
   crmPipeline: () => ipcRenderer.invoke('crm:pipeline'),
   emailLeadsList: input => ipcRenderer.invoke('email-leads:list', input),
