@@ -13,6 +13,7 @@
     <nav>
       <button class="nav active" data-view="database">▦ &nbsp; Healthcare Leads</button>
       <button class="nav" data-view="saved">★ &nbsp; Saved Leads</button>
+      <button class="nav" data-view="called">☎ &nbsp; Called Leads</button>
       <button class="nav" data-view="crm">▥ &nbsp; CRM Pipeline</button>
       <button class="nav" data-view="emailLeads">✉ &nbsp; Email Leads</button>
       <button class="nav" data-view="nppes">▤ &nbsp; Official NPPES Registry</button>
@@ -74,6 +75,12 @@
       <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th>Website</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Website</th><th>Contact email</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
       <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer>
       <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
+    </section>
+
+    <section id="calledView" class="view panel hidden">
+      <div class="panelhead"><div><h2>Called Leads</h2><p>Leads whose Call button successfully opened your selected dialer.</p></div><div class="exportActions"><span id="calledLeadsCount" class="status">Loading called leads…</span><button id="refreshCalledLeadsBtn" class="secondary">↻ Refresh</button></div></div>
+      <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Source</th><th>Call initiated</th><th>Source ID</th><th>Actions</th></tr></thead><tbody id="calledLeadsRows"><tr><td colspan="7" class="empty">Loading called leads…</td></tr></tbody></table></div>
+      <div class="notice">A lead moves here when its calling app is launched. This records that the dialer opened; it does not claim that the conversation was completed.</div>
     </section>
 
     <section id="crmView" class="view panel hidden">
