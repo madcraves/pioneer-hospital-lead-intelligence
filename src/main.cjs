@@ -351,7 +351,7 @@ async function restoreDatabase(sourcePath) {
 function hospitalFilter(filters = {}) {
   const clauses = [], params = {};
   if (filters.state) { clauses.push('state=@state'); params.state = String(filters.state).slice(0,2); }
-  if (filters.type) { clauses.push('hospital_type LIKE @type'); params.type = `%${String(filters.type).slice(0,100)}%`; }
+  if (filters.type) { clauses.push('hospital_type=@type'); params.type = String(filters.type).slice(0,200); }
   if (filters.leadStatus) { clauses.push('lead_status=@leadStatus'); params.leadStatus = String(filters.leadStatus).slice(0,40); }
   if (filters.followUp === 'overdue') clauses.push("follow_up_date < date('now','localtime') AND follow_up_date IS NOT NULL");
   else if (filters.followUp === 'today') clauses.push("follow_up_date = date('now','localtime')");
@@ -618,6 +618,7 @@ function registerIpc() {
     return { saved: Boolean(saved) };
   });
   ipcMain.handle('hospitals:states', event => { assertTrustedSender(event); return US_STATES.map(([code,name]) => ({code,name})); });
+  ipcMain.handle('hospitals:types', event => { assertTrustedSender(event); return db.prepare("SELECT DISTINCT TRIM(hospital_type) AS type FROM hospitals WHERE hospital_type IS NOT NULL AND TRIM(hospital_type)<>'' ORDER BY type COLLATE NOCASE").all().map(row => row.type); });
   ipcMain.handle('hospitals:discover-website', async (event, input) => {
     assertTrustedSender(event);
     const id = String(input?.facilityId || '').trim();
