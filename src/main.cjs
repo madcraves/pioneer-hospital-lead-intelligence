@@ -131,7 +131,7 @@ function syncHospitalEmailLead(facilityId, email, source = 'Healthcare lead data
   return saveEmailLead({facilityId,name:lead.facility_name,organization:lead.facility_name,phone:lead.phone,email,source,sourceUrl});
 }
 function backfillEmailLeads() {
-  const rows = db.prepare('SELECT facility_id,facility_name,phone,contact_email,discovered_emails,email_source_url FROM hospitals WHERE COALESCE(contact_email,\\'\\')<>\\'\\' OR COALESCE(discovered_emails,\\'[]\\')<>\\'[]\\'').all();
+  const rows = db.prepare('SELECT facility_id,facility_name,phone,contact_email,discovered_emails,email_source_url FROM hospitals WHERE COALESCE(contact_email,\'\')<>\'\' OR COALESCE(discovered_emails,\'[]\')<>\'[]\'').all();
   for (const row of rows) {
     if (row.contact_email) syncHospitalEmailLead(row.facility_id,row.contact_email,'Existing saved contact email',row.email_source_url);
     try { for (const email of JSON.parse(row.discovered_emails || '[]')) syncHospitalEmailLead(row.facility_id,email,'Previously discovered public email',row.email_source_url); } catch {}
