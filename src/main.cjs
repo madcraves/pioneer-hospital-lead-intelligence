@@ -857,7 +857,10 @@ function registerIpc() {
         for (const candidate of candidateContactPaths(html)) { const next = new URL(candidate, start); if (next.origin === start.origin && isPublicHttpUrl(next) && !visited.has(next.href) && queue.length < 8) queue.push(next.href); }
       } catch {}
     }
-    return { emails: [...found].slice(0, 30), pagesChecked: visited.size, sourceUrl };
+    const emails = [...found].slice(0, 30);
+    // Save only independently discovered public website email and its source URL; do not persist Google Places business details.
+    for (const email of emails) saveEmailLead({email,source:'Public website email discovery',sourceUrl});
+    return { emails, pagesChecked: visited.size, sourceUrl };
   });
   ipcMain.handle('external:open-url', async (event, url) => {
     assertTrustedSender(event);
