@@ -48,7 +48,8 @@
           ]
         }
       ],
-      "artifactName": "Pioneer-Billing-Hospital-Lead-Intelligence-Setup-${version}.${ext}"
+      "artifactName": "Pioneer-Billing-Hospital-Lead-Intelligence-Setup-${version}.${ext}",
+      "icon": "src/assets/pioneer-billing.ico"
     },
     "nsis": {
       "oneClick": true,
