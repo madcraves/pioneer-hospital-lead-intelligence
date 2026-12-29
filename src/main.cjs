@@ -378,7 +378,7 @@ async function searchCmsClinicians(input = {}) {
   const state = String(input.state || '').trim().toUpperCase();
   const city = String(input.city || '').trim().slice(0, 80);
   const specialty = String(input.specialty || '').trim().slice(0, 80);
-  if (!US_STATES.some(([code]) => code === state)) throw new Error('Choose a valid US state or DC.');
+  if (state !== 'ALL' && !US_STATES.some(([code]) => code === state)) throw new Error('Choose a valid US state, DC, or All States.');
   if (specialty.length < 2) throw new Error('Enter a physician specialty to search the CMS Doctors & Clinicians dataset.');
   const run = db.prepare("INSERT INTO import_runs(source,status) VALUES ('CMS Doctors and Clinicians','running')").run();
   const importedAt = new Date().toISOString();
