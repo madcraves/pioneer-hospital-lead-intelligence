@@ -423,3 +423,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 #emailLeadsRows .mailAction{width:auto;padding:0 9px;font-size:11px}
 #emailLeadForm{margin-top:16px}
 @media(max-width:760px){.emailLeadFilters{grid-template-columns:1fr}.emailLeadFilters button{width:100%}}
+
+
+/* Keep call and email actions directly beside each lead phone number. */
+.leadPhoneActions{display:inline-flex;align-items:center;gap:4px;margin-left:7px;vertical-align:middle;white-space:nowrap}
+.leadPhoneActions .mailAction{width:27px;height:27px;margin:0;font-size:13px}
+.leadPhoneValue{white-space:nowrap}
+#emailLeadsRows .leadPhoneActions .mailAction{width:27px;height:27px;padding:0}
+@media(max-width:760px){.leadPhoneActions{margin-left:5px}}
