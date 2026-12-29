@@ -14,5 +14,5 @@ test('Google Maps results expose calling, email discovery and saved-place action
   for (const method of ['setPlaceSaved', 'listSavedPlaces', 'discoverPlaceEmails']) assert.ok(preload.includes(method), 'Preload should expose ' + method);
   assert.match(main, /CREATE TABLE IF NOT EXISTS google_saved_places\s*\(\s*place_id TEXT PRIMARY KEY/);
   assert.match(main, /X-Goog-FieldMask': 'id,displayName,formattedAddress/);
-  assert.match(main, /return \{ emails: \[\.\.\.found\]/);
+  assert.match(main, /const emails = \[\.\.\.found\]\.slice\(0, 30\);[\s\S]*?for \(const email of emails\) saveEmailLead\(\{email,source:'Public website email discovery',sourceUrl\}\);[\s\S]*?return \{ emails, pagesChecked: visited\.size, sourceUrl \};/);
 });
