@@ -52,3 +52,14 @@ test('disconnect removes encrypted mailbox credentials', async () => {
     assert.equal(service.getStatus().configured, false);
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }
 });
+
+
+test('validates CC and BCC recipient lists before sending or saving drafts', async () => {
+  const { service, directory } = createService();
+  try {
+    await service.saveAccount({ email: 'sender@example.com', password: 'secret' });
+    await assert.rejects(() => service.send({ to: 'valid@example.com', cc: 'bad-address', text: 'Hello' }), /Cc contains an invalid email address/);
+    await assert.rejects(() => service.send({ to: 'valid@example.com', bcc: 'bad-address', text: 'Hello' }), /Bcc contains an invalid email address/);
+    await assert.rejects(() => service.saveDraft({ to: 'valid@example.com', cc: 'bad-address', text: 'Hello' }), /Cc recipient email address is invalid/);
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
