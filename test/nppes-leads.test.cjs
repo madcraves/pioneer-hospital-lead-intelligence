@@ -33,6 +33,16 @@ test('normalizes a clinic organization and practice phone from NPPES', () => {
   assert.equal(isValidNppesLeadRecord(record), true);
 });
 
+test('captures only explicit NPPES Sole Proprietor Yes/No values', () => {
+  const base = { number: '1234567890', enumeration_type: 'NPI-1', addresses: [{ address_purpose: 'LOCATION', city: 'Austin', state: 'TX' }], taxonomies: [{ primary: true, code: '207Q00000X', desc: 'Family Medicine' }] };
+  const yes = normalizeNppesLeadRow({ ...base, basic: { first_name: 'Alex', last_name: 'One', sole_proprietor: 'YES' } }, 'TX', '2026-12-24T00:00:00.000Z');
+  const no = normalizeNppesLeadRow({ ...base, basic: { first_name: 'Alex', last_name: 'Two', sole_proprietor: 'NO' } }, 'TX', '2026-12-24T00:00:00.000Z');
+  const unknown = normalizeNppesLeadRow({ ...base, basic: { first_name: 'Alex', last_name: 'Three' } }, 'TX', '2026-12-24T00:00:00.000Z');
+  assert.equal(yes.sole_proprietor, 'YES');
+  assert.equal(no.sole_proprietor, 'NO');
+  assert.equal(unknown.sole_proprietor, '');
+});
+
 test('rejects incomplete NPPES leads', () => {
   assert.equal(normalizeNppesLeadRow({ number: '123', basic: {}, taxonomies: [] }, 'TX', 'now'), null);
   assert.equal(isValidNppesLeadRecord(null), false);
