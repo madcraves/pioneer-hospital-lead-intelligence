@@ -59,6 +59,37 @@ function updateUsTimeZones() {
 updateUsTimeZones();
 setInterval(updateUsTimeZones, 1000);
 
+function setCollapsedPreference(key, collapsed) {
+  try { localStorage.setItem(key, collapsed ? '1' : '0'); } catch {}
+}
+function getCollapsedPreference(key) {
+  try { return localStorage.getItem(key) === '1'; } catch { return false; }
+}
+function applySidebarCollapsed(collapsed) {
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  const button = $('sidebarToggle');
+  if (button) {
+    button.setAttribute('aria-expanded', String(!collapsed));
+    button.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+    button.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    button.querySelector('span').textContent = collapsed ? '›' : '‹';
+  }
+  setCollapsedPreference('pioneer.sidebarCollapsed', collapsed);
+}
+function applyClockCollapsed(collapsed) {
+  const panel = $('usTimeZones');
+  const button = $('toggleClockPanel');
+  if (!panel || !button) return;
+  panel.classList.toggle('clock-collapsed', collapsed);
+  button.setAttribute('aria-expanded', String(!collapsed));
+  button.textContent = collapsed ? 'Expand' : 'Collapse';
+  setCollapsedPreference('pioneer.clockCollapsed', collapsed);
+}
+applySidebarCollapsed(getCollapsedPreference('pioneer.sidebarCollapsed'));
+applyClockCollapsed(getCollapsedPreference('pioneer.clockCollapsed'));
+$('sidebarToggle').addEventListener('click', () => applySidebarCollapsed(!document.body.classList.contains('sidebar-collapsed')));
+$('toggleClockPanel').addEventListener('click', () => applyClockCollapsed(!$('usTimeZones').classList.contains('clock-collapsed')));
+
 function setStatus(message) { $('status').textContent = message; }
 function showView(name) {
   currentView = name;
