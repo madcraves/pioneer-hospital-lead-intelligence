@@ -41,12 +41,15 @@
       </div>
     </div>
     <div id="updateStatus" class="status" role="status" aria-live="polite">App updates are checked when requested.</div>
-    <section id="dashboardStats" class="stats">
-      <article><small>Healthcare leads saved</small><strong id="total">0</strong><span>Hospitals, clinics & providers</span></article>
-      <article><small>States / jurisdictions</small><strong id="states">0 / 51</strong><span>CMS coverage represented in database</span></article>
-      <article><small>Last CMS sync</small><strong id="lastImport">Never</strong><span id="importStatus">Awaiting first sync</span></article>
-      <article><small>High-potential leads</small><strong id="highPotential">0</strong><span>Scored 60+ based on profile completeness</span></article>
-      <article><small>Follow-ups due today</small><strong id="followUpsToday">0</strong><span id="followUpsOverdue">0 overdue follow-ups</span></article>
+    <section id="dashboardStats" class="stats dashboardStatsPanel" aria-label="Healthcare leads overview">
+      <div class="dashboardStatsHeading"><div><div class="eyebrow">DATABASE OVERVIEW</div><h2>Healthcare Leads Overview</h2><p>Live summary of your hospitals, clinics and provider database.</p></div><button id="toggleDashboardStats" class="secondary compactToggle" type="button" aria-expanded="true">Collapse</button></div>
+      <div id="dashboardStatsGrid" class="statsGrid">
+        <article><small>Healthcare leads saved</small><strong id="total">0</strong><span>Hospitals, clinics & providers</span></article>
+        <article><small>States / jurisdictions</small><strong id="states">0 / 51</strong><span>CMS coverage represented in database</span></article>
+        <article><small>Last CMS sync</small><strong id="lastImport">Never</strong><span id="importStatus">Awaiting first sync</span></article>
+        <article><small>High-potential leads</small><strong id="highPotential">0</strong><span>Scored 60+ based on profile completeness</span></article>
+        <article><small>Follow-ups due today</small><strong id="followUpsToday">0</strong><span id="followUpsOverdue">0 overdue follow-ups</span></article>
+      </div>
     </section>
 
     <section id="usTimeZones" class="usClockPanel" aria-label="Live local and United States time zones">
