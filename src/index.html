@@ -27,7 +27,7 @@
   <main>
     <header>
       <div><div class="eyebrow">PIONEER BILLING · SALES WORKSPACE</div><h1>Healthcare Lead Intelligence</h1><p>Find, organize and manage hospitals, clinics and physician prospects across the United States.</p></div>
-      <div class="headerActions"><button id="checkUpdatesBtn" class="secondary">Check for updates</button><button id="installUpdateBtn" class="primary hidden">Restart & install update</button><button id="backupBtn" class="secondary">Backup database</button><button id="restoreBtn" class="secondary">Restore database</button><button id="nppesBtn" class="secondary">Sync NPPES hospitals</button><button id="importBtn" class="primary">↓ &nbsp; Sync CMS hospitals</button></div>
+      
     </header>
     <div id="updateModal" class="updateModal hidden" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle" aria-describedby="updateModalMessage">
       <div class="updateDialog">
@@ -40,7 +40,7 @@
         <div id="updateModalActions" class="updateModalActions"><button id="updateLaterBtn" class="secondary">Continue working</button><button id="updateModalInstallBtn" class="primary hidden">Restart & install</button></div>
       </div>
     </div>
-    <div id="updateStatus" class="status" role="status" aria-live="polite">App updates are checked when requested.</div>
+    
     <section id="dashboardStats" class="stats dashboardStatsPanel" aria-label="Healthcare leads overview">
       <div class="dashboardStatsHeading"><div><div class="eyebrow">DATABASE OVERVIEW</div><h2>Healthcare Leads Overview</h2><p>Live summary of your hospitals, clinics and provider database.</p></div><button id="toggleDashboardStats" class="secondary compactToggle" type="button" aria-expanded="true">Collapse</button></div>
       <div id="dashboardStatsGrid" class="statsGrid">
@@ -201,6 +201,20 @@
     </section>
     <section id="settingsView" class="view panel hidden">
       <div class="panelhead"><div><h2>Settings & integrations</h2><p>Configure your Google Maps Platform connection</p></div></div>
+      <div class="settingsCard">
+        <h3>Application & database management</h3>
+        <p>Manage desktop updates, create or restore a local database backup, and synchronize official CMS/NPPES hospital records.</p>
+        <div class="settingsActions">
+          <button id="checkUpdatesBtn" class="secondary" type="button">Check for updates</button>
+          <button id="installUpdateBtn" class="primary hidden" type="button">Restart & install update</button>
+          <button id="backupBtn" class="secondary" type="button">Backup database</button>
+          <button id="restoreBtn" class="secondary" type="button">Restore database</button>
+          <button id="nppesBtn" class="secondary" type="button">Sync NPPES hospitals</button>
+          <button id="importBtn" class="primary" type="button">Sync CMS hospitals</button>
+        </div>
+        <div id="updateStatus" class="status" role="status" aria-live="polite">App updates are checked when requested.</div>
+        <div id="status" class="status" role="status" aria-live="polite">Database and sync status will appear here.</div>
+      </div>
       <div class="settingsCard">
         <h3>Google Places API (New)</h3>
         <p>Enable Places API (New) and billing in Google Cloud Console. Restrict the API key to Places API (New), set usage quotas and budget alerts, then paste the key below.</p>
