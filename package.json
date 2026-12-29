@@ -56,7 +56,10 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerIcon": "src/assets/pioneer-billing.ico",
+      "uninstallerIcon": "src/assets/pioneer-billing.ico",
+      "installerHeaderIcon": "src/assets/pioneer-billing.ico"
     },
     "publish": [
       {
