@@ -141,7 +141,7 @@ async function refreshDashboardOverview() {
 }
 function showView(name) {
   currentView = name;
-  const panelView = name === 'saved' ? 'database' : name;
+  const panelView = ['saved','soleProprietors'].includes(name) ? 'database' : name;
   for (const view of ['dashboard','database','called','crm','emailLeads','nppes','npiLookup','maps','mailbox','settings']) {
     const panel = $(`${view}View`);
     if (panel) panel.classList.toggle('hidden', view !== panelView);
@@ -154,18 +154,19 @@ function showView(name) {
   if (name === 'settings') refreshKeyStatus();
   if (name === 'mailbox') refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; });
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
-  if (name === 'database' || name === 'saved') refresh(true).catch(error => setStatus(error.message));
+  if (name === 'database' || name === 'saved' || name === 'soleProprietors') refresh(true).catch(error => setStatus(error.message));
 }
 refreshDashboardOverview().catch(error => { $('importStatus').textContent = 'Unable to load overview: ' + error.message; });
 async function refresh(resetPage = false) {
   const requestId = ++refreshSequence;
   if (resetPage) currentPage = 0;
-  const activeFilters = { ...filters(), ...(currentView === 'saved' ? { savedOnly: true } : {}) };
-  const [stats, states, types, total] = await Promise.all([
-    window.pioneer.stats(), window.pioneer.states(), window.pioneer.hospitalTypes(), window.pioneer.count(activeFilters)
+  const activeFilters = { ...filters(), ...(currentView === 'saved' ? { savedOnly: true } : {}), ...(currentView === 'soleProprietors' ? { soleProprietorOnly: true } : {}) };
+  const [stats, states, types, total, soleCount] = await Promise.all([
+    window.pioneer.stats(), window.pioneer.states(), window.pioneer.hospitalTypes(), window.pioneer.count(activeFilters), window.pioneer.soleProprietorsCount()
   ]);
-  $('leadDatabaseTitle').textContent = currentView === 'saved' ? 'Saved Leads' : 'Lead database';
-  $('leadDatabaseSubtitle').textContent = currentView === 'saved' ? 'Your bookmarked hospitals, clinics and physician prospects' : 'Hospitals, clinics, medical groups and individual providers';
+  $('soleProprietorNavCount').textContent = Number(soleCount || 0).toLocaleString();
+  $('leadDatabaseTitle').textContent = currentView === 'saved' ? 'Saved Leads' : currentView === 'soleProprietors' ? 'Sole Proprietors' : 'Lead database';
+  $('leadDatabaseSubtitle').textContent = currentView === 'saved' ? 'Your bookmarked hospitals, clinics and physician prospects' : currentView === 'soleProprietors' ? 'Only records explicitly marked Sole Proprietor = Yes in the official NPPES Registry.' : 'Hospitals, clinics, medical groups and individual providers';
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   currentPage = Math.min(currentPage, totalPages - 1);
   const rows = await window.pioneer.list({ ...activeFilters, limit: PAGE_SIZE, offset: currentPage * PAGE_SIZE });
@@ -192,7 +193,7 @@ async function refresh(resetPage = false) {
   $('rows').innerHTML = rows.length ? rows.map(r => {
     const score = Number(r.lead_score || 0);
     const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
-    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}</td><td>${leadLocationTime(r.city, r.state) + (r.zip_code ? '<small class="leadZip">' + esc(r.zip_code) + '</small>' : '')}</td><td><span class="leadPhoneValue">${esc(r.phone || '—')}</span><span class="leadPhoneActions">${r.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''}${r.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}</span></td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="${esc(scoreTooltip(r))}">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${r.is_saved ? 'is-saved' : ''}" title="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${r.is_saved ? '★' : '☆'}</button><button class="secondary findWebsite" title="Automatically find and save the official website">Find website</button><button class="secondary findEmails" title="Find publicly listed business emails">Find emails</button><button class="secondary activityHistory">History</button> </td></tr>`;
+    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}${currentView === 'soleProprietors' ? '<small class="leadZip">Sole Proprietor: Yes</small>' : ''}</td><td>${leadLocationTime(r.city, r.state) + (r.zip_code ? '<small class="leadZip">' + esc(r.zip_code) + '</small>' : '')}</td><td><span class="leadPhoneValue">${esc(r.phone || '—')}</span><span class="leadPhoneActions">${r.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''}${r.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}</span></td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td><td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td><td><span class="score-pill ${scoreClass}" title="${esc(scoreTooltip(r))}">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${r.is_saved ? 'is-saved' : ''}" title="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${r.is_saved ? '★' : '☆'}</button><button class="secondary findWebsite" title="Automatically find and save the official website">Find website</button><button class="secondary findEmails" title="Find publicly listed business emails">Find emails</button><button class="secondary activityHistory">History</button> </td></tr>`;
   }).join('') : '<tr><td colspan="13" class="empty">No matching records.</td></tr>';
   const first = total ? currentPage * PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
