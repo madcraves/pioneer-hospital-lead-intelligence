@@ -259,8 +259,8 @@ async function searchNppesLeads(input = {}) {
   if (!['clinic', 'doctor'].includes(category)) throw new Error('Choose Clinic or Individual Doctor.');
   if (state !== 'ALL' && !US_STATES.some(([code]) => code === state)) throw new Error('Choose a valid US state, DC, or All States.');
   if (city && city.length < 2) throw new Error('Enter at least two characters for the city.');
-  if (category === 'doctor' && specialty.length < 2) throw new Error('Choose or enter a physician specialty, such as Family Medicine.');
   const enumerationType = category === 'clinic' ? 'NPI-2' : 'NPI-1';
+  // An empty doctor specialty means all NPI-1 individual providers, across every reported taxonomy.
   const taxonomy = category === 'clinic' ? 'Clinic/Center' : specialty;
   const records = [];
   let fetched = 0, total = 0;
@@ -268,7 +268,7 @@ async function searchNppesLeads(input = {}) {
     const url = new URL('https://npiregistry.cms.hhs.gov/api/');
     url.searchParams.set('version', '2.1');
     url.searchParams.set('enumeration_type', enumerationType);
-    url.searchParams.set('taxonomy_description', taxonomy);
+    if (taxonomy) url.searchParams.set('taxonomy_description', taxonomy);
     if (state !== 'ALL') url.searchParams.set('state', state);
     if (city) url.searchParams.set('city', city);
     url.searchParams.set('limit', '200');
