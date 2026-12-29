@@ -38,7 +38,7 @@
       </div>
     </div>
     
-    <section id="dashboardView" class="view hidden">
+    <section id="dashboardView" class="view">
       <div class="panelhead dashboardPageHeading"><div><h2>Dashboard</h2><p>Live overview of your healthcare database and global time zones.</p></div></div>
     <section id="dashboardStats" class="stats dashboardStatsPanel" aria-label="Healthcare leads overview">
       <div class="dashboardStatsHeading"><div><div class="eyebrow">DATABASE OVERVIEW</div><h2>Healthcare Leads Overview</h2><p>Live summary of your hospitals, clinics and provider database.</p></div><button id="toggleDashboardStats" class="secondary compactToggle" type="button" aria-expanded="true">Collapse</button></div>
@@ -64,7 +64,7 @@
 
     </section>
 
-    <section id="databaseView" class="view panel">
+    <section id="databaseView" class="view panel hidden">
       <div class="panelhead"><div><h2 id="leadDatabaseTitle">Lead database</h2><p id="leadDatabaseSubtitle">Hospitals, clinics, medical groups and individual providers</p></div><div class="exportActions"><button id="exportExcelBtn" class="primary">↓ &nbsp; Export Excel</button><button id="exportBtn" class="secondary">Export CSV</button></div></div>
       <div id="databaseFilterPanel" class="databaseFilterPanel filters-collapsed">
         <div class="databaseFilterBar"><span class="databaseFilterLabel">Database filters</span><button id="toggleDatabaseFilters" class="secondary filterToggleIcon" type="button" aria-label="Expand database filters" title="Show filters" aria-expanded="false"><span aria-hidden="true">☷</span></button></div>
