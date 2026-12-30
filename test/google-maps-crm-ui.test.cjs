@@ -9,6 +9,9 @@ test('Google Maps results expose calling, email discovery and saved-place action
   const html = read('index.html'); const renderer = read('renderer.js'); const main = read('main.cjs'); const preload = read('preload.cjs');
   assert.match(html, /id="showSavedPlacesBtn"/);
   assert.match(html, /id="savedPlacesResults"/);
+  assert.match(renderer, /const MAPS_RESULTS_PER_PAGE = 200/);
+  assert.match(renderer, /places.length < MAPS_RESULTS_PER_PAGE/);
+  assert.match(renderer, /Next 200 results/);
   for (const selector of ['.callPlace', '.findPlaceEmail', '.savePlace', '.mapOpen']) assert.ok(renderer.includes(selector), 'Maps UI should include ' + selector);
   for (const channel of ['places:set-saved', 'places:list-saved', 'places:discover-emails']) assert.ok(main.includes(channel), 'Main process should implement ' + channel);
   for (const method of ['setPlaceSaved', 'listSavedPlaces', 'discoverPlaceEmails']) assert.ok(preload.includes(method), 'Preload should expose ' + method);
