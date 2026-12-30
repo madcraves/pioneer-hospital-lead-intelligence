@@ -581,3 +581,5 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
 
 /* Compact, expandable filter drawer for Official NPPES Registry. */
 #nppesFilterContent.filters{margin:0;padding:14px;border:1px solid #e5eef0;border-radius:10px;background:#fff}
+
+.mapsBulkActions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:11px 14px;background:var(--surface);border:1px solid var(--line);border-radius:9px}.mapsBulkActions label,.placeSelect{display:flex;align-items:center;gap:8px;color:var(--text,#26354a);font-weight:600;font-size:12px;cursor:pointer}.mapsBulkActions input,.placeSelect input{width:16px;height:16px;accent-color:#176b65}.placeSelect{flex:0 0 auto}.placeCard{gap:14px}.placeCard .placeInfo{flex:1;min-width:0}@media(max-width:650px){.mapsBulkActions{align-items:flex-start;flex-direction:column}.placeCard{flex-wrap:wrap}}
