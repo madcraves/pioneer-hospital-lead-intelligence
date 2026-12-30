@@ -74,9 +74,9 @@
     "@electron/rebuild": {
       "node-gyp": "^13.2.0"
     },
-    "minimatch": "11.0.21",
+    "minimatch": "11.0.25",
     "semver": "7.8.6",
-    "tar": "8.1.12",
+    "tar": "8.2.1",
     "gcp-metadata": {
       "gaxios": "7.3.1"
     },
