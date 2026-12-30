@@ -13,6 +13,7 @@ test('mobile layout stays expanded when a desktop collapsed-sidebar preference i
   assert.match(mobile, /body\.sidebar-collapsed main\{margin:0/);
   assert.match(mobile, /body\.sidebar-collapsed \.navLabel\{display:inline!important\}/);
   assert.match(mobile, /body\.sidebar-collapsed \.brandText\{display:block!important/);
+  assert.match(mobile, /\.sidebarToggle\{display:none!important\}/, 'mobile navigation should not show a desktop collapse control');
 });
 
 test('form controls do not use invalid font shorthand declarations', () => {
