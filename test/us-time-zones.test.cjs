@@ -79,3 +79,13 @@ test('interactive state map SVG is well-formed at the root namespace level', () 
   assert.match(root,/viewBox="174 100 959 593"/);
   assert.equal((html.match(/class="us-map-state"/g)||[]).length,51,'50 state shapes plus DC must be interactive');
 });
+
+test('time-zone section collapse controls both clock cards and the US map together', () => {
+  assert.match(html,/id="usTimeZones"[^>]*class="usClockPanel"/);
+  assert.match(html,/id="toggleClockPanel"[^>]*aria-expanded="true"/);
+  assert.match(html,/class="usMapLayout"/);
+  assert.match(css,/\.usClockPanel\.clock-collapsed \.usClockGrid,[\s\S]*?\.usClockPanel\.clock-collapsed \.usMapLayout\{display:none\}/);
+  assert.match(renderer,/function applyClockCollapsed\(collapsed\)/);
+  assert.match(renderer,/panel\.classList\.toggle\('clock-collapsed', collapsed\)/);
+  assert.match(renderer,/setCollapsedPreference\('pioneer\.clockCollapsed', collapsed\)/);
+});
