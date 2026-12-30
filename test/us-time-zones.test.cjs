@@ -71,3 +71,11 @@ test('dashboard renders every US state as a keyboard-accessible, time-zone-color
   assert.match(css,/\.usStateSvg \.us-map-state:hover/);
   assert.match(css,/\.usMapLayout/);
 });
+
+test('interactive state map SVG is well-formed at the root namespace level', () => {
+  const root = html.match(/<svg[^>]*class="usStateSvg"[^>]*>/)?.[0] || '';
+  assert.ok(root);
+  assert.equal((root.match(/xmlns=/g)||[]).length,1,'SVG root must declare its namespace exactly once');
+  assert.match(root,/viewBox="174 100 959 593"/);
+  assert.equal((html.match(/class="us-map-state"/g)||[]).length,51,'50 state shapes plus DC must be interactive');
+});
