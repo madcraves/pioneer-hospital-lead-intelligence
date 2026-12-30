@@ -39,3 +39,33 @@ test('main UI document has unique element IDs', () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size, 'index.html must not contain duplicate IDs');
 });
+
+
+test('final responsive design keeps the expanded desktop sidebar at its established width', () => {
+  const css = read('styles.css');
+  const finalPass = css.slice(css.lastIndexOf('/* Final workspace design pass:'));
+  assert.match(finalPass, /body:not\(\.sidebar-collapsed\) \.sidebar\{width:258px;min-width:258px\}/);
+  assert.match(finalPass, /body:not\(\.sidebar-collapsed\) main\{margin-left:258px\}/);
+});
+
+test('every visible workspace receives the shared responsive panel and mobile layout rules', () => {
+  const html = read('index.html');
+  for (const id of ['dashboardView','databaseView','calledView','emailLeadsView','nppesView','npiLookupView','mapsView','mailboxView','settingsView']) {
+    assert.ok(html.includes('id="' + id + '"'), 'missing workspace ' + id);
+  }
+  const css = read('styles.css');
+  const finalPass = css.slice(css.lastIndexOf('/* Final workspace design pass:'));
+  assert.match(finalPass, /\.view\.panel\{padding:clamp/);
+  assert.match(finalPass, /@media\(max-width:760px\)/);
+  assert.match(finalPass, /@media\(max-width:480px\)/);
+  assert.match(finalPass, /\.mailWorkspace\{grid-template-columns:1fr\}/);
+  assert.match(finalPass, /#databaseFilterContent\.filters,#nppesFilterContent\.filters\{grid-template-columns:1fr\}/);
+});
+
+test('main workspace has a keyboard-accessible skip link and focus target', () => {
+  const html = read('index.html');
+  assert.match(html, /<a class="skipLink" href="#mainContent">Skip to main content<\/a>/);
+  assert.match(html, /<main id="mainContent" tabindex="-1">/);
+  const css = read('styles.css');
+  assert.match(css, /\.skipLink:focus\{transform:translateY\(0\)\}/);
+});
