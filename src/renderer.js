@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
-let busy = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, currentNppesPage = 0;
+let busy = false, autoSyncRunning = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, currentNppesPage = 0;
 let refreshSequence = 0, nppesRefreshSequence = 0;
 let currentView = 'dashboard';
 const PAGE_SIZE = 200, NPPES_PAGE_SIZE = 100;
@@ -701,14 +701,14 @@ $('restoreBtn').addEventListener('click', async () => {
 });
 $('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh(true).catch(err => setStatus(err.message)); });
 $('nppesBtn').addEventListener('click', async () => {
-  if (busy) return; busy = true; $('nppesBtn').disabled = true;
+  if (busy || autoSyncRunning) return; busy = true; $('nppesBtn').disabled = true;
   setStatus('Syncing NPPES hospital organizations across all states. This may take several minutes…');
   try { const result = await window.pioneer.importNppes(); setStatus(`NPPES sync: ${result.imported.toLocaleString()} organizations saved from ${result.received.toLocaleString()} records. ${result.errors.length ? result.errors.length + ' state errors.' : ''} ${result.cappedStates.length ? 'API result cap reached in: ' + result.cappedStates.join(', ') : ''}`); await refresh(true); }
   catch (error) { setStatus(`NPPES sync failed: ${error.message}`); }
   finally { busy = false; $('nppesBtn').disabled = false; }
 });
 $('importBtn').addEventListener('click', async () => {
-  if (busy) return; busy = true; $('importBtn').disabled = true;
+  if (busy || autoSyncRunning) return; busy = true; $('importBtn').disabled = true;
   setStatus('Connecting to CMS and syncing the latest hospital records…');
   try { const result = await window.pioneer.importCms(); setStatus(`CMS sync complete: ${result.imported.toLocaleString()} records saved from ${result.received.toLocaleString()} rows.`); await refresh(true); }
   catch (error) { setStatus(`CMS sync failed: ${error.message}. Existing records have been preserved.`); }
@@ -1027,7 +1027,40 @@ const next = document.createElement('button');
 next.id = 'nextMapsPage'; next.className = 'secondary hidden'; next.textContent = 'Next results'; next.addEventListener('click', () => searchMaps(true));
 $('mapsResults').after(next);
 $('googlePolicyLink').addEventListener('click', event => { event.preventDefault(); window.pioneer.openExternal('https://developers.google.com/maps/documentation/places/web-service/policies').catch(() => {}); });
-refresh(true).catch(error => setStatus(`Database error: ${error.message}`));
+async function runStartupBackgroundSync() {
+  if (autoSyncRunning) return;
+  autoSyncRunning = true;
+  $('importBtn').disabled = true;
+  $('nppesBtn').disabled = true;
+  const outcomes = [];
+  try {
+    setStatus('Background sync started · Updating CMS hospital records… The app remains usable.');
+    try {
+      const cms = await window.pioneer.importCms();
+      outcomes.push(`CMS: ${cms.imported.toLocaleString()} records updated`);
+    } catch (error) {
+      outcomes.push(`CMS sync failed: ${error.message}`);
+    }
+    setStatus('Background sync · Updating NPPES hospital organizations across all states…');
+    try {
+      const nppes = await window.pioneer.importNppes();
+      outcomes.push(`NPPES: ${nppes.imported.toLocaleString()} organizations updated`);
+      if (nppes.errors?.length) outcomes.push(`NPPES state errors: ${nppes.errors.length}`);
+      if (nppes.cappedStates?.length) outcomes.push(`NPPES API cap reached: ${nppes.cappedStates.join(', ')}`);
+    } catch (error) {
+      outcomes.push(`NPPES sync failed: ${error.message}`);
+    }
+    await refresh(true);
+    setStatus('Automatic background sync finished · ' + outcomes.join(' · '));
+  } finally {
+    autoSyncRunning = false;
+    $('importBtn').disabled = false;
+    $('nppesBtn').disabled = false;
+  }
+}
+refresh(true)
+  .then(() => runStartupBackgroundSync())
+  .catch(error => setStatus(`Database error: ${error.message}`));
 window.pioneer.getAppVersion().then(version => {
   const footer = document.querySelector('.appfoot');
   if (footer && version) footer.textContent = `Pioneer Billing Healthcare Lead Intelligence · Version ${version} · Local-first desktop application`;
