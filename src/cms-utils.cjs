@@ -47,6 +47,8 @@ function normalizeNppesRow(item, fallbackState, importedAt) {
     zip_code: String(address.postal_code || '').slice(0, 10),
     county: '', phone: address.telephone_number || '',
     hospital_type: taxonomy.desc || 'Hospital', ownership: '', rating: '', website: '',
+    enumeration_date: String(item?.basic?.enumeration_date || ''),
+    npi_last_updated_date: String(item?.basic?.last_updated || ''),
     source_updated_at: importedAt
   };
 }
