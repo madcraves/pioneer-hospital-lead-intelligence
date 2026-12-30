@@ -968,3 +968,28 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   body.sidebar-collapsed .sidebar .navIcon{flex:0 0 26px;width:26px;font-size:19px}
   body.sidebar-collapsed .sidebar .nav[title]:hover::after{content:attr(title);position:fixed;left:86px;z-index:2000;padding:8px 11px;border-radius:7px;background:#102442;color:#fff;font-size:12px;white-space:nowrap;box-shadow:0 5px 18px #10244230;pointer-events:none}
 }
+
+
+/* Premium mailbox refinement */
+.mailboxView .mailTopbar{padding:22px 26px;background:linear-gradient(120deg,#fff 0%,#f7fbff 100%);border-color:#dce7ef;box-shadow:0 8px 24px rgba(23,55,78,.045)}
+.mailBrandIcon{width:46px;height:46px;border:1px solid #dce9f4;background:linear-gradient(145deg,#edf6ff,#dfeefa);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);font-size:23px}
+.mailBrand h2{font-size:21px;letter-spacing:-.35px}.mailBrand p{font-size:12px}
+.mailTopActions button{min-height:38px;border-radius:9px;padding-inline:14px}
+.mailConnectionStatus{padding:11px 20px;background:#f7fafc;color:#60788a;border-color:#dce7ef}
+.mailWorkspace{border-color:#dce6ed;border-radius:0 0 16px 16px;box-shadow:0 12px 30px rgba(25,55,75,.055);height:min(74vh,820px);min-height:600px}
+.mailFolders{padding:19px 12px;background:linear-gradient(180deg,#f8fafc,#f4f7fa)}
+.mailFolderHeader{padding:3px 10px 15px;letter-spacing:1.25px}
+.mailFolderBtn{min-height:42px;border-radius:9px;font-size:12.5px;transition:background .16s ease,color .16s ease,transform .16s ease}
+.mailFolderBtn:hover{transform:translateX(2px)}.mailFolderBtn.active{box-shadow:inset 3px 0 #2876b8;background:#e8f2fb}
+.mailListPane{background:#fff}.mailListToolbar{padding:19px 18px 13px}.mailListToolbar h3{font-size:17px;letter-spacing:-.2px}
+.mailSearchBar{margin:0 14px 8px;border:1px solid #e3eaf0;border-radius:10px;background:#f9fbfd}.mailSearchBar:focus-within{border-color:#8ab6d8;box-shadow:0 0 0 3px rgba(42,119,180,.09)}
+.mailQuickFilters{padding:8px 17px;color:#8494a0}.mailMessageList{padding:4px 8px}.mailReader{background:linear-gradient(180deg,#fff,#fcfdfe);padding:22px 24px}
+.mailReaderToolbar{padding-bottom:16px;border-bottom:1px solid #edf1f4}.mailReaderToolbarLabel{letter-spacing:1.2px;color:#8a9ba8}
+#mailReadSubject{color:#193d58;letter-spacing:-.45px;line-height:1.35}
+.mailReadMeta{color:#728797}.mailReadBody{line-height:1.75;color:#344d60}
+.mailboxView .mailCompose{border:1px solid #dce6ed;border-radius:15px;box-shadow:0 18px 50px rgba(18,43,62,.16)}
+.mailboxView .mailComposeHead{padding:18px 22px;background:#f7fafc;border-bottom:1px solid #e7edf2}
+.mailboxView .mailCompose>label{margin:14px 22px}.mailboxView .mailCompose textarea{min-height:220px}
+.mailHealthCard{margin-top:18px}
+@media(max-width:1100px){.mailWorkspace{grid-template-columns:175px minmax(250px,310px) minmax(300px,1fr)}}
+@media(max-width:760px){.mailboxView .mailTopbar{align-items:flex-start;padding:16px;flex-direction:column}.mailWorkspace{height:auto;min-height:0;grid-template-columns:1fr}.mailFolders{border-right:0;border-bottom:1px solid #e8edf1}.mailFolderBtn{width:auto;display:inline-flex;margin-right:4px}.mailListPane{min-height:380px;border-right:0;border-bottom:1px solid #e8edf1}.mailReader{min-height:320px;padding:18px}}
