@@ -376,7 +376,7 @@ function hospitalFilter(filters = {}) {
   else clauses.push('is_called=0');
   const dateField = ({ enumeration_date: 'enumeration_date', npi_last_updated_date: 'npi_last_updated_date', imported_at: 'imported_at' })[String(filters.dateField || 'enumeration_date')] || 'enumeration_date';
   const dateMonth = String(filters.dateMonth || filters.importMonth || '');
-  if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(dateMonth)) { clauses.push("strftime('%Y-%m', " + dateField + ")=@dateMonth"); params.dateMonth = dateMonth; }
+  if (/^\d{4}-(?:0[1-9]|1[0-2])$/.test(dateMonth)) { clauses.push("strftime('%Y-%m', " + dateField + ")=@dateMonth"); params.dateMonth = dateMonth; }
   const freshnessDays = Number(filters.freshnessDays);
   if ([7,30,90].includes(freshnessDays)) { clauses.push("imported_at >= datetime('now', '-' || @freshnessDays || ' days')"); params.freshnessDays = freshnessDays; }
   if (filters.search) {
@@ -443,7 +443,7 @@ function nppesRegistryFilter(filters = {}) {
   else clauses.push('is_called=0');
   const dateField = ({ enumeration_date: 'enumeration_date', npi_last_updated_date: 'npi_last_updated_date', imported_at: 'imported_at' })[String(filters.dateField || 'enumeration_date')] || 'enumeration_date';
   const dateMonth = String(filters.dateMonth || filters.importMonth || '');
-  if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(dateMonth)) { clauses.push("strftime('%Y-%m', " + dateField + ")=@dateMonth"); params.dateMonth = dateMonth; }
+  if (/^\d{4}-(?:0[1-9]|1[0-2])$/.test(dateMonth)) { clauses.push("strftime('%Y-%m', " + dateField + ")=@dateMonth"); params.dateMonth = dateMonth; }
   if (state && state !== 'ALL' && US_STATES.some(([code]) => code === state)) { clauses.push('state=@state'); params.state = state; }
   if (city) { clauses.push('city LIKE @city'); params.city = '%' + city + '%'; }
   if (category === 'clinic') { clauses.push("ownership='NPI-2'"); clauses.push("hospital_type LIKE '%Clinic/Center%'"); }
