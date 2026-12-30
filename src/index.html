@@ -316,6 +316,7 @@
         <label id="composeCcWrap" class="hidden">Cc<input id="composeCc" type="text" placeholder="carbon copy recipients"></label>
         <label id="composeBccWrap" class="hidden">Bcc<input id="composeBcc" type="text" placeholder="blind carbon copy recipients"></label>
         <label>Subject<input id="composeSubject" type="text" maxlength="998" placeholder="Add a subject"></label>
+        <div class="mailTemplateRow"><label for="composeTemplateSelect">Email template</label><select id="composeTemplateSelect"><option value="">Choose a template…</option><option value="intro">Initial provider introduction</option><option value="followup">Follow-up after initial email</option><option value="meeting">Request a brief meeting</option><option value="voicemail">Follow-up after a call / voicemail</option><option value="documents">Request information for review</option><option value="thankyou">Thank you after a meeting</option></select><small>Choose a template to fill in the subject and message. You can edit it before sending.</small></div>
         <label>Message<textarea id="composeBody" rows="10" placeholder="Write your message…"></textarea></label>
         <div id="composeAttachments" class="muted">No attachments selected.</div>
         <div class="mailSetupActions"><button id="attachMailFilesBtn" class="secondary">＋ Attach files</button><button id="saveMailDraftBtn" class="secondary">Save draft</button><button id="sendMailBtn" class="primary">Send email ↗</button></div>
