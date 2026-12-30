@@ -13,7 +13,7 @@ const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('./nppes-leads
 const { lookupNpi } = require('./npi-lookup.cjs');
 const { MailboxService } = require('./mailbox-service.cjs');
 const { isValidFacilityId } = require('./record-id.cjs');
-const { extractEmails, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots } = require('./email-discovery.cjs');
+const { extractEmails, isValidEmail, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots } = require('./email-discovery.cjs');
 const { fetchCmsCliniciansPage, normalizeCmsClinicianRow, isValidCmsClinicianRecord } = require('./cms-clinicians-source.cjs');
 const { LEAD_SCORE_SQL } = require('./lead-scoring.cjs');
 
@@ -113,7 +113,7 @@ function initDb() {
 }
 function saveEmailLead(input = {}) {
   const email = String(input.email || '').trim().toLowerCase();
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
+  if (!isValidEmail(email)) return false;
   db.prepare(`INSERT INTO email_leads(facility_id,lead_name,organization,email,email_normalized,phone,source,source_url,notes)
     VALUES (@facility_id,@lead_name,@organization,@email,@email_normalized,@phone,@source,@source_url,@notes)
     ON CONFLICT(email_normalized) DO UPDATE SET
@@ -135,6 +135,11 @@ function syncHospitalEmailLead(facilityId, email, source = 'Healthcare lead data
   return saveEmailLead({facilityId,name:lead.facility_name,organization:lead.facility_name,phone:lead.phone,email,source,sourceUrl});
 }
 function backfillEmailLeads() {
+  const invalidRows = db.prepare('SELECT id,email FROM email_leads').all().filter(row => !isValidEmail(row.email));
+  if (invalidRows.length) {
+    const removeInvalid = db.prepare('DELETE FROM email_leads WHERE id=?');
+    db.transaction(rows => { for (const row of rows) removeInvalid.run(row.id); })(invalidRows);
+  }
   const rows = db.prepare('SELECT facility_id,facility_name,phone,contact_email,discovered_emails,email_source_url FROM hospitals WHERE COALESCE(contact_email,\'\')<>\'\' OR COALESCE(discovered_emails,\'[]\')<>\'[]\'').all();
   for (const row of rows) {
     if (row.contact_email) syncHospitalEmailLead(row.facility_id,row.contact_email,'Existing saved contact email',row.email_source_url);
@@ -719,12 +724,12 @@ function registerIpc() {
     assertTrustedSender(event);
     const search = String(input?.search || '').trim().slice(0,120);
     const where = search ? "WHERE email LIKE @search OR lead_name LIKE @search OR organization LIKE @search OR phone LIKE @search" : "";
-    return db.prepare(`SELECT id,facility_id,lead_name,organization,email,phone,source,source_url,added_at,notes FROM email_leads ${where} ORDER BY added_at DESC,id DESC LIMIT 10000`).all(search ? {search:'%'+search+'%'} : {});
+    return db.prepare(`SELECT id,facility_id,lead_name,organization,email,phone,source,source_url,added_at,notes FROM email_leads ${where} ORDER BY added_at DESC,id DESC LIMIT 10000`).all(search ? {search:'%'+search+'%'} : {});.filter(row => isValidEmail(row.email))
   });
   ipcMain.handle('email-leads:add', (event, input) => {
     assertTrustedSender(event);
     const email = String(input?.email || '').trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new Error('Enter a valid email address.');
+    if (!isValidEmail(email)) throw new Error('Enter a valid email address, not a website URL or link.');
     if (String(input?.name || '').length > 200 || String(input?.organization || '').length > 200 || String(input?.phone || '').length > 40 || String(input?.notes || '').length > 2000) throw new Error('Email lead details exceed the allowed length.');
     saveEmailLead({...input,email,source:input?.source || 'Manual'});
     return {saved:true};
