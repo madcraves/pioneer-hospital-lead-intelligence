@@ -419,10 +419,9 @@ async function searchMaps(useNextPage = false) {
     $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('mapsBulkActions').classList.remove('hidden'); $('mapsSelectAll').checked = false; $('saveSelectedPlacesBtn').disabled = true; $('showSavedPlacesBtn').textContent = '★ Saved Places';
     renderMapsResults(result.places || []);
     const shown = (result.places || []).length;
-    const skipped = Number(result.duplicateCount || 0);
     $('mapsStatus').textContent = shown
-      ? `${shown} new healthcare place(s) found. ${skipped ? skipped + ' previously captured duplicate(s) hidden.' : ''} Place IDs are remembered so these results will not be shown again.`
-      : `No new healthcare places in this result page. ${skipped} previously captured duplicate(s) were hidden. Try another city or search phrase.`;
+      ? `${shown} healthcare place result(s) found. Select places to save them, or call a business to automatically add it to Saved Places.`
+      : 'No healthcare places were returned for this result page. Try another city or search phrase.';
     $('nextMapsPage').classList.toggle('hidden', !nextPageToken);
   } catch (error) {
     $('mapsStatus').textContent = error.message;
