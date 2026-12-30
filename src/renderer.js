@@ -962,7 +962,7 @@ async function autoSaveDialedPlace(card) {
 $('mapsResults').addEventListener('contextmenu', async event => {
   const callButton = event.target.closest('.callPlace'); if (!callButton) return;
   event.preventDefault(); const card = callButton.closest('.placeCard');
-  try { await window.pioneer.chooseAndCall(callButton.dataset.phone, true); await autoSaveDialedPlace(card); $('mapsStatus').textContent = 'Dialer opened; place automatically added to Saved Places.'; }
+  try { const dialResult = await window.pioneer.chooseAndCall(callButton.dataset.phone, true); if (!dialResult?.cancelled) { await autoSaveDialedPlace(card); $('mapsStatus').textContent = 'Dialer opened; place automatically added to Saved Places.'; } else $('mapsStatus').textContent = 'Calling cancelled; place was not saved.'; }
   catch (error) { $('mapsStatus').textContent = error.message; }
 });
 $('savedPlacesResults').addEventListener('contextmenu', async event => {
@@ -980,7 +980,7 @@ async function handlePlaceAction(event) {
   const emailButton = event.target.closest('.findPlaceEmail');
   try {
     if (mapButton) await window.pioneer.openExternal(mapButton.dataset.url);
-    else if (callButton) { await window.pioneer.chooseAndCall(callButton.dataset.phone); await autoSaveDialedPlace(card); $('mapsStatus').textContent = 'Dialer opened; place automatically added to Saved Places.'; }
+    else if (callButton) { const dialResult = await window.pioneer.chooseAndCall(callButton.dataset.phone); if (!dialResult?.cancelled) { await autoSaveDialedPlace(card); $('mapsStatus').textContent = 'Dialer opened; place automatically added to Saved Places.'; } else $('mapsStatus').textContent = 'Calling cancelled; place was not saved.'; }
     else if (saveButton) {
       saveButton.disabled = true;
       const saved = !saveButton.classList.contains('is-saved');
