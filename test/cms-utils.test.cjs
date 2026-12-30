@@ -50,6 +50,8 @@ test('normalizes an NPPES hospital organization and primary practice address', (
   assert.equal(record.facility_name, 'Example Regional Hospital');
   assert.equal(record.address, '10 Hospital Way');
   assert.equal(record.hospital_type, 'General Acute Care Hospital');
+  assert.equal(record.enumeration_date, '');
+  assert.equal(record.npi_last_updated_date, '');
   assert.equal(isValidNppesHospitalRecord(record), true);
 });
 
