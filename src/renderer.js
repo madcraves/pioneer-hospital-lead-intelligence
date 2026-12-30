@@ -165,7 +165,12 @@ function showView(name) {
     const panel = $(`${view}View`);
     if (panel) panel.classList.toggle('hidden', view !== panelView);
   }
-  document.querySelectorAll('.nav').forEach(button => button.classList.toggle('active', button.dataset.view === name));
+  document.querySelectorAll('.nav').forEach(button => {
+    const active = button.dataset.view === name;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   if (name === 'dashboard') refreshDashboardOverview().catch(error => { $('importStatus').textContent = 'Unable to load overview: ' + error.message; });
   if (name === 'called') refreshCalledLeads().catch(error => { $('calledLeadsRows').innerHTML = '<tr><td colspan="7" class="empty">' + esc(error.message) + '</td></tr>'; });
   if (name === 'crm') refreshCrmPipeline().catch(error => { $('crmPipelineBoard').textContent = error.message; });
