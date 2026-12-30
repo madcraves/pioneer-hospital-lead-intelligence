@@ -60,7 +60,8 @@ function initDb() {
       state TEXT, zip_code TEXT, county TEXT, phone TEXT, hospital_type TEXT, taxonomy_code TEXT NOT NULL DEFAULT '',
       ownership TEXT, sole_proprietor TEXT NOT NULL DEFAULT '', rating TEXT, website TEXT,
       source TEXT NOT NULL DEFAULT 'CMS Hospital General Information',
-      source_updated_at TEXT, imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      source_updated_at TEXT, enumeration_date TEXT, npi_last_updated_date TEXT,
+      imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_hospitals_state ON hospitals(state);
     CREATE INDEX IF NOT EXISTS idx_hospitals_name ON hospitals(facility_name);
@@ -110,6 +111,8 @@ function initDb() {
   if (!hospitalColumns.has('discovered_emails')) db.exec("ALTER TABLE hospitals ADD COLUMN discovered_emails TEXT NOT NULL DEFAULT '[]'");
   if (!hospitalColumns.has('email_source_url')) db.exec("ALTER TABLE hospitals ADD COLUMN email_source_url TEXT NOT NULL DEFAULT ''");
   if (!hospitalColumns.has('taxonomy_code')) db.exec("ALTER TABLE hospitals ADD COLUMN taxonomy_code TEXT NOT NULL DEFAULT ''");
+  if (!hospitalColumns.has('enumeration_date')) db.exec('ALTER TABLE hospitals ADD COLUMN enumeration_date TEXT');
+  if (!hospitalColumns.has('npi_last_updated_date')) db.exec('ALTER TABLE hospitals ADD COLUMN npi_last_updated_date TEXT');
 }
 function saveEmailLead(input = {}) {
   const email = String(input.email || '').trim().toLowerCase();
@@ -233,11 +236,12 @@ async function importNppes() {
     }
     if (!records.length) throw new Error('NPPES returned no matching hospital organizations. Existing records were preserved.');
     const upsert = db.prepare(`INSERT INTO hospitals
-      (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at)
-      VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at)
+      (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,rating,website,source,source_updated_at,enumeration_date,npi_last_updated_date)
+      VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@ownership,@rating,@website,'NPPES NPI Registry',@source_updated_at,@enumeration_date,@npi_last_updated_date)
       ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
       city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
-      hospital_type=excluded.hospital_type,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+      hospital_type=excluded.hospital_type,source_updated_at=excluded.source_updated_at,
+      enumeration_date=excluded.enumeration_date,npi_last_updated_date=excluded.npi_last_updated_date,imported_at=CURRENT_TIMESTAMP`);
     imported = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(records);
     const status = errors.length || cappedStates.length ? 'partial' : 'success';
     const details = `Fetched ${fetched} NPI records; ${imported} hospital organizations saved. ${errors.length} state errors. ${cappedStates.length ? '1200-result API cap reached: ' + cappedStates.join(', ') : ''} ${errors.join('; ')}`.slice(0,1000);
@@ -301,11 +305,12 @@ async function searchNppesLeads(input = {}) {
   const existingCount = Number(db.prepare(`SELECT COUNT(*) AS count FROM hospitals WHERE facility_id IN (${uniqueRecords.map(() => '?').join(',')})`).get(...uniqueRecords.map(record => record.facility_id)).count || 0);
   const newRecords = uniqueRecords.length - existingCount;
   const upsert = db.prepare(`INSERT INTO hospitals
-    (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,taxonomy_code,ownership,sole_proprietor,rating,website,source,source_updated_at)
-    VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@taxonomy_code,@ownership,@sole_proprietor,@rating,@website,'NPPES NPI Registry',@source_updated_at)
+    (facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,taxonomy_code,ownership,sole_proprietor,rating,website,source,source_updated_at,enumeration_date,npi_last_updated_date)
+    VALUES (@facility_id,@facility_name,@address,@city,@state,@zip_code,@county,@phone,@hospital_type,@taxonomy_code,@ownership,@sole_proprietor,@rating,@website,'NPPES NPI Registry',@source_updated_at,@enumeration_date,@npi_last_updated_date)
     ON CONFLICT(facility_id) DO UPDATE SET facility_name=excluded.facility_name,address=excluded.address,
     city=excluded.city,state=excluded.state,zip_code=excluded.zip_code,phone=excluded.phone,
-    hospital_type=excluded.hospital_type,taxonomy_code=excluded.taxonomy_code,ownership=excluded.ownership,sole_proprietor=excluded.sole_proprietor,source_updated_at=excluded.source_updated_at,imported_at=CURRENT_TIMESTAMP`);
+    hospital_type=excluded.hospital_type,taxonomy_code=excluded.taxonomy_code,ownership=excluded.ownership,sole_proprietor=excluded.sole_proprietor,source_updated_at=excluded.source_updated_at,
+    enumeration_date=excluded.enumeration_date,npi_last_updated_date=excluded.npi_last_updated_date,imported_at=CURRENT_TIMESTAMP`);
   const saved = db.transaction(items => { for (const item of items) upsert.run(item); return items.length; })(uniqueRecords);
   return { saved, newRecords, refreshedRecords: saved - newRecords, duplicatesInResponse, fetched, total, capped: total > 1200, category, taxonomy, state, city };
 }
@@ -369,8 +374,9 @@ function hospitalFilter(filters = {}) {
   if (filters.soleProprietorOnly === true) clauses.push("sole_proprietor='YES'");
   if (filters.calledOnly === true) clauses.push('is_called=1');
   else clauses.push('is_called=0');
-  const importMonth = String(filters.importMonth || '');
-  if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
+  const dateField = ({ enumeration_date: 'enumeration_date', npi_last_updated_date: 'npi_last_updated_date', imported_at: 'imported_at' })[String(filters.dateField || 'enumeration_date')] || 'enumeration_date';
+  const dateMonth = String(filters.dateMonth || filters.importMonth || '');
+  if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(dateMonth)) { clauses.push("strftime('%Y-%m', " + dateField + ")=@dateMonth"); params.dateMonth = dateMonth; }
   const freshnessDays = Number(filters.freshnessDays);
   if ([7,30,90].includes(freshnessDays)) { clauses.push("imported_at >= datetime('now', '-' || @freshnessDays || ' days')"); params.freshnessDays = freshnessDays; }
   if (filters.search) {
@@ -435,8 +441,9 @@ function nppesRegistryFilter(filters = {}) {
   const specialty = String(filters.specialty || '').trim().slice(0, 80);
   if (filters.calledOnly === true) clauses.push('is_called=1');
   else clauses.push('is_called=0');
-  const importMonth = String(filters.importMonth || '');
-  if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(importMonth)) { clauses.push("strftime('%Y-%m', imported_at)=@importMonth"); params.importMonth = importMonth; }
+  const dateField = ({ enumeration_date: 'enumeration_date', npi_last_updated_date: 'npi_last_updated_date', imported_at: 'imported_at' })[String(filters.dateField || 'enumeration_date')] || 'enumeration_date';
+  const dateMonth = String(filters.dateMonth || filters.importMonth || '');
+  if (/^\\d{4}-(?:0[1-9]|1[0-2])$/.test(dateMonth)) { clauses.push("strftime('%Y-%m', " + dateField + ")=@dateMonth"); params.dateMonth = dateMonth; }
   if (state && state !== 'ALL' && US_STATES.some(([code]) => code === state)) { clauses.push('state=@state'); params.state = state; }
   if (city) { clauses.push('city LIKE @city'); params.city = '%' + city + '%'; }
   if (category === 'clinic') { clauses.push("ownership='NPI-2'"); clauses.push("hospital_type LIKE '%Clinic/Center%'"); }
@@ -450,7 +457,7 @@ function queryNppesRegistry(filters = {}, limit = 200, offset = 0) {
   const { where, params } = nppesRegistryFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,taxonomy_code,ownership,sole_proprietor,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,discovered_emails,email_source_url,
+  const sql = `SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,taxonomy_code,ownership,sole_proprietor,rating,website,source,imported_at,enumeration_date,npi_last_updated_date,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,discovered_emails,email_source_url,
     ${LEAD_SCORE_SQL} AS lead_score
     FROM hospitals ` + where + ' ORDER BY state,city,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset';
   return db.prepare(sql).all({ ...params, rowLimit, rowOffset });
@@ -463,7 +470,7 @@ function queryHospitals(filters = {}, limit = 200, offset = 0) {
   const { where, params } = hospitalFilter(filters);
   const rowLimit = Math.max(1, Math.min(100000, Math.trunc(Number(limit) || 200)));
   const rowOffset = Math.max(0, Math.min(1000000, Math.trunc(Number(offset) || 0)));
-  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,sole_proprietor,rating,website,source,imported_at,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,
+  return db.prepare(`SELECT facility_id,facility_name,address,city,state,zip_code,county,phone,hospital_type,ownership,sole_proprietor,rating,website,source,imported_at,enumeration_date,npi_last_updated_date,lead_status,lead_notes,follow_up_date,contact_email,contact_verified_at,is_saved,
     ${LEAD_SCORE_SQL} AS lead_score
     FROM hospitals ${where} ORDER BY lead_score DESC,state,facility_name,facility_id LIMIT @rowLimit OFFSET @rowOffset`).all({ ...params, rowLimit, rowOffset });
 }
