@@ -23,4 +23,11 @@ test('Official NPPES Registry exposes the same CRM fields as the main hospital l
   assert.match(renderer, /nppesRows[\s\S]*?updateLead\(/, 'NPPES rows should save CRM fields through the lead update IPC');
   assert.match(renderer, /nppesRows[\s\S]*?chooseAndCall\(/, 'NPPES rows should use the configured calling app');
   assert.match(main, /function queryNppesRegistry[\s\S]*?follow_up_date,contact_email[\s\S]*?lead_score/, 'NPPES query should return CRM fields and lead score');
+  for (const dateField of ['enumeration_date', 'npi_last_updated_date', 'imported_at']) {
+    assert.ok(html.includes(dateField), 'date filters should offer ' + dateField);
+    assert.ok(main.includes(dateField), 'database query should support ' + dateField);
+  }
+  assert.match(main, /const dateField = \(\{ enumeration_date:[\s\S]*?npi_last_updated_date:[\s\S]*?imported_at:/, 'date filter SQL fields should be allow-listed');
+  assert.match(renderer, /dateField: \$\('dateField'\)\.value/, 'Lead Database should send selected date field');
+  assert.match(renderer, /dateField: \$\('nppesDateField'\)\.value/, 'NPPES should send selected date field');
 });
