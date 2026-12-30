@@ -462,7 +462,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .compactToggle{padding:7px 12px;font-size:11px;white-space:nowrap}
 .usClockPanel.clock-collapsed{padding-bottom:16px}
 .usClockPanel.clock-collapsed .usClockHeading{margin-bottom:0}
-.usClockPanel.clock-collapsed .usClockGrid{display:none}
+.usClockPanel.clock-collapsed .usClockGrid,
+.usClockPanel.clock-collapsed .usMapLayout{display:none}
+.usClockPanel .usMapLayout{animation:clock-content-enter .2s ease-out}
+.usClockPanel.clock-collapsed .usMapLayout{margin-top:0}
+@keyframes clock-content-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .sidebar{transition:width .22s ease,padding .22s ease}
 .brand{position:relative;min-height:48px}
 .brandText{min-width:0}
