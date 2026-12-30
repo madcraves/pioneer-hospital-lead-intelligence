@@ -28,6 +28,12 @@ test('main UI document exposes a page title and named navigation landmarks', () 
   assert.match(html, /<aside class="sidebar" aria-label="Application sidebar">/);
 });
 
+test('navigation marks the selected view for assistive technology', () => {
+  const renderer = read('renderer.js');
+  assert.match(renderer, /setAttribute\('aria-current', 'page'\)/);
+  assert.match(renderer, /removeAttribute\('aria-current'\)/);
+});
+
 test('main UI document has unique element IDs', () => {
   const html = read('index.html');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
