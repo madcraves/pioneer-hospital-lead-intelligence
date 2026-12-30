@@ -59,7 +59,7 @@ test('dashboard renders every US state as a keyboard-accessible, time-zone-color
   assert.match(html,/id="usMapMount"/);
   assert.match(html,/id="usMapDetails"/);
   for (const code of codes) assert.match(html,new RegExp('data-state="'+code+'"'));
-  assert.equal((html.match(/class="us-map-state"/g)||[]).length,50,'50 state paths should be interactive');
+  assert.equal((html.match(/data-state="[A-Z]{2}"/g)||[]).length,51,'50 states plus DC should be interactive');
   assert.match(renderer,/function initializeUsStateMap\(\)/);
   assert.match(renderer,/function updateUsMapDetails\(code\)/);
   assert.match(renderer,/function formatUsStateClock\(code\)/);
