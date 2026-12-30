@@ -1014,7 +1014,7 @@ function registerIpc() {
 }
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1500, height: 980, minWidth: 1100, minHeight: 720, backgroundColor: '#f5f7fb', icon: path.join(__dirname, 'assets', 'pioneer-billing.ico'),
+    width: 1500, height: 980, minWidth: 760, minHeight: 620, backgroundColor: '#f5f7fb', icon: path.join(__dirname, 'assets', 'pioneer-billing.ico'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false }
   });
   if (process.platform === 'win32') mainWindow.setIcon(path.join(__dirname, 'assets', 'pioneer-billing.ico'));
