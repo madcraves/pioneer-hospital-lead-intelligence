@@ -15,6 +15,8 @@ test('Official NPPES Registry exposes the same CRM fields as the main hospital l
     assert.ok(nppesSection.includes(label), 'NPPES table should include ' + label);
   }
   assert.doesNotMatch(nppesSection, /<th>Website<\/th>|class="findWebsite"|class="findEmails"/, 'NPPES table should not show website or website/email discovery actions');
+  assert.match(renderer, /websiteColumn[\s\S]*?currentView === 'soleProprietors'/, 'Sole Proprietors view should hide both website columns');
+  assert.match(renderer, /currentView === 'soleProprietors' \? '' : `?\$\{r\.website/, 'Sole Proprietors rows should omit website cells');
   for (const selector of ['.saveLead', '.toggleSaved', '.emailLead', '.callLead', '.leadStatus', '.followUpDate', '.contactEmail', '.leadNotes']) {
     assert.ok(renderer.includes(selector), 'NPPES renderer should support ' + selector);
   }
