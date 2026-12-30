@@ -756,3 +756,180 @@ textarea{resize:vertical}
 @media(prefers-reduced-motion:reduce){.view{animation:none}}
 
 .usStateSvg .usStateLabel{fill:#fff;stroke:#24445a;stroke-width:2.2px;paint-order:stroke;pointer-events:none;font-family:Arial,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:central;letter-spacing:.25px}
+
+
+/* Final workspace design pass: consistent hierarchy, density and responsive behavior. */
+:root{
+  --canvas:#f3f6f9;
+  --surface:#fff;
+  --surface-muted:#f7f9fb;
+  --ink:#1b2d40;
+  --muted:#718294;
+  --line:#e3eaf0;
+  --accent:#147d78;
+  --accent-soft:#eaf5f3;
+  --radius-lg:15px;
+  --radius-md:11px;
+  --shadow-card:0 5px 20px rgba(25,48,68,.045);
+}
+html{scroll-padding-top:18px}
+body{background:var(--canvas);color:var(--ink);line-height:1.55}
+.skipLink{position:fixed;top:8px;left:8px;z-index:5000;transform:translateY(-150%);padding:10px 14px;border-radius:8px;background:#fff;color:#123b56;box-shadow:0 4px 18px #10243d30;font-weight:700}
+.skipLink:focus{transform:translateY(0)}
+.sidebar{width:258px;min-width:258px}
+main{min-width:0;max-width:none;padding:clamp(20px,2.4vw,38px) clamp(18px,2.6vw,44px) 36px}
+.view{min-width:0}
+.view.panel{padding:clamp(17px,1.8vw,27px);border-radius:var(--radius-lg);box-shadow:var(--shadow-card)}
+.view>.panelhead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 19px;padding:0 0 17px;border-bottom:1px solid var(--line)}
+.view>.panelhead h2{margin:0 0 5px;color:#193a55;font-size:clamp(17px,1.25vw,20px);font-weight:750;letter-spacing:-.3px;line-height:1.3}
+.view>.panelhead p{max-width:760px;margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.exportActions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+button,.primary,.secondary{font-family:inherit;font-weight:650;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+button:not(:disabled):active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(20,125,120,.28);outline-offset:2px}
+.primary{background:linear-gradient(135deg,#176e6b,#198b80);box-shadow:0 3px 9px rgba(20,125,120,.13)}
+.primary:hover{background:linear-gradient(135deg,#125e5b,#14796f);box-shadow:0 5px 13px rgba(20,125,120,.2)}
+.secondary{background:#edf2f6;color:#35536b;border:1px solid #e3eaf0}
+.secondary:hover{background:#e5edf2;border-color:#d6e2e9}
+input,select,textarea{color:#263c50}
+input::placeholder,textarea::placeholder{color:#9aa8b4}
+.filters{gap:10px;margin:16px 0 15px}
+.filters input,.filters select,.keyrow input,.wideInput,.mailSetupGrid input{min-height:41px;border:1px solid #dce5eb;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(22,51,73,.025)}
+.filters input:focus,.filters select:focus,.keyrow input:focus,.wideInput:focus,.mailSetupGrid input:focus{border-color:#72aaa5;box-shadow:0 0 0 3px rgba(20,125,120,.12);outline:0}
+#databaseFilterContent.filters,#nppesFilterContent.filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:15px;background:linear-gradient(180deg,#fff,#fbfcfd);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px rgba(22,51,73,.025)}
+#databaseFilterContent.filters>* ,#nppesFilterContent.filters>*{min-width:0;width:100%}
+#databaseFilterContent #search{grid-column:span 2}
+#databaseFilterContent #filterBtn,#databaseFilterContent #clearFiltersBtn,
+#nppesFilterContent #searchNppesBtn,#nppesFilterContent #searchCmsCliniciansBtn,#nppesFilterContent #clearNppesFiltersBtn{min-height:41px}
+#databaseFilterContent #status{grid-column:1/-1}
+#nppesFilterContent .specialtySelect{max-width:100%}
+.status{border:1px solid #e5edf1;border-radius:9px;background:#f7fafb;color:#536c80;padding:11px 13px;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.tablewrap{max-width:100%;max-height:min(68vh,760px);margin-top:12px;border:1px solid var(--line);border-radius:11px;background:#fff;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bdcbd4 #f5f8fa}
+.tablewrap table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+.tablewrap th{z-index:2;background:#f5f8fa;color:#667d8e;font-size:10px;font-weight:750;letter-spacing:.65px}
+.tablewrap td,.tablewrap th{padding:12px 13px;border-bottom:1px solid #edf1f4}
+.tablewrap tbody tr:last-child td{border-bottom:0}
+.tablewrap tbody tr:hover{background:#f7fbfa}
+.tablewrap td:first-child{color:#203e58}
+.tableFooter{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:11px 2px 2px;color:#708293;font-size:11px}
+.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pager button{min-height:34px;padding:7px 11px}
+.pager span{min-width:86px;text-align:center;font-variant-numeric:tabular-nums}
+.notice{border:1px solid #e5edf2;border-radius:10px;background:#f7fafb;color:#617587;line-height:1.7}
+.empty{min-height:100px;color:#8a9aa7}
+.settingsCard{border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 3px 14px rgba(25,48,68,.035)}
+.settingsCard h3{color:#24465e}
+#settingsView>.settingsCard{padding:clamp(16px,2vw,24px);margin-top:15px}
+#settingsView>.settingsCard>.settingsCard{margin-top:20px;padding:17px;background:#fbfcfd;box-shadow:none}
+.settingsActions{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.settingsActions button{min-height:39px}
+.sourceRow{align-items:flex-start;padding-top:13px;border-top:1px solid #edf1f4}
+.sourceRow b{font-size:12px;line-height:1.5}
+.sourceTag{max-width:100%;white-space:normal;line-height:1.4;text-align:right}
+.mailSetupGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.mailSetupGrid label{min-width:0}
+.mailSetupActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.npiLookupCard{max-width:1040px;padding:clamp(17px,2vw,26px)}
+.npiLookupForm{grid-template-columns:minmax(130px,170px) minmax(220px,1fr) auto}
+.npiFacts>div,.npiDetailItem{background:#fbfcfd;border-color:#e6edf1}
+.mapsfilters{grid-template-columns:minmax(170px,.8fr) minmax(220px,1.1fr) minmax(220px,1.2fr) auto}
+.mapsfilters button{white-space:nowrap}
+.mapsresults{gap:11px}
+.placeCard{align-items:center;padding:16px;border-radius:12px;background:#fff;border-color:var(--line);box-shadow:0 3px 13px rgba(25,48,68,.035)}
+.placeInfo{min-width:0}
+.placeInfo h3{color:#21445e;font-size:14px;line-height:1.4}
+.placeInfo p{overflow-wrap:anywhere;line-height:1.55}
+.mailTopbar{flex-wrap:wrap;padding:16px 19px;border-color:var(--line);box-shadow:var(--shadow-card)}
+.mailWorkspace{grid-template-columns:minmax(150px,180px) minmax(230px,320px) minmax(280px,1fr);gap:10px}
+.mailFolders,.mailListPane,.mailReader{border-color:var(--line);border-radius:12px;box-shadow:0 3px 12px rgba(25,48,68,.025)}
+.mailReader{padding:clamp(14px,1.7vw,23px)}
+.mailReadBody{overflow-wrap:anywhere}
+.mailCompose{border-color:#dce6eb;box-shadow:0 22px 75px rgba(18,45,65,.22)}
+.usClockPanel,.dashboardStatsPanel{border-radius:var(--radius-lg)}
+.usClockCard{min-width:0}
+.dashboardStatsPanel .statsGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}
+.dashboardStatsPanel .statsGrid article{border-radius:12px}
+.dashboardStatsPanel .statsGrid article:before{background:linear-gradient(180deg,#16877d,#75b9b0)}
+.dashboardStatsPanel .statsGrid strong{font-size:clamp(22px,2vw,30px)}
+.dashboardPageHeading{margin-top:4px}
+#dashboardView .dashboardStatsPanel{margin-top:13px}
+.usMapStage,.usMapDetails{border-color:#e2eaf0;border-radius:13px}
+#nppesView>.settingsCard{padding:12px 14px;margin:10px 0}
+#nppesView>.settingsCard .status{margin:0}
+#nppesRegistryStatus{margin:10px 0}
+#emailLeadsView .emailLeadFilters{grid-template-columns:minmax(220px,1fr) auto}
+#emailLeadsView .settingsCard{padding:18px}
+#emailLeadsView .mailSetupGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#calledView .panelhead .status{margin:0}
+#databaseView .panelhead,#nppesView .panelhead{align-items:center}
+#databaseView .filterToggleIcon,#nppesView .filterToggleIcon{flex:0 0 38px}
+#databaseView .tablewrap,#nppesView .tablewrap,#calledView .tablewrap,#emailLeadsView .tablewrap{max-width:100%}
+@media(min-width:761px){
+  body:not(.sidebar-collapsed) .sidebar{width:258px;min-width:258px}
+  body:not(.sidebar-collapsed) main{margin-left:258px}
+}
+@media(max-width:1380px){
+  .dashboardStatsPanel .statsGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #databaseFilterContent.filters,#nppesFilterContent.filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mapsfilters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mapsfilters button{width:100%}
+  .mailWorkspace{grid-template-columns:160px minmax(220px,290px) minmax(260px,1fr)}
+}
+@media(max-width:980px){
+  main{padding:22px 18px 28px}
+  .dashboardStatsPanel .statsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .usClockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mailWorkspace{grid-template-columns:150px minmax(0,1fr);height:auto;min-height:0}
+  .mailReader{grid-column:1/-1;min-height:340px}
+  .mailMessageList{max-height:420px}
+  .npiLookupForm{grid-template-columns:1fr 1fr}
+  .npiLookupForm label{grid-column:1/-1}
+}
+@media(max-width:760px){
+  main{padding:17px 12px 24px}
+  .view.panel{padding:15px;border-radius:13px}
+  .view>.panelhead{align-items:flex-start;flex-direction:column;gap:12px;margin-bottom:15px;padding-bottom:14px}
+  .view>.panelhead>div:first-child{width:100%}
+  .exportActions{width:100%;justify-content:flex-start}
+  .exportActions button{flex:1 1 auto}
+  #databaseFilterContent.filters,#nppesFilterContent.filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px}
+  #databaseFilterContent #search{grid-column:1/-1}
+  #databaseFilterContent #status{grid-column:1/-1}
+  .dashboardStatsPanel .statsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mailTopbar{align-items:flex-start;flex-direction:column;padding:14px}
+  .mailTopActions{width:100%;display:flex;flex-wrap:wrap}
+  .mailTopActions button{flex:1 1 auto}
+  .mailWorkspace{grid-template-columns:1fr}
+  .mailFolders{max-height:185px;border-right:0;border-bottom:1px solid var(--line)}
+  .mailListPane{border-right:0}
+  .mailReader{grid-column:auto;min-height:300px}
+  .mailReaderToolbar{align-items:flex-start;flex-direction:column}
+  .mailSetupGrid,#emailLeadsView .mailSetupGrid{grid-template-columns:1fr}
+  .mailSetupActions button{flex:1 1 auto}
+  .mapsfilters,#emailLeadsView .emailLeadFilters{grid-template-columns:1fr}
+  .npiLookupForm{grid-template-columns:1fr}
+  .npiLookupForm label{grid-column:auto}
+  .tableFooter{align-items:flex-start;flex-direction:column}
+  .pager{width:100%;justify-content:flex-start}
+  .sourceRow{flex-direction:column}
+  .sourceTag{text-align:left}
+}
+@media(max-width:480px){
+  .brand{padding-bottom:10px}
+  .brandText b{font-size:11px;letter-spacing:.9px}
+  .dashboardStatsPanel .statsGrid,.usClockGrid{grid-template-columns:1fr}
+  #databaseFilterContent.filters,#nppesFilterContent.filters{grid-template-columns:1fr}
+  #databaseFilterContent #search,#databaseFilterContent #status{grid-column:auto}
+  .dashboardStatsHeading{gap:9px}
+  .dashboardStatsHeading h2{font-size:16px}
+  .clockHeadingActions{width:100%;justify-content:space-between}
+  .mailReadActions{display:flex;flex-wrap:wrap}
+  .mailReadActions button{flex:1 1 auto}
+  .settingsActions button{flex:1 1 100%}
+  .keyrow{flex-direction:column}
+  .keyrow button{width:100%}
+  .npiFacts,.npiDetailGrid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .view,.nav,.primary,.secondary,.placeCard,.stats article{animation:none!important;transition:none!important}
+}
