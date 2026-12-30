@@ -604,3 +604,149 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
 
 /* Screen-reader page title and landmark clarity. */
 .srOnly{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+
+
+/* Final responsive design system: consistent page rhythm across every workspace. */
+.view{min-width:0;width:100%;animation:workspace-enter .18s ease-out}
+@keyframes workspace-enter{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+main{width:auto;min-width:0;max-width:none;padding:30px clamp(18px,2.5vw,42px) 34px}
+.panel{min-width:0}
+.panelhead{min-width:0;flex-wrap:wrap;align-items:flex-start}
+.panelhead>div:first-child{min-width:0;flex:1 1 260px}
+.exportActions{min-width:0;max-width:100%;justify-content:flex-end}
+.statsGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#dashboardStatsGrid>article{min-width:0}
+#dashboardStatsGrid strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#databaseView .tablewrap,#nppesView .tablewrap,#calledView .tablewrap,#emailLeadsView .tablewrap{max-width:100%;overscroll-behavior-x:contain}
+#databaseView table{min-width:1420px}
+#nppesView table{min-width:1040px}
+#calledView table{min-width:900px}
+#emailLeadsView table{min-width:860px}
+.tablewrap{scrollbar-width:thin;scrollbar-color:#c5d3dd #f4f7f9}
+.tablewrap:focus-within{outline:2px solid #72aaa5;outline-offset:2px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));align-items:center}
+.filters>*{width:100%;min-width:0}
+.filters input,.filters select{min-height:40px}
+.filters button{min-height:40px}
+#databaseFilterContent.filters,#nppesFilterContent.filters{display:grid}
+#databaseFilterContent.filters.hidden,#nppesFilterContent.filters.hidden{display:none}
+.settingsCard{min-width:0;overflow-wrap:anywhere}
+.settingsCard input,.settingsCard select,.settingsCard textarea{max-width:100%}
+button{min-height:34px}
+button:disabled{transform:none!important}
+input,select,textarea{min-width:0;max-width:100%;font-family:inherit}
+input[type=checkbox],input[type=radio]{accent-color:#147d78}
+select{cursor:pointer}
+textarea{resize:vertical}
+.mailWorkspace,.mailCompose,.npiLookupCard,.npiLookupResults,.mapsresults{min-width:0;max-width:100%}
+.mailWorkspace{overflow:hidden}
+.mailFolders,.mailListPane,.mailReader{min-width:0}
+.placeCard{min-width:0}
+.placeInfo{overflow-wrap:anywhere}
+.npiFacts,.npiDetailGrid,.activityFields{min-width:0}
+.npiFacts>div,.npiDetailItem{min-width:0;overflow-wrap:anywhere}
+#npiLookupResults{overflow-wrap:anywhere}
+.usMapLayout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:18px;align-items:stretch;margin-top:18px}
+.usMapStage{min-width:0;padding:14px 15px 10px;border:1px solid #e7edf1;border-radius:13px;background:linear-gradient(180deg,#fbfdfe,#f6f9fa)}
+.usMapLegend{display:flex;gap:10px 15px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:2px 2px 8px}
+.usMapLegend span{display:inline-flex;align-items:center;gap:6px;color:#607487;font-size:10px;font-weight:650;white-space:nowrap}
+.zoneDot{display:inline-block;width:9px;height:9px;border-radius:3px}
+.zone-pacific{background:#3978bd}.zone-mountain{background:#159889}.zone-central{background:#d69a39}.zone-eastern{background:#8068bb}.zone-alaska{background:#348da8}.zone-hawaii{background:#c86e98}
+.usMapMount{width:100%;min-width:0}
+.usStateSvg{display:block;width:100%;height:auto;max-height:470px;overflow:visible}
+.usStateSvg .us-map-state{cursor:pointer;outline:none}
+.usStateSvg path.us-map-state{fill:var(--zone-color,#b9c8d2)!important;stroke:#fff;stroke-width:1.45;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:filter .14s ease,opacity .14s ease}
+.usStateSvg [data-state="DC"] path,.usStateSvg [data-state="DC"] circle{fill:var(--zone-color,#b9c8d2)!important;stroke:#fff;stroke-width:1.6}
+.usStateSvg .us-map-state:hover,.usStateSvg .us-map-state:focus{filter:brightness(.82) drop-shadow(0 2px 2px #20364a45)}
+.usStateSvg .us-map-state:focus-visible{outline:none;filter:brightness(.8) drop-shadow(0 0 3px #147d78)}
+.usMapHint{margin:2px 0 4px;color:#7b8e9d;font-size:10px;line-height:1.5}
+.usMapCredit{margin:0;color:#9aa8b2;font-size:9px}
+.usMapDetails{--selected-zone-color:#3978bd;display:flex;flex-direction:column;justify-content:center;min-width:0;padding:22px 19px;border:1px solid #e1eaf0;border-radius:13px;background:linear-gradient(155deg,#fff,#f7fafb);box-shadow:0 5px 16px #193b5009}
+.usMapDetails .eyebrow{margin-bottom:12px;font-size:9px}
+.usMapStateBadge{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:6px 9px;border:1px solid color-mix(in srgb,var(--selected-zone-color) 22%,white);border-radius:20px;background:color-mix(in srgb,var(--selected-zone-color) 9%,white);color:var(--selected-zone-color);font-size:9px;font-weight:800;letter-spacing:.6px}
+.usMapStateBadge .livePulse{width:6px;height:6px;background:var(--selected-zone-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--selected-zone-color) 17%,transparent)}
+.usMapDetails h3{margin:16px 0 5px;color:#193a55;font-size:21px;letter-spacing:-.4px}
+.usMapDetails>strong{display:block;margin:8px 0 1px;color:#173b58;font-size:clamp(25px,3vw,34px);font-weight:780;letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#usMapStateDate{color:#647b8b;font-size:11px}
+.usMapDetailDivider{height:1px;margin:19px 0 12px;background:#e7edf1}
+#usMapStateAbbr{color:#3d6676;font-size:10px;font-weight:800;letter-spacing:.7px}
+#usMapStateNote{margin:10px 0 0;color:#82929d;font-size:10px;line-height:1.6}
+.usClockPanel{overflow:hidden}
+.usClockGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dashboardPageHeading{margin-bottom:18px}
+.dashboardStatsPanel{margin:0 0 18px}
+.dashboardStatsHeading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:14px}
+.dashboardStatsHeading h2{margin:3px 0 4px;color:#193a55;font-size:18px}
+.dashboardStatsHeading p{margin:0;color:#718493;font-size:11px}
+.stats-collapsed .dashboardStatsHeading{margin-bottom:0}
+@media(max-width:1250px){
+  .statsGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .usClockGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .usMapLayout{grid-template-columns:minmax(0,1fr) 220px}
+}
+@media(max-width:980px){
+  .sidebar{width:220px;padding-left:14px;padding-right:14px}
+  main{margin-left:220px;padding:22px 18px 28px}
+  .statsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .usClockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .usMapLayout{grid-template-columns:1fr}
+  .usMapDetails{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 14px;padding:15px 17px}
+  .usMapDetails .eyebrow,.usMapStateBadge,#usMapStateNote,.usMapDetailDivider{grid-column:1/-1}
+  .usMapDetails h3{margin:5px 0}
+  .usMapDetails>strong{grid-column:1;grid-row:4;margin:0}
+  #usMapStateDate{grid-column:2;grid-row:4;align-self:center}
+}
+@media(max-width:760px){
+  .sidebar{position:static;width:auto;padding:13px 14px 12px}
+  .brand{padding:0 5px 12px;min-height:44px}
+  .brandText{min-width:0}
+  nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .nav{display:flex;justify-content:flex-start;align-items:center;gap:7px;min-width:0;padding:9px 8px;font-size:10px}
+  .navIcon{flex-basis:18px;width:18px;font-size:15px}
+  .navLabel{font-size:10px}
+  main{margin:0;padding:18px 12px 25px}
+  .panel{padding:15px}
+  .panelhead{gap:12px}
+  .panelhead h2{font-size:17px}
+  .exportActions{justify-content:flex-start;width:100%}
+  .exportActions button{flex:1 1 auto}
+  .statsGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #dashboardStatsGrid>article{padding:13px}
+  #dashboardStatsGrid strong{font-size:24px}
+  .usClockPanel{padding:14px}
+  .usClockHeading{flex-wrap:wrap}
+  .usClockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .usMapStage{padding:10px 8px 8px}
+  .usMapLegend{gap:8px 10px}
+  .usMapLegend span{font-size:9px}
+  .usMapDetails{grid-template-columns:1fr auto}
+  .mailTopbar{align-items:flex-start}
+  .mailWorkspace{grid-template-columns:1fr}
+  .mailReader{grid-column:auto}
+  .npiLookupForm{grid-template-columns:1fr}
+  .npiFacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tableFooter{align-items:flex-start;flex-direction:column}
+  .pager{max-width:100%;flex-wrap:wrap}
+  .placeCard{align-items:stretch;flex-direction:column}
+  .placeActions{justify-content:flex-start}
+  .mailCompose{right:8px;bottom:8px;width:calc(100vw - 16px)}
+}
+@media(max-width:480px){
+  .brand{gap:9px}
+  .brand b{font-size:11px}
+  nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav{min-height:37px}
+  .statsGrid,.usClockGrid,.npiFacts{grid-template-columns:1fr}
+  .dashboardStatsHeading{align-items:flex-start}
+  .dashboardStatsHeading .compactToggle{padding:6px 9px}
+  .clockHeadingActions{width:100%;justify-content:space-between}
+  .usMapDetails{display:flex;align-items:flex-start}
+  .usMapDetails>strong{font-size:30px}
+  .usMapStateSvg{max-height:none}
+  .activityDialog{width:100%;max-height:94vh}
+  .mailReader{padding:14px}
+  .mailCompose{max-height:88vh}
+  .keyrow{flex-direction:column}
+  .keyrow input{max-width:none}
+}
+@media(prefers-reduced-motion:reduce){.view{animation:none}}
