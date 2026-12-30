@@ -69,3 +69,16 @@ test('main workspace has a keyboard-accessible skip link and focus target', () =
   const css = read('styles.css');
   assert.match(css, /\.skipLink:focus\{transform:translateY\(0\)\}/);
 });
+
+
+test('desktop sidebar navigation retains the original fixed 258px and 78px collapsed layout', () => {
+  const css = read('styles.css');
+  const restored = css.slice(css.lastIndexOf('/* Restore the established desktop sidebar navigation'));
+  assert.match(restored, /@media\(min-width:761px\)/);
+  assert.match(restored, /\.sidebar\{[\s\S]*?position:fixed!important[\s\S]*?width:258px!important[\s\S]*?height:100vh!important/);
+  assert.match(restored, /body:not\(\.sidebar-collapsed\) main\{margin-left:258px!important\}/);
+  assert.match(restored, /body\.sidebar-collapsed \.sidebar\{width:78px!important;min-width:78px!important/);
+  assert.match(restored, /body\.sidebar-collapsed main\{margin-left:78px!important\}/);
+  assert.match(restored, /body\.sidebar-collapsed \.sidebar \.sidebarToggle\{position:absolute;left:50%;right:auto;top:49px;transform:translateX\(-50%\)/);
+  assert.match(restored, /\.sidebar nav\{display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
+});
