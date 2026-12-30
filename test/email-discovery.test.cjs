@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { extractEmails, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots } = require('../src/email-discovery.cjs');
+const { extractEmails, isValidEmail, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots } = require('../src/email-discovery.cjs');
 test('extracts published email addresses and decodes common obfuscation', () => {
   assert.deepEqual(extractEmails('<a href="mailto:info@clinic.com">info</a> admin [at] clinic [dot] org'), ['info@clinic.com','admin@clinic.org']);
 });
@@ -16,3 +16,11 @@ test('only permits public HTTP/HTTPS website URLs', () => {
 });
 
 test('respects robots.txt disallow rules for the wildcard crawler', () => { assert.equal(isAllowedByRobots('User-agent: *\nDisallow: /contact', '/contact'), false); assert.equal(isAllowedByRobots('User-agent: *\nDisallow: /private', '/about'), true); });
+
+test('accepts proper email addresses and rejects website URLs or malformed addresses', () => {
+  for (const email of ['info@clinic.com', 'first.last+sales@health-system.org']) assert.equal(isValidEmail(email), true, email);
+  for (const value of ['https://clinic.com', 'www.clinic.com', 'mailto:info@clinic.com', 'info@', 'info@clinic', 'first..last@clinic.com', '.info@clinic.com', 'info@-clinic.com', 'info@clinic..com', 'info @clinic.com']) assert.equal(isValidEmail(value), false, value);
+});
+test('extracts valid email addresses only, not URLs or malformed addresses', () => {
+  assert.deepEqual(extractEmails('https://clinic.com info@clinic.com info@@clinic.com user@bad..com'), ['info@clinic.com']);
+});
