@@ -750,3 +750,5 @@ textarea{resize:vertical}
   .keyrow input{max-width:none}
 }
 @media(prefers-reduced-motion:reduce){.view{animation:none}}
+
+.usStateSvg .usStateLabel{fill:#fff;stroke:#24445a;stroke-width:2.2px;paint-order:stroke;pointer-events:none;font-family:Arial,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:central;letter-spacing:.25px}
