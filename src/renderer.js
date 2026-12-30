@@ -395,7 +395,7 @@ function renderMapsResults(places, targetId = 'mapsResults') {
 }
 async function loadSavedPlaces() {
   $('mapsStatus').textContent = 'Loading Saved Places from Google…';
-  $('mapsResults').classList.add('hidden'); $('savedPlacesResults').classList.remove('hidden');
+  $('mapsResults').classList.add('hidden'); $('savedPlacesResults').classList.remove('hidden'); $('mapsBulkActions').classList.add('hidden');
   try {
     const places = await window.pioneer.listSavedPlaces();
     renderMapsResults(places, 'savedPlacesResults');
@@ -416,7 +416,7 @@ async function searchMaps(useNextPage = false) {
     lastMapsQuery = query;
     const result = await window.pioneer.searchPlaces({ query, nextPageToken: useNextPage ? nextPageToken : null });
     nextPageToken = result.nextPageToken;
-    $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('showSavedPlacesBtn').textContent = '★ Saved Places';
+    $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('mapsBulkActions').classList.remove('hidden'); $('mapsSelectAll').checked = false; $('saveSelectedPlacesBtn').disabled = true; $('showSavedPlacesBtn').textContent = '★ Saved Places';
     renderMapsResults(result.places || []);
     const shown = (result.places || []).length;
     const skipped = Number(result.duplicateCount || 0);
@@ -952,14 +952,24 @@ $('rows').addEventListener('click', async event => {
   catch (error) { setStatus(`Could not save lead: ${error.message}`); }
   finally { button.disabled = false; }
 });
-$('mapsResults').addEventListener('contextmenu', event => {
+async function autoSaveDialedPlace(card) {
+  const placeId = card?.dataset.placeId;
+  if (!placeId) return;
+  await window.pioneer.setPlaceSaved({ placeId, saved: true });
+  const saveButton = card.querySelector('.savePlace');
+  if (saveButton) { saveButton.classList.add('is-saved'); saveButton.textContent = '★ Saved'; saveButton.title = 'Remove from Saved Places'; }
+}
+$('mapsResults').addEventListener('contextmenu', async event => {
   const callButton = event.target.closest('.callPlace'); if (!callButton) return;
-  event.preventDefault(); const number = callButton.dataset.phone;
-  window.pioneer.chooseAndCall(number, true).catch(error => { $('mapsStatus').textContent = error.message; });
+  event.preventDefault(); const card = callButton.closest('.placeCard');
+  try { await window.pioneer.chooseAndCall(callButton.dataset.phone, true); await autoSaveDialedPlace(card); $('mapsStatus').textContent = 'Dialer opened; place automatically added to Saved Places.'; }
+  catch (error) { $('mapsStatus').textContent = error.message; }
 });
-$('savedPlacesResults').addEventListener('contextmenu', event => {
+$('savedPlacesResults').addEventListener('contextmenu', async event => {
   const callButton = event.target.closest('.callPlace'); if (!callButton) return;
-  event.preventDefault(); window.pioneer.chooseAndCall(callButton.dataset.phone, true).catch(error => { $('mapsStatus').textContent = error.message; });
+  event.preventDefault();
+  try { await window.pioneer.chooseAndCall(callButton.dataset.phone, true); $('mapsStatus').textContent = 'Dialer opened.'; }
+  catch (error) { $('mapsStatus').textContent = error.message; }
 });
 async function handlePlaceAction(event) {
   const card = event.target.closest('.placeCard'); if (!card) return;
@@ -970,7 +980,7 @@ async function handlePlaceAction(event) {
   const emailButton = event.target.closest('.findPlaceEmail');
   try {
     if (mapButton) await window.pioneer.openExternal(mapButton.dataset.url);
-    else if (callButton) await window.pioneer.chooseAndCall(callButton.dataset.phone);
+    else if (callButton) { await window.pioneer.chooseAndCall(callButton.dataset.phone); await autoSaveDialedPlace(card); $('mapsStatus').textContent = 'Dialer opened; place automatically added to Saved Places.'; }
     else if (saveButton) {
       saveButton.disabled = true;
       const saved = !saveButton.classList.contains('is-saved');
@@ -993,6 +1003,36 @@ async function handlePlaceAction(event) {
 }
 $('mapsResults').addEventListener('click', handlePlaceAction);
 $('savedPlacesResults').addEventListener('click', handlePlaceAction);
+function updateMapsSelection() {
+  const boxes = [...$('mapsResults').querySelectorAll('.selectPlace')];
+  const selected = boxes.filter(box => box.checked).length;
+  $('mapsSelectAll').checked = boxes.length > 0 && selected === boxes.length;
+  $('mapsSelectAll').indeterminate = selected > 0 && selected < boxes.length;
+  $('saveSelectedPlacesBtn').disabled = selected === 0;
+  $('saveSelectedPlacesBtn').textContent = selected ? `☆ Save ${selected} selected to Saved Places` : '☆ Save selected to Saved Places';
+}
+$('mapsResults').addEventListener('change', event => {
+  if (event.target.matches('.selectPlace')) updateMapsSelection();
+});
+$('mapsSelectAll').addEventListener('change', () => {
+  $('mapsResults').querySelectorAll('.selectPlace').forEach(box => { box.checked = $('mapsSelectAll').checked; });
+  updateMapsSelection();
+});
+$('saveSelectedPlacesBtn').addEventListener('click', async () => {
+  const cards = [...$('mapsResults').querySelectorAll('.placeCard')].filter(card => card.querySelector('.selectPlace')?.checked);
+  if (!cards.length) return;
+  const button = $('saveSelectedPlacesBtn'); button.disabled = true; button.textContent = 'Saving…';
+  try {
+    for (const card of cards) await window.pioneer.setPlaceSaved({ placeId: card.dataset.placeId, saved: true });
+    cards.forEach(card => {
+      const saveButton = card.querySelector('.savePlace');
+      if (saveButton) { saveButton.classList.add('is-saved'); saveButton.textContent = '★ Saved'; saveButton.title = 'Remove from Saved Places'; }
+      const checkbox = card.querySelector('.selectPlace'); if (checkbox) checkbox.checked = false;
+    });
+    $('mapsStatus').textContent = `${cards.length} place(s) added to Saved Places.`;
+    updateMapsSelection();
+  } catch (error) { $('mapsStatus').textContent = 'Could not save selected places: ' + error.message; button.disabled = false; }
+});
 $('showSavedPlacesBtn').addEventListener('click', () => {
   if (!$('savedPlacesResults').classList.contains('hidden')) { $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('showSavedPlacesBtn').textContent = '★ Saved Places'; }
   else loadSavedPlaces();
