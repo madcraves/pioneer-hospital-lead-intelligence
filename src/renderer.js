@@ -1034,7 +1034,7 @@ $('saveSelectedPlacesBtn').addEventListener('click', async () => {
   } catch (error) { $('mapsStatus').textContent = 'Could not save selected places: ' + error.message; button.disabled = false; }
 });
 $('showSavedPlacesBtn').addEventListener('click', () => {
-  if (!$('savedPlacesResults').classList.contains('hidden')) { $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('showSavedPlacesBtn').textContent = '★ Saved Places'; }
+  if (!$('savedPlacesResults').classList.contains('hidden')) { $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('mapsBulkActions').classList.remove('hidden'); $('showSavedPlacesBtn').textContent = '★ Saved Places'; }
   else loadSavedPlaces();
 });
 document.addEventListener('click', event => {
