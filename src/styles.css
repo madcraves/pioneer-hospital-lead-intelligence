@@ -600,3 +600,7 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
   body.sidebar-collapsed .navIcon{flex:0 0 22px;width:22px;font-size:17px}
   body.sidebar-collapsed .nav[title]:hover::after{content:none}
 }
+
+
+/* Screen-reader page title and landmark clarity. */
+.srOnly{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
