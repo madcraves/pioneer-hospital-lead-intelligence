@@ -53,3 +53,19 @@ test('Healthcare Leads overview metrics can collapse and expand with a saved pre
   assert.match(renderer, /toggleDashboardStats.*applyDashboardStatsCollapsed/);
   assert.match(css, /\.dashboardStatsPanel\.stats-collapsed \.statsGrid\{display:none\}/);
 });
+
+test('dashboard renders every US state as a keyboard-accessible, time-zone-colored map region', () => {
+  const codes = ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','DC'];
+  assert.match(html,/id="usMapMount"/);
+  assert.match(html,/id="usMapDetails"/);
+  for (const code of codes) assert.match(html,new RegExp('data-state="'+code+'"'));
+  assert.equal((html.match(/class="us-map-state"/g)||[]).length,50,'50 state paths should be interactive');
+  assert.match(renderer,/function initializeUsStateMap\(\)/);
+  assert.match(renderer,/function updateUsMapDetails\(code\)/);
+  assert.match(renderer,/function formatUsStateClock\(code\)/);
+  assert.match(renderer,/US_TIME_ZONE_COLORS/);
+  assert.match(renderer,/US_SPLIT_TIME_ZONE_NOTES/);
+  assert.match(renderer,/Intl\.DateTimeFormat\('en-US',\{timeZone:zone/);
+  assert.match(css,/\.usStateSvg \.us-map-state:hover/);
+  assert.match(css,/\.usMapLayout/);
+});
