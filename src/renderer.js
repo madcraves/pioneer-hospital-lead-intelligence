@@ -404,6 +404,8 @@ async function loadSavedPlaces() {
     $('showSavedPlacesBtn').textContent = '← Back to search results';
   } catch (error) { $('mapsStatus').textContent = 'Could not load Saved Places: ' + error.message; }
 }
+const MAPS_RESULTS_PER_PAGE = 200;
+const MAPS_API_PAGE_SIZE = 20;
 async function searchMaps(useNextPage = false) {
   const category = $('mapsCategory').value;
   const keywords = $('mapsQuery').value.trim();
@@ -411,22 +413,35 @@ async function searchMaps(useNextPage = false) {
   const query = [category === 'all' ? 'healthcare providers' : category, keywords, location ? 'in ' + location : ''].filter(Boolean).join(' ').trim();
   if (query.length < 3 || (location && location.length < 2)) { $('mapsStatus').textContent = 'Enter a city/state and/or a healthcare search phrase.'; return; }
   if (busy) return;
-  busy = true; $('mapsSearchBtn').disabled = true; $('mapsStatus').textContent = 'Searching Google Places for healthcare businesses…';
+  busy = true; $('mapsSearchBtn').disabled = true; $('mapsStatus').textContent = useNextPage ? 'Loading the next 200-result page from Google Places…' : 'Collecting up to 200 healthcare results from Google Places…';
   try {
     if (!useNextPage || query !== lastMapsQuery) nextPageToken = null;
     lastMapsQuery = query;
-    const result = await window.pioneer.searchPlaces({ query, nextPageToken: useNextPage ? nextPageToken : null });
-    nextPageToken = result.nextPageToken;
+    const places = [];
+    let apiPagesFetched = 0;
+    let token = useNextPage ? nextPageToken : null;
+    let firstPage = true;
+    while (places.length < MAPS_RESULTS_PER_PAGE && (firstPage || token) && apiPagesFetched < MAPS_RESULTS_PER_PAGE / MAPS_API_PAGE_SIZE) {
+      const result = await window.pioneer.searchPlaces({ query, nextPageToken: token });
+      const pagePlaces = result.places || [];
+      places.push(...pagePlaces);
+      token = result.nextPageToken || null;
+      apiPagesFetched++;
+      firstPage = false;
+      if (!pagePlaces.length) break;
+    }
+    nextPageToken = token;
     $('savedPlacesResults').classList.add('hidden'); $('mapsResults').classList.remove('hidden'); $('mapsBulkActions').classList.remove('hidden'); $('mapsSelectAll').checked = false; $('saveSelectedPlacesBtn').disabled = true; $('showSavedPlacesBtn').textContent = '★ Saved Places';
-    renderMapsResults(result.places || []);
-    const shown = (result.places || []).length;
+    renderMapsResults(places);
+    const shown = places.length;
     $('mapsStatus').textContent = shown
-      ? `${shown} healthcare place result(s) found. Select places to save them, or call a business to automatically add it to Saved Places.`
+      ? shown + ' healthcare place result(s) on this page' + (shown < MAPS_RESULTS_PER_PAGE && !nextPageToken ? ' (Google Places returned no further pages for this search)' : '') + '. Select places to save them, or call a business to automatically add it to Saved Places.'
       : 'No healthcare places were returned for this result page. Try another city or search phrase.';
     $('nextMapsPage').classList.toggle('hidden', !nextPageToken);
+    $('nextMapsPage').textContent = 'Next 200 results';
   } catch (error) {
     $('mapsStatus').textContent = error.message;
-    $('mapsResults').innerHTML = '<div class="empty">Search could not be completed.</div>';
+    if (!useNextPage) $('mapsResults').innerHTML = '<div class="empty">Search could not be completed.</div>';
   } finally { busy = false; $('mapsSearchBtn').disabled = false; }
 }
 $('nppesRows').addEventListener('contextmenu', event => {
