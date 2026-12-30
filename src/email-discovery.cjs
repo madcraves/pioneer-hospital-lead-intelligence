@@ -10,6 +10,19 @@ function isPublicHttpUrl(value) {
       !PRIVATE_V4.test(url.hostname) && !url.hostname.startsWith('[') && url.hostname.includes('.');
   } catch { return false; }
 }
+function isValidEmail(value) {
+  const email = String(value || '').trim().toLowerCase();
+  if (!email || email.length > 254 || /[\\s<>()[\\],;:"\\\\]/.test(email)) return false;
+  const parts = email.split('@');
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!local || local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+  if (!/^[a-z0-9!#$%&'*+/=?^`_{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^`_{|}~-]+)*$/i.test(local)) return false;
+  if (!domain || domain.length > 253 || !domain.includes('.')) return false;
+  const labels = domain.split('.');
+  if (labels.some(label => !label || label.length > 63 || label.startsWith('-') || label.endsWith('-') || !/^[a-z0-9-]+$/i.test(label))) return false;
+  return /^[a-z]{2,63}$/i.test(labels[labels.length - 1]);
+}
 function extractEmails(html) {
   const text = String(html || '').slice(0, 1500000)
     .replace(/&#(?:64|x40);?/gi,'@').replace(/&commat;/gi,'@')
@@ -46,4 +59,4 @@ function candidateContactPaths(html) {
   }
   return [...new Set(paths)];
 }
-module.exports = { extractEmails, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots };
+module.exports = { extractEmails, isValidEmail, candidateContactPaths, isPublicHttpUrl, isAllowedByRobots };
