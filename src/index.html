@@ -308,7 +308,7 @@
           </div>
         </article>
       </div>
-      <div class="settingsCard mailHealthCard"><div class="panelhead"><div><h3>Email deliverability health</h3><p>Check public DNS records that help receiving providers authenticate your domain.</p></div><button id="checkMailHealthBtn" class="secondary">Check SPF / DKIM / DMARC</button></div><div id="mailHealthResults" class="muted">Connect a mailbox to run the domain checks.</div><small class="muted">These checks improve configuration visibility; no email app can guarantee inbox placement.</small></div>
+      
       <div id="mailCompose" class="mailCompose hidden">
         <div class="mailComposeHead"><div><span>NEW MESSAGE</span><b>Compose email</b></div><button id="closeComposeBtn" class="mailIconButton" title="Close">×</button></div>
         <label>To<input id="composeTo" type="text" placeholder="recipient@example.com"></label>
@@ -336,6 +336,7 @@
         <div id="updateStatus" class="status" role="status" aria-live="polite">App updates are checked when requested.</div>
         <div id="settingsActionStatus" class="status" role="status" aria-live="polite">Database and sync status will appear here.</div>
       </div>
+      <div class="settingsCard mailHealthCard"><div class="panelhead"><div><h3>Email deliverability health</h3><p>Check public DNS records that help receiving providers authenticate your domain.</p></div><button id="checkMailHealthBtn" class="secondary">Check SPF / DKIM / DMARC</button></div><div id="mailHealthResults" class="muted">Connect a mailbox to run the domain checks.</div><small class="muted">These checks improve configuration visibility; no email app can guarantee inbox placement.</small></div>
       <div class="settingsCard">
         <h3>Google Places API (New)</h3>
         <p>Enable Places API (New) and billing in Google Cloud Console. Restrict the API key to Places API (New), set usage quotas and budget alerts, then paste the key below.</p>
