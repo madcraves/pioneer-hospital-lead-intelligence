@@ -583,3 +583,27 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
 #nppesFilterContent.filters{margin:0;padding:14px;border:1px solid #e5eef0;border-radius:10px;background:#fff}
 
 .mapsBulkActions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:11px 14px;background:var(--surface);border:1px solid var(--line);border-radius:9px}.mapsBulkActions label,.placeSelect{display:flex;align-items:center;gap:8px;color:var(--text,#26354a);font-weight:600;font-size:12px;cursor:pointer}.mapsBulkActions input,.placeSelect input{width:16px;height:16px;accent-color:#176b65}.placeSelect{flex:0 0 auto}.placeCard{gap:14px}.placeCard .placeInfo{flex:1;min-width:0}@media(max-width:650px){.mapsBulkActions{align-items:flex-start;flex-direction:column}.placeCard{flex-wrap:wrap}}
+
+/* Sidebar brand fit and always-on-top collapsed navigation tooltips. */
+@media(min-width:761px){
+  .sidebar{width:300px}
+  main{margin-left:300px}
+  .brand{gap:10px;padding-left:8px;padding-right:4px}
+  .brandText{flex:0 0 auto;min-width:max-content;white-space:nowrap}
+  .brand b{display:block;white-space:nowrap;letter-spacing:1.05px;font-size:12px}
+}
+@media(min-width:761px) and (max-width:1150px){
+  body:not(.sidebar-collapsed) .sidebar{width:300px}
+  body:not(.sidebar-collapsed) main{margin-left:300px}
+}
+body.sidebar-collapsed .nav[title]:hover::after,
+body.sidebar-collapsed .nav[title]:focus-visible::after{
+  z-index:2147483647;
+  isolation:isolate;
+  left:86px;
+  position:fixed;
+  pointer-events:none;
+  white-space:nowrap;
+  box-shadow:0 10px 30px rgba(5,20,35,.45);
+}
+
