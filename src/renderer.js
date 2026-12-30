@@ -96,7 +96,7 @@ function applyClockCollapsed(collapsed) {
   button.textContent = collapsed ? 'Expand' : 'Collapse';
   setCollapsedPreference('pioneer.clockCollapsed', collapsed);
 }
-applySidebarCollapsed(getCollapsedPreference('pioneer.sidebarCollapsed'));
+applySidebarCollapsed(getCollapsedPreference('pioneer.sidebarCollapsed.v2'));
 applyClockCollapsed(getCollapsedPreference('pioneer.clockCollapsed'));
 function applyDatabaseFiltersCollapsed(collapsed) {
   const panel = $('databaseFilterPanel');
