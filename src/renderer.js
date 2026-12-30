@@ -577,8 +577,6 @@ $('emailLeadsRows').addEventListener('click', async event => {
   }
   const callButton = event.target.closest('.callEmailLead');
   if (callButton) { if (row.dataset.phone) window.pioneer.chooseAndCall(row.dataset.phone).catch(error => { $('emailLeadsStatus').textContent = error.message; }); return; }
-  const sourceButton = event.target.closest('.openEmailSource');
-  if (sourceButton) window.pioneer.openExternal(sourceButton.dataset.url).catch(error => { $('emailLeadsStatus').textContent = error.message; });
 });
 
 $('crmPipelineBoard').addEventListener('change', async event => {
