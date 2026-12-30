@@ -12,16 +12,14 @@ function isPublicHttpUrl(value) {
 }
 function isValidEmail(value) {
   const email = String(value || '').trim().toLowerCase();
-  if (!email || email.length > 254 || /[\\s<>()[\\],;:"\\\\]/.test(email)) return false;
-  const parts = email.split('@');
-  if (parts.length !== 2) return false;
-  const [local, domain] = parts;
-  if (!local || local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
-  if (!/^[a-z0-9!#$%&'*+/=?^`_{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^`_{|}~-]+)*$/i.test(local)) return false;
-  if (!domain || domain.length > 253 || !domain.includes('.')) return false;
+  if (!email || email.length > 254) return false;
+  const pattern = /^[A-Z0-9.!#$%&'*+/=?^_\`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i;
+  if (!pattern.test(email)) return false;
+  const [local, domain] = email.split('@');
+  if (local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
   const labels = domain.split('.');
-  if (labels.some(label => !label || label.length > 63 || label.startsWith('-') || label.endsWith('-') || !/^[a-z0-9-]+$/i.test(label))) return false;
-  return /^[a-z]{2,63}$/i.test(labels[labels.length - 1]);
+  return labels.every(label => label.length <= 63 && !label.startsWith('-') && !label.endsWith('-')) &&
+    /^[a-z]{2,63}$/i.test(labels[labels.length - 1]);
 }
 function extractEmails(html) {
   const text = String(html || '').slice(0, 1500000)
@@ -31,7 +29,7 @@ function extractEmails(html) {
   const found = new Set();
   for (const match of text.matchAll(EMAIL_RE)) {
     const email = match[0].replace(/[.,;:]+$/,'').toLowerCase();
-    if (email.length <= 254 && !/\.(?:png|jpe?g|gif|svg|webp|css|js)$/i.test(email) && !/^(?:example|test)@/i.test(email)) found.add(email);
+    if (isValidEmail(email) && !/\.(?:png|jpe?g|gif|svg|webp|css|js)$/i.test(email) && !/^(?:example|test)@/i.test(email)) found.add(email);
   }
   return [...found];
 }
