@@ -27,6 +27,8 @@ function normalizeNppesLeadRow(item, fallbackState, importedAt) {
     ownership: individual ? 'NPI-1' : 'NPI-2',
     rating: '',
     website: '',
+    enumeration_date: String(basic.enumeration_date || ''),
+    npi_last_updated_date: String(basic.last_updated || ''),
     source_updated_at: importedAt
   };
 }
