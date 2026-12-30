@@ -4,7 +4,7 @@
 
 .headerActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
-.leadStatus{min-width:135px;padding:8px;border:1px solid #dce2ec;border-radius:6px;background:#fff}.leadNotes{width:180px;min-height:42px;max-height:110px;resize:vertical;padding:8px;border:1px solid #dce2ec;border-radius:6px;font:12px inherit}
+.leadStatus{min-width:135px;padding:8px;border:1px solid #dce2ec;border-radius:6px;background:#fff}.leadNotes{width:180px;min-height:42px;max-height:110px;resize:vertical;padding:8px;border:1px solid #dce2ec;border-radius:6px;font:inherit;font-size:12px}
 
 .wideInput{display:block;width:100%;max-width:760px;padding:12px;border:1px solid #dce2ec;border-radius:7px;background:#fff;color:#27344a}.sheetsButtons{margin-top:16px;flex-wrap:wrap}.sheetsButtons button{flex:0 0 auto}
 
@@ -276,15 +276,15 @@ button:focus-visible,a:focus-visible{outline:3px solid #58b8a8;outline-offset:3p
 .stats article{min-width:0}
 #databaseView .tablewrap table{min-width:1480px}
 #nppesView .tablewrap table{min-width:2050px}
-#nppesView .websiteInput{width:180px;min-width:160px;padding:8px 9px;border:1px solid #d9e5eb;border-radius:8px;background:#fff;color:#28465b;font:12px inherit}
-#nppesView .leadNotes{width:210px;min-width:190px;min-height:58px;resize:vertical;border:1px solid #d9e5eb;border-radius:8px;padding:8px 9px;background:#fff;color:#28465b;font:12px inherit}
+#nppesView .websiteInput{width:180px;min-width:160px;padding:8px 9px;border:1px solid #d9e5eb;border-radius:8px;background:#fff;color:#28465b;font:inherit;font-size:12px}
+#nppesView .leadNotes{width:210px;min-width:190px;min-height:58px;resize:vertical;border:1px solid #d9e5eb;border-radius:8px;padding:8px 9px;background:#fff;color:#28465b;font:inherit;font-size:12px}
 #nppesView .leadNotes:focus{outline:none;border-color:#54b8a7;box-shadow:0 0 0 3px rgba(21,155,134,.15)}
 #nppesView .leadStatus{min-width:145px}
 .findEmails{white-space:nowrap;font-size:11px;padding:7px 9px;margin-right:4px}
 .followUpDate,.contactEmail{
   width:145px;min-width:130px;padding:8px 9px;
   border:1px solid #d9e5eb;border-radius:8px;
-  background:#fff;color:#28465b;font:12px inherit;
+  background:#fff;color:#28465b;font:inherit;font-size:12px;
 }
 .contactEmail{width:190px}
 .followUpDate:focus,.contactEmail:focus{
@@ -583,3 +583,20 @@ body.sidebar-collapsed .nav[title]:hover::after{content:attr(title);position:fix
 #nppesFilterContent.filters{margin:0;padding:14px;border:1px solid #e5eef0;border-radius:10px;background:#fff}
 
 .mapsBulkActions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:11px 14px;background:var(--surface);border:1px solid var(--line);border-radius:9px}.mapsBulkActions label,.placeSelect{display:flex;align-items:center;gap:8px;color:var(--text,#26354a);font-weight:600;font-size:12px;cursor:pointer}.mapsBulkActions input,.placeSelect input{width:16px;height:16px;accent-color:#176b65}.placeSelect{flex:0 0 auto}.placeCard{gap:14px}.placeCard .placeInfo{flex:1;min-width:0}@media(max-width:650px){.mapsBulkActions{align-items:flex-start;flex-direction:column}.placeCard{flex-wrap:wrap}}
+
+
+/* Mobile safeguard: a saved desktop collapsed-sidebar preference must not squeeze the phone layout. */
+@media(max-width:760px){
+  body.sidebar-collapsed .sidebar{position:static;width:auto;padding:14px!important}
+  body.sidebar-collapsed main{margin:0!important}
+  body.sidebar-collapsed .brand{min-height:0;padding:0 6px 14px;justify-content:flex-start;gap:12px}
+  body.sidebar-collapsed .brandText{display:block!important;min-width:0;white-space:normal}
+  body.sidebar-collapsed .brandText b{white-space:nowrap}
+  body.sidebar-collapsed .navLabel{display:inline!important}
+  body.sidebar-collapsed .sidefoot{display:none}
+  body.sidebar-collapsed .sidebarToggle{position:static;left:auto;right:auto;top:auto;transform:none;width:30px;height:30px;flex-basis:30px;margin-left:auto}
+  body.sidebar-collapsed nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  body.sidebar-collapsed .nav{justify-content:center;padding:10px 5px;gap:7px;min-width:0}
+  body.sidebar-collapsed .navIcon{flex:0 0 22px;width:22px;font-size:17px}
+  body.sidebar-collapsed .nav[title]:hover::after{content:none}
+}
