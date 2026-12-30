@@ -21,7 +21,8 @@ function savedPlaceIdentity(place) {
     .replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
   const name = normalize(place?.name);
   const address = normalize(place?.address);
-  const phone = String(place?.phone || '').replace(/\D/g, '');
+  let phone = String(place?.phone || '').replace(/\D/g, '');
+  if (phone.length === 11 && phone.startsWith('1')) phone = phone.slice(1);
   if (name && address) return 'name-address:' + name + '|' + address;
   if (name && phone.length >= 7) return 'name-phone:' + name + '|' + phone;
   return 'place-id:' + String(place?.id || '');
