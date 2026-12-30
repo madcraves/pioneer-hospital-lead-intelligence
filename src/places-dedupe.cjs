@@ -18,10 +18,10 @@ function selectUnseenPlaces(places, existingIds) {
 
 function savedPlaceIdentity(place) {
   const normalize = value => String(value || '').normalize('NFKD').toLowerCase()
-    .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+    .replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
   const name = normalize(place?.name);
   const address = normalize(place?.address);
-  const phone = String(place?.phone || '').replace(/\\D/g, '');
+  const phone = String(place?.phone || '').replace(/\D/g, '');
   if (name && address) return 'name-address:' + name + '|' + address;
   if (name && phone.length >= 7) return 'name-phone:' + name + '|' + phone;
   return 'place-id:' + String(place?.id || '');
