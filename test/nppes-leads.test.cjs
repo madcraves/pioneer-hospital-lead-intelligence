@@ -3,6 +3,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { normalizeNppesLeadRow, isValidNppesLeadRecord } = require('../src/nppes-leads.cjs');
 
+test('captures official NPPES enumeration and last-updated dates', () => {
+  const record = normalizeNppesLeadRow({
+    number: '1234567890', enumeration_type: 'NPI-1',
+    basic: { first_name: 'Jane', last_name: 'Datecheck', enumeration_date: '2020-04-15', last_updated: '2026-11-20' },
+    addresses: [{ address_purpose: 'LOCATION', city: 'Austin', state: 'TX' }],
+    taxonomies: [{ primary: true, code: '207Q00000X', desc: 'Family Medicine' }]
+  }, 'TX', '2026-12-24T00:00:00.000Z');
+  assert.equal(record.enumeration_date, '2020-04-15');
+  assert.equal(record.npi_last_updated_date, '2026-11-20');
+});
+
 test('normalizes an individual physician and practice phone from NPPES', () => {
   const record = normalizeNppesLeadRow({
     number: '1234567890', enumeration_type: 'NPI-1',
