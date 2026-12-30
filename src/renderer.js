@@ -621,7 +621,6 @@ function installDownloadedUpdate(button) {
   });
 }
 $('updateLaterBtn').addEventListener('click', hideUpdateModal);
-$('updateModalInstallBtn').addEventListener('click', event => installDownloadedUpdate(event.currentTarget));
 $('checkUpdatesBtn').addEventListener('click', async () => {
   const button = $('checkUpdatesBtn');
   button.disabled = true;
@@ -635,7 +634,6 @@ $('checkUpdatesBtn').addEventListener('click', async () => {
   } catch (error) { $('updateStatus').textContent = error.message; }
   finally { button.disabled = false; }
 });
-$('installUpdateBtn').addEventListener('click', event => installDownloadedUpdate(event.currentTarget));
 window.pioneer.onUpdateStatus(update => {
   if (!update) return;
   if (update.status === 'checking') $('updateStatus').textContent = 'Checking for updates…';
@@ -657,17 +655,17 @@ window.pioneer.onUpdateStatus(update => {
     $('updateProgressBar').style.width = Math.max(0, Math.min(100, Number(update.percent) || 0)) + '%';
     $('updateProgressText').textContent = 'Downloading update… ' + Math.max(0, Math.min(100, Number(update.percent) || 0)) + '%';
   } else if (update.status === 'downloaded') {
-    $('updateStatus').textContent = 'Version ' + update.version + ' is downloaded and ready to install.';
-    $('installUpdateBtn').classList.remove('hidden');
+    $('updateStatus').textContent = 'Version ' + update.version + ' downloaded. Restarting automatically to install…';
+    $('installUpdateBtn').classList.add('hidden');
     $('checkUpdatesBtn').classList.add('hidden');
-    $('updateModalTitle').textContent = 'Update ready to install';
-    $('updateModalMessage').textContent = 'Version ' + update.version + ' has been downloaded successfully. Restart the application now to install it, or continue working and install later.';
+    $('updateModalTitle').textContent = 'Installing update automatically';
+    $('updateModalMessage').textContent = 'Version ' + update.version + ' is ready. The app will restart automatically in a few seconds. You do not need to click anything.';
     $('updateVersion').textContent = 'Ready · Version ' + update.version;
     $('updateProgressBar').style.width = '100%';
-    $('updateProgressText').textContent = 'Download complete';
+    $('updateProgressText').textContent = 'Download complete · Automatic installation starting';
     $('updateProgressWrap').classList.remove('hidden');
-    $('updateLaterBtn').textContent = 'Install later';
-    $('updateModalInstallBtn').classList.remove('hidden');
+    $('updateLaterBtn').classList.add('hidden');
+    $('updateModalInstallBtn').classList.add('hidden');
     showUpdateModal();
   } else if (update.status === 'error') {
     $('updateStatus').textContent = 'Update service: ' + update.message;
