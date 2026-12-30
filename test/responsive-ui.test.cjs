@@ -23,7 +23,7 @@ test('form controls do not use invalid font shorthand declarations', () => {
 
 test('main UI document exposes a page title and named navigation landmarks', () => {
   const html = read('index.html');
-  assert.match(html, /<h1 class="srOnly">Pioneer Billing Lead Intelligence<\\/h1>/);
+  assert.ok(html.includes('<h1 class="srOnly">Pioneer Billing Lead Intelligence</h1>'));
   assert.match(html, /<nav aria-label="Primary navigation">/);
   assert.match(html, /<aside class="sidebar" aria-label="Application sidebar">/);
 });
