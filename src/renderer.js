@@ -141,6 +141,24 @@ function initializeUsStateMap() {
       if(event.key==='Enter'||event.key===' '){event.preventDefault();state.click();}
     });
   });
+
+  const svgRoot = mount.querySelector('svg');
+  states.forEach(state => {
+    const code = state.dataset.state;
+    const shape = state.matches('path') ? state : state.querySelector('path');
+    if (!shape || code === 'DC' || code === 'AK' || code === 'HI') return;
+    try {
+      const bounds = shape.getBBox();
+      if (bounds.width < 20 || bounds.height < 13) return;
+      const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+      label.setAttribute('class','usStateLabel');
+      label.setAttribute('x',String(bounds.x + bounds.width / 2));
+      label.setAttribute('y',String(bounds.y + bounds.height / 2));
+      label.setAttribute('font-size',String(Math.max(8,Math.min(13,Math.min(bounds.width,bounds.height)*0.27))));
+      label.textContent = code;
+      svgRoot.appendChild(label);
+    } catch {}
+  });
   updateUsMapDetails(selectedUsMapState);
 }
 function updateUsMapClock() {
