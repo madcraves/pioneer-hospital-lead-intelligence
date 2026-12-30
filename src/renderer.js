@@ -59,6 +59,97 @@ function updateUsTimeZones() {
 updateUsTimeZones();
 setInterval(updateUsTimeZones, 1000);
 
+const US_STATE_NAMES = {"AL":"Alabama","AK":"Alaska","AZ":"Arizona","AR":"Arkansas","CA":"California","CO":"Colorado","CT":"Connecticut","DE":"Delaware","FL":"Florida","GA":"Georgia","HI":"Hawaii","ID":"Idaho","IL":"Illinois","IN":"Indiana","IA":"Iowa","KS":"Kansas","KY":"Kentucky","LA":"Louisiana","ME":"Maine","MD":"Maryland","MA":"Massachusetts","MI":"Michigan","MN":"Minnesota","MS":"Mississippi","MO":"Missouri","MT":"Montana","NE":"Nebraska","NV":"Nevada","NH":"New Hampshire","NJ":"New Jersey","NM":"New Mexico","NY":"New York","NC":"North Carolina","ND":"North Dakota","OH":"Ohio","OK":"Oklahoma","OR":"Oregon","PA":"Pennsylvania","RI":"Rhode Island","SC":"South Carolina","SD":"South Dakota","TN":"Tennessee","TX":"Texas","UT":"Utah","VT":"Vermont","VA":"Virginia","WA":"Washington","WV":"West Virginia","WI":"Wisconsin","WY":"Wyoming","DC":"District of Columbia"};
+const US_TIME_ZONE_LABELS = {
+  pacific:'Pacific Time', mountain:'Mountain Time', central:'Central Time',
+  eastern:'Eastern Time', alaska:'Alaska Time', hawaii:'Hawaii Time'
+};
+const US_TIME_ZONE_COLORS = {
+  pacific:'#3978bd', mountain:'#159889', central:'#d69a39',
+  eastern:'#8068bb', alaska:'#348da8', hawaii:'#c86e98'
+};
+const US_SPLIT_TIME_ZONE_NOTES = {
+  AK:'Most of Alaska uses Alaska Time; the far-western Aleutian Islands use Hawaii-Aleutian time.',
+  FL:'The western Panhandle uses Central Time; most of Florida uses Eastern Time.',
+  ID:'Northern Idaho uses Pacific Time; most of the state uses Mountain Time.',
+  IN:'A small part of northwest and southwest Indiana uses Central Time; most uses Eastern Time.',
+  KS:'A small area in the far-west uses Mountain Time; most uses Central Time.',
+  KY:'Western Kentucky uses Central Time; most uses Eastern Time.',
+  MI:'A small area in the western Upper Peninsula uses Central Time; most uses Eastern Time.',
+  NE:'The western part uses Mountain Time; most uses Central Time.',
+  ND:'The southwest uses Mountain Time; most uses Central Time.',
+  OR:'Most of Oregon uses Pacific Time; a small eastern area uses Mountain Time.',
+  SD:'The western part uses Mountain Time; the eastern part uses Central Time.',
+  TN:'The western part uses Central Time; the eastern part uses Eastern Time.',
+  TX:'Far-west Texas uses Mountain Time; most of the state uses Central Time.'
+};
+function usTimeZoneGroup(zone) {
+  if (!zone) return 'eastern';
+  if (zone.includes('Los_Angeles')) return 'pacific';
+  if (zone.includes('Anchorage')) return 'alaska';
+  if (zone.includes('Honolulu')) return 'hawaii';
+  if (zone.includes('Denver') || zone.includes('Boise') || zone.includes('Phoenix')) return 'mountain';
+  if (zone.includes('Chicago') || zone.includes('Indiana/Knox') || zone.includes('Kentucky/Monticello')) return 'central';
+  return 'eastern';
+}
+let selectedUsMapState = 'CA';
+let hoveredUsMapState = '';
+function formatUsStateClock(code) {
+  const zone = US_STATE_TIME_ZONES[code] || 'America/New_York';
+  const now = new Date();
+  const time = new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
+  const date = new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(now);
+  const abbreviation = new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'short'}).formatToParts(now).find(part=>part.type==='timeZoneName')?.value || '';
+  return {zone,time,date,abbreviation};
+}
+function updateUsMapDetails(code) {
+  if (!code || !US_STATE_NAMES[code]) return;
+  const clock = formatUsStateClock(code);
+  const zoneGroup = usTimeZoneGroup(US_STATE_TIME_ZONES[code]);
+  const name = US_STATE_NAMES[code];
+  const nameNode = $('usMapStateName');
+  if (!nameNode) return;
+  nameNode.textContent = name;
+  $('usMapStateTime').textContent = clock.time;
+  $('usMapStateDate').textContent = clock.date;
+  $('usMapStateZone').textContent = clock.abbreviation + ' · ' + US_TIME_ZONE_LABELS[zoneGroup].toUpperCase();
+  $('usMapStateAbbr').textContent = code + ' · USA';
+  $('usMapDetails').style.setProperty('--selected-zone-color',US_TIME_ZONE_COLORS[zoneGroup]);
+  $('usMapStateNote').textContent = US_SPLIT_TIME_ZONE_NOTES[code] || 'Live local time based on ' + clock.zone + '. The map color identifies this state’s primary time zone.';
+}
+function initializeUsStateMap() {
+  const mount = $('usMapMount');
+  if (!mount || mount.dataset.initialized === 'true') return;
+  mount.dataset.initialized = 'true';
+  const states = mount.querySelectorAll('[data-state]');
+  states.forEach(state => {
+    const code = state.dataset.state;
+    const zoneGroup = usTimeZoneGroup(US_STATE_TIME_ZONES[code]);
+    state.style.setProperty('--zone-color',US_TIME_ZONE_COLORS[zoneGroup]);
+    state.dataset.timeZone = US_STATE_TIME_ZONES[code] || 'America/New_York';
+    state.setAttribute('aria-pressed',String(code === selectedUsMapState));
+    state.addEventListener('pointerenter',() => { hoveredUsMapState=code; updateUsMapDetails(code); });
+    state.addEventListener('pointerleave',() => { hoveredUsMapState=''; updateUsMapDetails(selectedUsMapState); });
+    state.addEventListener('focus',() => { hoveredUsMapState=code; updateUsMapDetails(code); });
+    state.addEventListener('blur',() => { hoveredUsMapState=''; updateUsMapDetails(selectedUsMapState); });
+    state.addEventListener('click',() => {
+      selectedUsMapState=code;
+      states.forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.state===code)));
+      updateUsMapDetails(code);
+    });
+    state.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '){event.preventDefault();state.click();}
+    });
+  });
+  updateUsMapDetails(selectedUsMapState);
+}
+function updateUsMapClock() {
+  const code = hoveredUsMapState || selectedUsMapState;
+  if (code) updateUsMapDetails(code);
+}
+initializeUsStateMap();
+setInterval(updateUsMapClock,1000);
+
 function setCollapsedPreference(key, collapsed) {
   try { localStorage.setItem(key, collapsed ? '1' : '0'); } catch {}
 }
