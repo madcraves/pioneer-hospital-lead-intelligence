@@ -26,7 +26,7 @@ const PLACES_FIELD_MASK = [
 const US_STATES = [
   ['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming'],['DC','District of Columbia']
 ];
-let db, mainWindow, mailboxService, lastPlacesRequestAt = 0, updateDownloaded = false;
+let db, mainWindow, mailboxService, lastPlacesRequestAt = 0, updateDownloaded = false, updateInstallTimer = null;
 
 function dataDir() {
   const dir = path.join(app.getPath('userData'), 'data');
@@ -1046,7 +1046,19 @@ else {
       autoUpdater.on('update-available', info => sendUpdateStatus('available', { version: info.version }));
       autoUpdater.on('update-not-available', info => sendUpdateStatus('not-available', { version: info.version }));
       autoUpdater.on('download-progress', progress => sendUpdateStatus('downloading', { percent: Math.round(progress.percent || 0) }));
-      autoUpdater.on('update-downloaded', info => { updateDownloaded = true; sendUpdateStatus('downloaded', { version: info.version }); });
+      autoUpdater.on('update-downloaded', info => {
+        updateDownloaded = true;
+        sendUpdateStatus('downloaded', { version: info.version, autoInstallSeconds: 10 });
+        // Install automatically after a short notice; no user confirmation is required.
+        if (updateInstallTimer) clearTimeout(updateInstallTimer);
+        updateInstallTimer = setTimeout(() => {
+          updateInstallTimer = null;
+          try { autoUpdater.quitAndInstall(false, true); }
+          catch (error) {
+            sendUpdateStatus('error', { message: 'Automatic installation failed: ' + String(error?.message || error) });
+          }
+        }, 10000);
+      });
       autoUpdater.on('error', error => {
         sendUpdateStatus('error', { message: String(error?.message || error) });
         try {
