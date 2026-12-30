@@ -14,7 +14,8 @@ test('Official NPPES Registry exposes the same CRM fields as the main hospital l
   for (const label of ['Lead score', 'Lead status', 'Follow-up', 'Contact email', 'Notes', 'Actions']) {
     assert.ok(nppesSection.includes(label), 'NPPES table should include ' + label);
   }
-  assert.doesNotMatch(nppesSection, /<th>Website<\\/th>|class="findWebsite"|class="findEmails"/, 'NPPES table should not show website or website/email discovery actions');\n  for (const selector of ['.saveLead', '.toggleSaved', '.emailLead', '.callLead', '.leadStatus', '.followUpDate', '.contactEmail', '.leadNotes']) {
+  assert.doesNotMatch(nppesSection, /<th>Website<\/th>|class="findWebsite"|class="findEmails"/, 'NPPES table should not show website or website/email discovery actions');
+  for (const selector of ['.saveLead', '.toggleSaved', '.emailLead', '.callLead', '.leadStatus', '.followUpDate', '.contactEmail', '.leadNotes']) {
     assert.ok(renderer.includes(selector), 'NPPES renderer should support ' + selector);
   }
   assert.match(renderer, /nppesRows[\s\S]*?updateLead\(/, 'NPPES rows should save CRM fields through the lead update IPC');
