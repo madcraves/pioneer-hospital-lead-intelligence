@@ -21,6 +21,13 @@ test('form controls do not use invalid font shorthand declarations', () => {
   assert.doesNotMatch(css, /font\s*:\s*[^;{}]*\b\d+(?:\.\d+)?px\s+inherit\s*;/);
 });
 
+test('main UI document exposes a page title and named navigation landmarks', () => {
+  const html = read('index.html');
+  assert.match(html, /<h1 class="srOnly">Pioneer Billing Lead Intelligence<\\/h1>/);
+  assert.match(html, /<nav aria-label="Primary navigation">/);
+  assert.match(html, /<aside class="sidebar" aria-label="Application sidebar">/);
+});
+
 test('main UI document has unique element IDs', () => {
   const html = read('index.html');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
