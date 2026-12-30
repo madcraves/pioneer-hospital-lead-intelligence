@@ -731,7 +731,7 @@ function registerIpc() {
     assertTrustedSender(event);
     const search = String(input?.search || '').trim().slice(0,120);
     const where = search ? "WHERE email LIKE @search OR lead_name LIKE @search OR organization LIKE @search OR phone LIKE @search" : "";
-    return db.prepare(`SELECT id,facility_id,lead_name,organization,email,phone,source,source_url,added_at,notes FROM email_leads ${where} ORDER BY added_at DESC,id DESC LIMIT 10000`).all(search ? {search:'%'+search+'%'} : {});.filter(row => isValidEmail(row.email))
+    return db.prepare(`SELECT id,facility_id,lead_name,organization,email,phone,source,source_url,added_at,notes FROM email_leads ${where} ORDER BY added_at DESC,id DESC LIMIT 10000`).all(search ? {search:'%'+search+'%'} : {}).filter(row => isValidEmail(row.email))
   });
   ipcMain.handle('email-leads:add', (event, input) => {
     assertTrustedSender(event);
