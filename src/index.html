@@ -270,6 +270,26 @@
         <div class="mailTopActions"><button id="composeEmailBtn" class="primary">＋ New message</button><button id="refreshMailboxBtn" class="secondary">↻ Sync</button><button id="mailManageAccountBtn" class="secondary hidden">⚙ Account</button></div>
       </header>
       <div id="mailboxStatus" class="mailConnectionStatus">Checking mailbox connection…</div>
+      <nav class="mailSectionNav" aria-label="Mailbox sections">
+        <button type="button" class="mailSectionTab active" data-mail-section="inbox">✉ Inbox</button>
+        <button type="button" class="mailSectionTab" data-mail-section="templates">▤ Email templates</button>
+      </nav>
+      <section id="mailTemplateManager" class="mailTemplateManager hidden" aria-label="Email template manager">
+        <aside class="mailTemplateLibrary">
+          <div class="mailTemplateLibraryHead"><div><span>YOUR LIBRARY</span><h3>Email templates</h3></div><button id="newMailTemplateBtn" class="primary" type="button">＋ New</button></div>
+          <div id="mailTemplateList" class="mailTemplateList"></div>
+        </aside>
+        <section class="mailTemplateEditor">
+          <div class="mailTemplateEditorHead"><div><span>TEMPLATE EDITOR</span><h3 id="mailTemplateEditorTitle">Select a template</h3><p>Edit the subject and message, then save your changes.</p></div><div class="mailTemplateEditorActions"><button id="deleteMailTemplateBtn" class="secondary" type="button" disabled>Delete</button><button id="saveMailTemplateBtn" class="primary" type="button" disabled>Save template</button></div></div>
+          <div id="mailTemplateEmpty" class="mailTemplateEmpty"><div>▤</div><b>Choose a template to edit</b><span>Select one from your library or create a new template.</span></div>
+          <div id="mailTemplateFields" class="mailTemplateFields hidden">
+            <label>Template name<input id="mailTemplateName" type="text" maxlength="80" placeholder="e.g. New practice outreach"></label>
+            <label>Email subject<input id="mailTemplateSubject" type="text" maxlength="998" placeholder="Subject line"></label>
+            <label>Message<textarea id="mailTemplateBody" rows="14" placeholder="Write your reusable email message…"></textarea></label>
+            <small>Changes are saved on this computer and appear in the New message template dropdown.</small>
+          </div>
+        </section>
+      </section>
       <div id="mailboxSetup" class="settingsCard hidden">
         <h3>Connect an email account</h3>
         <p>Hostinger Mail is prefilled. You can also use another provider that supports standard IMAP and SMTP. Your password is encrypted using Windows secure storage.</p>
