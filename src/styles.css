@@ -1278,3 +1278,22 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
     overflow-wrap:anywhere;
   }
 }
+
+
+/* Keep primary mailbox actions on the same horizontal row as Inbox and folders. */
+.mailSectionNav{gap:8px;align-items:center}
+.mailFolderNav{flex:1 1 auto}
+.mailNavActions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.mailNavActions button{min-height:35px;padding:7px 11px;border-radius:8px;white-space:nowrap;font-size:11px;font-weight:750}
+.mailSectionNav>.mailIconButton,.mailSectionNav>.mailSectionTab{flex:0 0 auto;white-space:nowrap}
+@media(max-width:900px){
+  .mailSectionNav{flex-wrap:wrap;row-gap:7px}
+  .mailFolderNav{order:1;flex:1 1 100%;width:100%;overflow-x:auto}
+  .mailNavActions{order:2;margin-left:auto}
+  .mailSectionNav>.mailIconButton{order:3}
+  .mailSectionNav>.mailSectionTab{order:4}
+}
+@media(max-width:520px){
+  .mailNavActions{margin-left:0}
+  .mailNavActions button{padding:7px 9px}
+}
