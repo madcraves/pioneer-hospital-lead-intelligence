@@ -284,7 +284,7 @@ async function refreshDashboardOverview() {
 }
 function showView(name) {
   currentView = name;
-  const panelView = ['saved','soleProprietors'].includes(name) ? 'database' : name;
+  const panelView = ['saved','soleProprietors'].includes(name) ? 'database' : (name === 'mailTemplates' ? 'mailbox' : name);
   for (const view of ['dashboard','database','called','crm','emailLeads','nppes','npiLookup','maps','mailbox','settings']) {
     const panel = $(`${view}View`);
     if (panel) panel.classList.toggle('hidden', view !== panelView);
@@ -300,7 +300,8 @@ function showView(name) {
   if (name === 'crm') refreshCrmPipeline().catch(error => { $('crmPipelineBoard').textContent = error.message; });
   if (name === 'emailLeads') refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; });
   if (name === 'settings') refreshKeyStatus();
-  if (name === 'mailbox') refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; });
+  if (name === 'mailbox') { setMailboxSection('mail'); refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; }); }
+  if (name === 'mailTemplates') { refreshMailbox().then(() => setMailboxSection('templates')).catch(error => { $('mailboxStatus').textContent = error.message; setMailboxSection('templates'); }); }
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
   if (name === 'database' || name === 'saved' || name === 'soleProprietors') refresh(true).catch(error => setStatus(error.message));
 }
