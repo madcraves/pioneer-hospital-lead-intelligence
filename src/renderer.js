@@ -569,7 +569,7 @@ function setMailboxSection(section) {
   if (templates) renderMailTemplateList();
 }
 loadSavedMailTemplates();
-(to = '', subject = '', body = '', leadId = null) {
+function openCompose(to = '', subject = '', body = '', leadId = null) {
   activeComposeLeadId = leadId;
   $('composeTo').value = to;
   $('composeCc').value = '';
