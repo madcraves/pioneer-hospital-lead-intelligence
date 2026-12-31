@@ -85,9 +85,9 @@ test('desktop sidebar navigation retains the original fixed 258px and 78px colla
 
 
 test('mailbox has an editable, persistent email template library', () => {
-  const html = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
-  const renderer = fs.readFileSync(path.join(root, 'src/renderer.js'), 'utf8');
-  const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
+  const html = read('index.html');
+  const renderer = read('renderer.js');
+  const styles = read('styles.css');
   for (const id of ['mailTemplateManager', 'mailTemplateList', 'mailTemplateName', 'mailTemplateSubject', 'mailTemplateBody', 'saveMailTemplateBtn', 'newMailTemplateBtn', 'deleteMailTemplateBtn']) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
