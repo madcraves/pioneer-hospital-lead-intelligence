@@ -1031,3 +1031,33 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
 .mailTemplateRow select{width:100%;min-width:0;padding:10px 12px;border:1px solid #dce6ec;border-radius:9px;background:#f9fbfd;color:#29485e;font:inherit;font-size:12px}
 .mailTemplateRow select:focus{outline:0;border-color:#8ab6d8;box-shadow:0 0 0 3px rgba(42,119,180,.09)}
 .mailTemplateRow small{color:#8495a2;font-size:10px;line-height:1.45}
+
+/* Mailbox template library and editor */
+.mailSectionNav{display:flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #dce7ef;border-top:0;background:#fff}
+.mailSectionTab{border:0;border-radius:8px;padding:9px 13px;background:transparent;color:#61798b;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.mailSectionTab:hover{background:#f2f6fa;color:#245779}.mailSectionTab.active{background:#e8f2fb;color:#155f96;box-shadow:inset 0 0 0 1px #d7e8f5}
+.mailTemplateManager{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);flex:1 1 0;min-height:0;border:1px solid #dce6ed;border-top:0;border-radius:0 0 15px 15px;background:#fff;overflow:hidden;box-shadow:0 12px 30px rgba(25,55,75,.055)}
+.mailTemplateLibrary{min-width:0;padding:18px 12px;background:#f7f9fb;border-right:1px solid #e8edf1;overflow:hidden}
+.mailTemplateLibraryHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 5px 15px}
+.mailTemplateLibraryHead span,.mailTemplateEditorHead span{display:block;color:#8a9ba8;font-size:9px;font-weight:800;letter-spacing:1.15px}
+.mailTemplateLibraryHead h3,.mailTemplateEditorHead h3{margin:5px 0 0;color:#1d405a;font-size:16px}
+.mailTemplateLibraryHead button{padding:8px 11px;font-size:11px}
+.mailTemplateList{display:grid;gap:5px}
+.mailTemplateListItem{display:grid;gap:5px;width:100%;padding:11px;border:1px solid transparent;border-radius:9px;text-align:left;background:transparent;color:#3f5e72;cursor:pointer}
+.mailTemplateListItem:hover{background:#edf3f8}.mailTemplateListItem.active{border-color:#d8e7f2;background:#e8f2fb;box-shadow:inset 3px 0 #2876b8}
+.mailTemplateListItem b{font-size:11px}.mailTemplateListItem span{overflow:hidden;color:#8797a3;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.mailTemplateListEmpty{padding:18px 10px;color:#8293a0;font-size:11px;line-height:1.6}
+.mailTemplateEditor{min-width:0;padding:22px 25px;overflow:hidden}
+.mailTemplateEditorHead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:17px;border-bottom:1px solid #edf1f4}
+.mailTemplateEditorHead p{margin:5px 0 0;color:#81929f;font-size:11px}
+.mailTemplateEditorActions{display:flex;gap:7px;flex-shrink:0}.mailTemplateEditorActions button{padding:9px 12px;font-size:11px}
+.mailTemplateFields{max-width:900px;padding-top:17px}
+.mailTemplateFields label{display:grid;gap:7px;margin:0 0 15px;color:#526c7e;font-size:11px;font-weight:750}
+.mailTemplateFields input,.mailTemplateFields textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce6ec;border-radius:8px;background:#fbfcfd;color:#29485e;font:inherit;font-size:12px}
+.mailTemplateFields textarea{resize:vertical;min-height:230px;line-height:1.65}
+.mailTemplateFields input:focus,.mailTemplateFields textarea:focus{outline:0;border-color:#8ab6d8;box-shadow:0 0 0 3px rgba(42,119,180,.09)}
+.mailTemplateFields small{color:#8797a3;font-size:10px}
+.mailTemplateEmpty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;gap:8px;text-align:center;color:#8293a0}
+.mailTemplateEmpty>div{display:grid;place-items:center;width:55px;height:55px;border-radius:16px;background:#f0f5f9;color:#7f9eb2;font-size:25px}
+.mailTemplateEmpty b{color:#456276;font-size:13px}.mailTemplateEmpty span{font-size:11px}
+@media(max-width:760px){.mailTemplateManager{grid-template-columns:1fr;overflow:hidden}.mailTemplateLibrary{border-right:0;border-bottom:1px solid #e8edf1;padding:12px}.mailTemplateList{display:flex;overflow-x:auto;gap:6px}.mailTemplateListItem{min-width:160px;width:160px}.mailTemplateEditor{padding:16px}.mailTemplateEditorHead{flex-direction:column}.mailTemplateEditorActions{width:100%}.mailTemplateEditorActions button{flex:1}.mailSectionNav{overflow-x:auto}}
