@@ -80,3 +80,13 @@ test('renderer quietly syncs mailbox in the background without clearing cached m
   assert.match(renderer, /if \(renderKey !== mailboxLastRenderKey\)/);
   assert.match(renderer, /mailboxReloadQueued = true/);
 });
+
+test('email templates retain defaults, merge saved edits, and persist deletions', () => {
+  const renderer = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer.js'), 'utf8');
+  assert.match(renderer, /const defaults = MAIL_TEMPLATES/);
+  assert.match(renderer, /MAIL_TEMPLATES = \{ \.\.\.defaults, \.\.\.validSaved \}/);
+  assert.match(renderer, /MAIL_TEMPLATE_DELETED_KEY/);
+  assert.match(renderer, /deletedMailTemplateIds\.forEach\(id => \{ delete MAIL_TEMPLATES\[id\]; \}\)/);
+  assert.match(renderer, /deletedMailTemplateIds\.add\(editingMailTemplateId\)/);
+  assert.match(renderer, /deletedMailTemplateIds\.delete\(editingMailTemplateId\)/);
+});
