@@ -1070,3 +1070,211 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
 .mailTemplateEmpty>div{display:grid;place-items:center;width:55px;height:55px;border-radius:16px;background:#f0f5f9;color:#7f9eb2;font-size:25px}
 .mailTemplateEmpty b{color:#456276;font-size:13px}.mailTemplateEmpty span{font-size:11px}
 @media(max-width:760px){.mailFolderNav{order:3;flex:1 0 100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}.mailFolderNav .mailFolderBtn{flex:0 0 auto}.mailTemplateManager{grid-template-columns:1fr;overflow:hidden}.mailTemplateLibrary{border-right:0;border-bottom:1px solid #e8edf1;padding:12px}.mailTemplateList{display:flex;overflow-x:auto;gap:6px}.mailTemplateListItem{min-width:160px;width:160px}.mailTemplateEditor{padding:16px}.mailTemplateEditorHead{flex-direction:column}.mailTemplateEditorActions{width:100%}.mailTemplateEditorActions button{flex:1}.mailSectionNav{overflow-x:auto}}
+
+
+/* Mailbox: definitive responsive layout for message list and reading pane.
+   Keep each pane usable at every viewport size and avoid clipping message content. */
+@media (min-width:1101px) {
+  .mailboxView:not(.hidden) .mailWorkspace {
+    display:grid!important;
+    grid-template-columns:minmax(350px,40%) minmax(0,1fr)!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    gap:0!important;
+    width:100%;
+    height:auto!important;
+    min-height:0!important;
+    flex:1 1 0!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  .mailboxView .mailListPane {
+    display:flex!important;
+    flex-direction:column!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:100%;
+    border-right:1px solid #e3eaf0!important;
+    border-bottom:0!important;
+    overflow:hidden!important;
+  }
+  .mailboxView .mailMessageList {
+    display:block;
+    flex:1 1 0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  .mailboxView .mailPager { flex:0 0 auto; }
+  .mailboxView .mailReader {
+    display:flex!important;
+    flex-direction:column!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:100%;
+    padding:clamp(16px,2vw,28px)!important;
+    overflow:hidden!important;
+  }
+  .mailboxView #mailReaderContent:not(.hidden) {
+    display:flex!important;
+    flex:1 1 0!important;
+    flex-direction:column!important;
+    min-width:0;
+    min-height:0;
+    overflow:hidden!important;
+  }
+  .mailboxView .mailReaderEmpty {
+    flex:1 1 0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-height:0;
+    text-align:center;
+  }
+  .mailboxView .mailReaderToolbar {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    flex:0 0 auto;
+    margin:0 0 18px;
+    padding:0 0 14px;
+  }
+  .mailboxView .mailReadActions { display:flex;flex-wrap:wrap;gap:7px;margin:0; }
+  .mailboxView #mailReadSubject,
+  .mailboxView .mailReadMeta,
+  .mailboxView .mailReadAttachments { flex:0 0 auto;min-width:0;overflow-wrap:anywhere; }
+  .mailboxView .mailReadBody {
+    display:block;
+    flex:1 1 0!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:14px 0 0;
+    overflow:auto!important;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    overscroll-behavior:contain;
+  }
+}
+@media (min-width:761px) and (max-width:1100px) {
+  .mailboxView:not(.hidden) .mailWorkspace {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:minmax(260px,44%) minmax(300px,1fr)!important;
+    gap:0!important;
+    height:auto!important;
+    min-height:0!important;
+    flex:1 1 0!important;
+    overflow:hidden!important;
+  }
+  .mailboxView .mailListPane {
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    overflow:hidden!important;
+    border-right:0!important;
+    border-bottom:1px solid #e3eaf0!important;
+  }
+  .mailboxView .mailMessageList {
+    flex:1 1 0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  .mailboxView .mailReader {
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    min-width:0!important;
+    overflow:hidden!important;
+  }
+  .mailboxView #mailReaderContent:not(.hidden) {
+    display:flex!important;
+    flex:1 1 0!important;
+    flex-direction:column!important;
+    min-height:0;
+    overflow:hidden!important;
+  }
+  .mailboxView .mailReaderToolbar { flex-wrap:wrap;justify-content:space-between;gap:10px;flex:0 0 auto; }
+  .mailboxView .mailReadActions { display:flex;flex-wrap:wrap;gap:7px;margin:0; }
+  .mailboxView .mailReadBody {
+    flex:1 1 0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:auto!important;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+  }
+}
+@media (max-width:760px) {
+  body:has(#mailboxView:not(.hidden)) { overflow:auto!important; }
+  body:has(#mailboxView:not(.hidden)) main { height:auto!important;min-height:100vh;overflow:visible!important; }
+  .mailboxView:not(.hidden) { height:auto!important;min-height:0!important;overflow:visible!important;display:flex;flex-direction:column; }
+  .mailboxView .mailWorkspace {
+    display:flex!important;
+    flex-direction:column!important;
+    gap:12px!important;
+    height:auto!important;
+    min-height:0!important;
+    flex:0 0 auto!important;
+    margin:0!important;
+    overflow:visible!important;
+    border:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  .mailboxView .mailListPane {
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%;
+    height:min(58vh,520px);
+    min-height:340px!important;
+    border:1px solid #e0e8ee!important;
+    border-radius:12px!important;
+    overflow:hidden!important;
+  }
+  .mailboxView .mailMessageList {
+    display:block;
+    flex:1 1 0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  .mailboxView .mailPager { flex:0 0 auto;flex-wrap:wrap; }
+  .mailboxView .mailReader {
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%;
+    min-height:360px!important;
+    height:auto!important;
+    padding:16px!important;
+    border:1px solid #e0e8ee!important;
+    border-radius:12px!important;
+    overflow:visible!important;
+  }
+  .mailboxView #mailReaderContent:not(.hidden) {
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0;
+    width:100%;
+  }
+  .mailboxView .mailReaderToolbar { display:flex;flex-direction:column;align-items:stretch;gap:10px; }
+  .mailboxView .mailReadActions { display:flex;flex-wrap:wrap;gap:7px;margin:0; }
+  .mailboxView #mailReadSubject,
+  .mailboxView .mailReadMeta,
+  .mailboxView .mailReadAttachments { min-width:0;overflow-wrap:anywhere; }
+  .mailboxView .mailReadBody {
+    display:block;
+    width:100%;
+    min-height:180px;
+    max-height:55vh!important;
+    margin-top:12px;
+    overflow:auto!important;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+  }
+}
