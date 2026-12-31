@@ -461,8 +461,13 @@ async function readMailMessage(uid) {
   $('mailReadMeta').textContent = ['From: ' + message.from, 'To: ' + message.to, ...(message.cc ? ['CC: ' + message.cc] : []), ...(message.date ? [new Date(message.date).toLocaleString()] : [])].join(String.fromCharCode(10));
   $('mailReadAttachments').innerHTML = (message.attachments || []).map(file => '<button class="secondary saveMailAttachment" data-index="' + file.index + '">' + esc(file.filename) + ' · Download</button>').join('');
   $('mailReadBody').textContent = message.text || '[This email has no plain-text body. For security, HTML email content is not rendered in this view.]';
-  await window.pioneer.mailboxMarkSeen({ folder: currentMailFolder, uid, seen: true });
-  await loadMailMessages();
+  const listItem = $('mailMessageList').querySelector('[data-uid="' + String(uid) + '"]');
+  if (listItem) {
+    listItem.classList.remove('unread');
+    const unreadFlag = listItem.querySelector('.mailMessageFlags');
+    if (unreadFlag) unreadFlag.textContent = '';
+    listItem.classList.add('selected');
+  }
 }
 let activeComposeLeadId = null;
 let MAIL_TEMPLATES = {
