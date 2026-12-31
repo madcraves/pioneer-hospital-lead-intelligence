@@ -111,3 +111,15 @@ test('mail folders are displayed in the top horizontal mailbox navigation beside
   assert.match(styles, /\.mailFolderNav\{display:flex/);
   assert.match(styles, /\.mailFolderNav \.mailFolderBtn\.active/);
 });
+
+
+test('mailbox message list and email preview use responsive, independent layouts', () => {
+  const styles = read('styles.css');
+  const desktop = styles.slice(styles.lastIndexOf('/* Mailbox: definitive responsive layout'));
+  assert.match(desktop, /grid-template-columns:minmax\(350px,40%\) minmax\(0,1fr\)!important/);
+  assert.match(desktop, /\.mailboxView \.mailMessageList[\s\S]*?overflow-y:auto!important/);
+  assert.match(desktop, /\.mailboxView \.mailReadBody[\s\S]*?overflow:auto!important/);
+  assert.match(desktop, /@media \(min-width:761px\) and \(max-width:1100px\)/);
+  assert.match(desktop, /@media \(max-width:760px\)/);
+  assert.match(desktop, /height:min\(58vh,520px\)/);
+});
