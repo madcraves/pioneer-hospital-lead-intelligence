@@ -534,19 +534,27 @@ let MAIL_TEMPLATES = {
 };
 
 const MAIL_TEMPLATE_STORAGE_KEY = 'pioneerBilling.mailTemplates.v1';
+const MAIL_TEMPLATE_DELETED_KEY = 'pioneerBilling.mailTemplates.deleted.v1';
 let editingMailTemplateId = null;
+let deletedMailTemplateIds = new Set();
 function loadSavedMailTemplates() {
   try {
+    const defaults = MAIL_TEMPLATES;
     const saved = JSON.parse(localStorage.getItem(MAIL_TEMPLATE_STORAGE_KEY) || 'null');
-    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
-      MAIL_TEMPLATES = Object.fromEntries(Object.entries(saved).filter(([id, item]) =>
-        /^[a-z0-9_-]{1,80}$/i.test(id) && item && typeof item.name === 'string' && typeof item.subject === 'string' && typeof item.body === 'string'
-      ).map(([id, item]) => [id, { name: item.name.slice(0,80), subject: item.subject.slice(0,998), body: item.body }]));
-    }
+    const deleted = JSON.parse(localStorage.getItem(MAIL_TEMPLATE_DELETED_KEY) || '[]');
+    deletedMailTemplateIds = new Set(Array.isArray(deleted) ? deleted.filter(id => typeof id === 'string') : []);
+    const validSaved = saved && typeof saved === 'object' && !Array.isArray(saved)
+      ? Object.fromEntries(Object.entries(saved).filter(([id, item]) =>
+          /^[a-z0-9_-]{1,80}$/i.test(id) && item && typeof item.name === 'string' && typeof item.subject === 'string' && typeof item.body === 'string'
+        ).map(([id, item]) => [id, { name: item.name.slice(0,80), subject: item.subject.slice(0,998), body: item.body }]))
+      : {};
+    MAIL_TEMPLATES = { ...defaults, ...validSaved };
+    deletedMailTemplateIds.forEach(id => { delete MAIL_TEMPLATES[id]; });
   } catch (error) { console.warn('Could not load saved email templates:', error); }
 }
 function persistMailTemplates() {
   localStorage.setItem(MAIL_TEMPLATE_STORAGE_KEY, JSON.stringify(MAIL_TEMPLATES));
+  localStorage.setItem(MAIL_TEMPLATE_DELETED_KEY, JSON.stringify([...deletedMailTemplateIds]));
 }
 function refreshComposeTemplateOptions() {
   const select = $('composeTemplateSelect');
@@ -591,6 +599,7 @@ function saveCurrentMailTemplate() {
   if (!editingMailTemplateId || !MAIL_TEMPLATES[editingMailTemplateId]) return;
   const name = $('mailTemplateName').value.trim();
   if (!name) { $('mailTemplateName').focus(); $('mailboxStatus').textContent = 'Enter a template name before saving.'; return; }
+  deletedMailTemplateIds.delete(editingMailTemplateId);
   MAIL_TEMPLATES[editingMailTemplateId] = {
     name,
     subject: $('mailTemplateSubject').value.trim(),
@@ -608,6 +617,7 @@ function deleteCurrentMailTemplate() {
   const name = MAIL_TEMPLATES[editingMailTemplateId].name || 'this template';
   if (!confirm('Delete "' + name + '"? This cannot be undone.')) return;
   delete MAIL_TEMPLATES[editingMailTemplateId];
+  deletedMailTemplateIds.add(editingMailTemplateId);
   try {
     persistMailTemplates();
     refreshComposeTemplateOptions();
