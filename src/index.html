@@ -267,11 +267,12 @@
     <section id="mailboxView" class="view mailboxView hidden">
       <header class="mailTopbar">
         <div class="mailBrand"><div class="mailBrandIcon">✉</div><div><h2>Mailbox</h2><p>Professional email workspace</p></div></div>
-        <div class="mailTopActions"><button id="composeEmailBtn" class="primary">＋ New message</button><button id="refreshMailboxBtn" class="secondary">↻ Sync</button><button id="mailManageAccountBtn" class="secondary hidden">⚙ Account</button></div>
+        <div class="mailTopActions"><button id="mailManageAccountBtn" class="secondary hidden">⚙ Account</button></div>
       </header>
       <div id="mailboxStatus" class="mailConnectionStatus">Checking mailbox connection…</div>
       <nav class="mailSectionNav" aria-label="Mailbox sections">
         <div id="mailFolderList" class="mailFolderNav" aria-label="Mail folders"></div>
+        <div class="mailNavActions"><button id="composeEmailBtn" class="primary" type="button">＋ New message</button><button id="refreshMailboxBtn" class="secondary" type="button">↻ Sync</button></div>
         <button id="mailManageAccountBtnInline" class="mailIconButton" type="button" title="Manage account" aria-label="Manage mailbox account">⚙</button>
         <button type="button" class="mailSectionTab" data-mail-section="templates">▤ Email templates</button>
       </nav>
