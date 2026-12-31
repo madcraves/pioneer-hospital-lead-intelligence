@@ -113,6 +113,20 @@ function initDb() {
   if (!hospitalColumns.has('taxonomy_code')) db.exec("ALTER TABLE hospitals ADD COLUMN taxonomy_code TEXT NOT NULL DEFAULT ''");
   if (!hospitalColumns.has('enumeration_date')) db.exec('ALTER TABLE hospitals ADD COLUMN enumeration_date TEXT');
   if (!hospitalColumns.has('npi_last_updated_date')) db.exec('ALTER TABLE hospitals ADD COLUMN npi_last_updated_date TEXT');
+
+  // Index the high-frequency lead filters and month selectors so list/count requests
+  // do not repeatedly scan the full nationwide registry.
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_hospitals_active_state_name ON hospitals(is_called,state,facility_name,facility_id);
+    CREATE INDEX IF NOT EXISTS idx_hospitals_saved_active ON hospitals(is_saved,is_called,state,facility_name);
+    CREATE INDEX IF NOT EXISTS idx_hospitals_sole_active ON hospitals(sole_proprietor,is_called,state,facility_name);
+    CREATE INDEX IF NOT EXISTS idx_hospitals_followup_active ON hospitals(is_called,follow_up_date);
+    CREATE INDEX IF NOT EXISTS idx_hospitals_source_active ON hospitals(is_called,source,state,facility_name);
+    CREATE INDEX IF NOT EXISTS idx_hospitals_enum_month ON hospitals(strftime('%Y-%m',enumeration_date));
+    CREATE INDEX IF NOT EXISTS idx_hospitals_updated_month ON hospitals(strftime('%Y-%m',npi_last_updated_date));
+    CREATE INDEX IF NOT EXISTS idx_hospitals_import_month ON hospitals(strftime('%Y-%m',imported_at));
+    CREATE INDEX IF NOT EXISTS idx_hospitals_imported_at ON hospitals(imported_at);
+  `);
 }
 function saveEmailLead(input = {}) {
   const email = String(input.email || '').trim().toLowerCase();
