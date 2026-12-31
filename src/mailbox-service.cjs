@@ -172,11 +172,32 @@ class MailboxService {
       await client.connect();
       const lock = await client.getMailboxLock(safeFolder);
       try {
-        const uids = await client.search(criteria, { uid: true });
-        const selected = uids.slice(Math.max(0, uids.length - safeOffset - safeLimit), uids.length - safeOffset).reverse();
-        if (!selected.length) return { folder: safeFolder, total: uids.length, messages: [] };
+        // For the normal Inbox view, use the mailbox's message count and fetch only
+        // the requested sequence-number window. Searching every UID in a large
+        // mailbox on every page load is needlessly expensive.
+        const mailboxTotal = Number(client.mailbox?.exists || 0);
+        const useWindowFetch = !safeQuery && unreadOnly !== true;
+        let total = mailboxTotal;
+        let fetchSet;
+        let fetchOptions = { uid: true };
+
+        if (useWindowFetch) {
+          const end = mailboxTotal - safeOffset;
+          const start = Math.max(1, end - safeLimit + 1);
+          if (end < 1 || start > end) return { folder: safeFolder, total: mailboxTotal, messages: [] };
+          fetchSet = `${start}:${end}`;
+          // Sequence numbers are used for the range, so UID mode must be off.
+          fetchOptions = { uid: false };
+        } else {
+          const uids = await client.search(criteria, { uid: true });
+          total = uids.length;
+          const selected = uids.slice(Math.max(0, uids.length - safeOffset - safeLimit), uids.length - safeOffset).reverse();
+          if (!selected.length) return { folder: safeFolder, total, messages: [] };
+          fetchSet = selected.join(',');
+        }
+
         const messages = [];
-        for await (const message of client.fetch(selected.join(','), { uid: true, envelope: true, flags: true, internalDate: true, size: true }, { uid: true })) {
+        for await (const message of client.fetch(fetchSet, { uid: true, envelope: true, flags: true, internalDate: true, size: true }, fetchOptions)) {
           messages.push({
             uid: message.uid, subject: cleanText(message.envelope?.subject || '(no subject)', 500),
             from: (message.envelope?.from || []).map(a => ({ name: cleanText(a.name, 120), address: cleanText(a.address, 254) })),
@@ -184,7 +205,9 @@ class MailboxService {
             date: message.internalDate?.toISOString?.() || null, flags: [...(message.flags || [])], size: message.size || 0
           });
         }
-        return { folder: safeFolder, total: uids.length, messages };
+        // Sequence-window fetch returns oldest to newest; show newest first.
+        if (useWindowFetch) messages.reverse();
+        return { folder: safeFolder, total, messages };
       } finally { lock.release(); }
     } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
   }
