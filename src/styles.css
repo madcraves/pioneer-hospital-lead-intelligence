@@ -991,7 +991,7 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
 .mailboxView .mailComposeHead{padding:18px 22px;background:#f7fafc;border-bottom:1px solid #e7edf2}
 .mailboxView .mailCompose>label{margin:14px 22px}.mailboxView .mailCompose textarea{min-height:220px}
 .mailHealthCard{margin-top:18px}
-@media(max-width:1100px){.mailWorkspace{grid-template-columns:175px minmax(250px,310px) minmax(300px,1fr)}}
+@media(max-width:1100px){.mailWorkspace{grid-template-columns:175px minmax(330px,410px) minmax(300px,1fr)}}
 @media(max-width:760px){.mailboxView .mailTopbar{align-items:flex-start;padding:16px;flex-direction:column}.mailWorkspace{height:auto;min-height:0;grid-template-columns:1fr}.mailFolders{border-right:0;border-bottom:1px solid #e8edf1}.mailFolderBtn{width:auto;display:inline-flex;margin-right:4px}.mailListPane{min-height:380px;border-right:0;border-bottom:1px solid #e8edf1}.mailReader{min-height:320px;padding:18px}}
 
 
