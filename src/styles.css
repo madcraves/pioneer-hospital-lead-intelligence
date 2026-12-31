@@ -991,7 +991,7 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
 .mailboxView .mailComposeHead{padding:18px 22px;background:#f7fafc;border-bottom:1px solid #e7edf2}
 .mailboxView .mailCompose>label{margin:14px 22px}.mailboxView .mailCompose textarea{min-height:220px}
 .mailHealthCard{margin-top:18px}
-@media(max-width:1100px){.mailWorkspace{grid-template-columns:175px minmax(330px,410px) minmax(300px,1fr)}}
+@media(max-width:1100px){.mailWorkspace{grid-template-columns:minmax(360px,410px) minmax(0,1fr)}}
 @media(max-width:760px){.mailboxView .mailTopbar{align-items:flex-start;padding:16px;flex-direction:column}.mailWorkspace{height:auto;min-height:0;grid-template-columns:1fr}.mailFolders{border-right:0;border-bottom:1px solid #e8edf1}.mailFolderBtn{width:auto;display:inline-flex;margin-right:4px}.mailListPane{min-height:380px;border-right:0;border-bottom:1px solid #e8edf1}.mailReader{min-height:320px;padding:18px}}
 
 
@@ -1001,10 +1001,14 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   body:has(#mailboxView:not(.hidden)) main{height:100vh;overflow:hidden}
   .mailboxView:not(.hidden){height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden!important}
   .mailboxView .mailWorkspace{height:auto;min-height:0;flex:1 1 0;overflow:hidden}
-  .mailboxView .mailFolders,.mailboxView .mailMessageList,.mailboxView .mailReader{min-height:0;overflow:hidden!important}
-  .mailboxView .mailMessageList{flex:1 1 0}
-  .mailboxView .mailReader{min-width:0}
-  .mailboxView .mailReadBody{max-height:none;overflow:hidden}
+  .mailboxView .mailFolders{min-height:0;overflow:hidden!important}
+  .mailboxView .mailListPane,.mailboxView .mailReader{min-height:0;min-width:0}
+  .mailboxView .mailMessageList{flex:1 1 0;min-height:0;overflow-y:auto!important;overscroll-behavior:contain}
+  .mailboxView .mailReader{display:flex;flex-direction:column;overflow:hidden!important}
+  .mailboxView #mailReaderContent{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}
+  .mailboxView .mailReadBody{flex:1 1 auto;min-height:0;max-height:none;overflow:auto!important;white-space:pre-wrap;overscroll-behavior:contain}
+  .mailboxView .mailReadAttachments{flex:0 0 auto}
+  .mailboxView .mailPager{flex:0 0 auto}
 }
 @media (min-width:761px) and (max-height:760px){
   .mailboxView .mailTopbar{padding:12px 18px}
