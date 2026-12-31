@@ -301,7 +301,7 @@ function showView(name) {
   if (name === 'emailLeads') refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; });
   if (name === 'settings') refreshKeyStatus();
   if (name === 'mailbox') { setMailboxSection('mail'); refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; }); }
-  if (name === 'mailTemplates') { refreshMailbox().then(() => setMailboxSection('templates')).catch(error => { $('mailboxStatus').textContent = error.message; setMailboxSection('templates'); }); }
+  if (name === 'mailTemplates') { setMailboxSection('templates'); }
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
   if (name === 'database' || name === 'saved' || name === 'soleProprietors') refresh(true).catch(error => setStatus(error.message));
 }
