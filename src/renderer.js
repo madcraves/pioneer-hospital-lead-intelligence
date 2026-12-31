@@ -430,27 +430,52 @@ async function loadMailFolders() {
   }
   await loadMailMessages();
 }
-async function loadMailMessages() {
-  const activeFolder = currentMailFolders.find(folder => folder.path === currentMailFolder);
-  $('mailFolderTitle').textContent = activeFolder?.label || activeFolder?.name || currentMailFolder;
-  $('mailMessageList').innerHTML = '<div class="empty">Loading messages…</div>';
-  const result = await window.pioneer.mailboxList({ folder: currentMailFolder, limit: MAIL_PAGE_SIZE, offset: currentMailOffset, query: $('mailSearchInput').value.trim(), unreadOnly: $('mailUnreadOnly').checked });
-  currentMailTotal = result.total;
-  $('mailCount').textContent = result.total.toLocaleString() + ' matching messages';
-  const page = Math.floor(currentMailOffset / MAIL_PAGE_SIZE) + 1;
-  const pages = Math.max(1, Math.ceil(currentMailTotal / MAIL_PAGE_SIZE));
-  $('mailPageInfo').textContent = `Page ${page} of ${pages}`;
-  $('mailPrevPage').disabled = currentMailOffset <= 0;
-  $('mailNextPage').disabled = currentMailOffset + MAIL_PAGE_SIZE >= currentMailTotal;
-  $('mailMessageList').innerHTML = result.messages.length ? result.messages.map(message => {
-    const sender = message.from.map(person => person.name || person.address).join(', ') || 'Unknown sender';
-    const unread = !message.flags.includes('\\Seen');
-    const selected = Number(message.uid) === Number(currentMailUid);
-    const date = message.date ? new Date(message.date) : null;
-    const dateLabel = date ? (date.toDateString() === new Date().toDateString() ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : date.toLocaleDateString()) : '';
-    return '<button class="mailMessageItem ' + (unread ? 'unread' : '') + (selected ? ' selected' : '') + '" data-uid="' + message.uid + '"><span class="mailMessageTop"><b>' + esc(sender) + '</b><small>' + esc(dateLabel) + '</small></span><strong>' + esc(message.subject || '(no subject)') + '</strong><span class="mailMessagePreview">' + esc(message.to.map(person => person.address).join(', ')) + '</span><span class="mailMessageFlags">' + (unread ? '<i>UNREAD</i>' : '') + '</span></button>';
-  }).join('') : '<div class="empty">This folder is empty.</div>';
+let mailboxListLoading = false;
+let mailboxLastRenderKey = '';
+let mailboxLastSyncAt = 0;
+async function loadMailMessages(options = {}) {
+  const silent = options.silent === true;
+  if (mailboxListLoading) return;
+  mailboxListLoading = true;
+  const folderAtRequest = currentMailFolder;
+  const offsetAtRequest = currentMailOffset;
+  const queryAtRequest = $('mailSearchInput').value.trim();
+  const unreadAtRequest = $('mailUnreadOnly').checked;
+  const activeFolder = currentMailFolders.find(folder => folder.path === folderAtRequest);
+  $('mailFolderTitle').textContent = activeFolder?.label || activeFolder?.name || folderAtRequest;
+  const hasVisibleMessages = $('mailMessageList').dataset.loaded === 'true';
+  if (!silent && !hasVisibleMessages) $('mailMessageList').innerHTML = '<div class="empty">Loading messages…</div>';
+  try {
+    const result = await window.pioneer.mailboxList({ folder: folderAtRequest, limit: MAIL_PAGE_SIZE, offset: offsetAtRequest, query: queryAtRequest, unreadOnly: unreadAtRequest });
+    // Ignore responses that arrived after the user switched folders or changed filters.
+    if (folderAtRequest !== currentMailFolder || offsetAtRequest !== currentMailOffset ||
+        queryAtRequest !== $('mailSearchInput').value.trim() || unreadAtRequest !== $('mailUnreadOnly').checked) return;
+    currentMailTotal = result.total;
+    $('mailCount').textContent = result.total.toLocaleString() + ' matching messages';
+    const page = Math.floor(currentMailOffset / MAIL_PAGE_SIZE) + 1;
+    const pages = Math.max(1, Math.ceil(currentMailTotal / MAIL_PAGE_SIZE));
+    $('mailPageInfo').textContent = `Page ${page} of ${pages}`;
+    $('mailPrevPage').disabled = currentMailOffset <= 0;
+    $('mailNextPage').disabled = currentMailOffset + MAIL_PAGE_SIZE >= currentMailTotal;
+    const renderKey = JSON.stringify({ folder: folderAtRequest, offset: offsetAtRequest, total: result.total, messages: result.messages });
+    if (renderKey !== mailboxLastRenderKey) {
+      $('mailMessageList').innerHTML = result.messages.length ? result.messages.map(message => {
+        const sender = message.from.map(person => person.name || person.address).join(', ') || 'Unknown sender';
+        const unread = !message.flags.includes('\\Seen');
+        const selected = Number(message.uid) === Number(currentMailUid);
+        const date = message.date ? new Date(message.date) : null;
+        const dateLabel = date ? (date.toDateString() === new Date().toDateString() ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : date.toLocaleDateString()) : '';
+        return '<button class="mailMessageItem ' + (unread ? 'unread' : '') + (selected ? ' selected' : '') + '" data-uid="' + message.uid + '"><span class="mailMessageTop"><b>' + esc(sender) + '</b><small>' + esc(dateLabel) + '</small></span><strong>' + esc(message.subject || '(no subject)') + '</strong><span class="mailMessagePreview">' + esc(message.to.map(person => person.address).join(', ')) + '</span><span class="mailMessageFlags">' + (unread ? '<i>UNREAD</i>' : '') + '</span></button>';
+      }).join('') : '<div class="empty">This folder is empty.</div>';
+      $('mailMessageList').dataset.loaded = 'true';
+      mailboxLastRenderKey = renderKey;
+    }
+    mailboxLastSyncAt = Date.now();
+  } finally {
+    mailboxListLoading = false;
+  }
 }
+
 async function readMailMessage(uid) {
   const message = await window.pioneer.mailboxRead({ folder: currentMailFolder, uid });
   currentMailUid = Number(uid);
@@ -1367,17 +1392,28 @@ $('toggleBccBtn').addEventListener('click', () => $('composeBccWrap').classList.
 $('mailFolderList').addEventListener('click', event => {
   const button = event.target.closest('.mailFolderBtn'); if (!button) return;
   currentMailFolder = button.dataset.folder;
+  mailboxLastRenderKey = '';
+  $('mailMessageList').dataset.loaded = 'false';
   currentMailUid = null;
   currentMailOffset = 0;
   loadMailFolders().catch(error => { $('mailboxStatus').textContent = error.message; });
 });
-function resetAndSearchMailbox() { currentMailOffset = 0; loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); }
+function resetAndSearchMailbox() { mailboxLastRenderKey = ''; $('mailMessageList').dataset.loaded = 'false'; currentMailOffset = 0; loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); }
 $('mailSearchBtn').addEventListener('click', resetAndSearchMailbox);
 
 $('mailSearchInput').addEventListener('keydown', event => { if (event.key === 'Enter') resetAndSearchMailbox(); });
 $('mailUnreadOnly').addEventListener('change', resetAndSearchMailbox);
-$('mailPrevPage').addEventListener('click', () => { currentMailOffset = Math.max(0, currentMailOffset - MAIL_PAGE_SIZE); loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
-$('mailNextPage').addEventListener('click', () => { if (currentMailOffset + MAIL_PAGE_SIZE < currentMailTotal) currentMailOffset += MAIL_PAGE_SIZE; loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
+$('mailPrevPage').addEventListener('click', () => { mailboxLastRenderKey = ''; $('mailMessageList').dataset.loaded = 'false'; currentMailOffset = Math.max(0, currentMailOffset - MAIL_PAGE_SIZE); loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
+$('mailNextPage').addEventListener('click', () => { if (currentMailOffset + MAIL_PAGE_SIZE < currentMailTotal) { mailboxLastRenderKey = ''; $('mailMessageList').dataset.loaded = 'false'; currentMailOffset += MAIL_PAGE_SIZE; } loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
+// Quiet background mailbox sync: keep the current list visible and only repaint it when data changes.
+const MAIL_BACKGROUND_SYNC_MS = 120000;
+setInterval(() => {
+  if (currentView !== 'mailbox' || !mailboxIsConfigured || mailboxListLoading) return;
+  loadMailMessages({ silent: true }).catch(error => {
+    // Keep cached messages visible during transient network errors.
+    $('mailboxStatus').textContent = 'Background email sync paused: ' + error.message;
+  });
+}, MAIL_BACKGROUND_SYNC_MS);
 $('mailMessageList').addEventListener('click', event => {
   const button = event.target.closest('.mailMessageItem'); if (!button) return;
   readMailMessage(button.dataset.uid).catch(error => { $('mailboxStatus').textContent = error.message; });
