@@ -384,7 +384,6 @@ async function refreshMailbox() {
   const status = await window.pioneer.mailboxStatus();
   mailboxIsConfigured = !!status.configured;
   $('mailboxSetup').classList.toggle('hidden', status.configured);
-  $('mailManageAccountBtn').classList.toggle('hidden', !status.configured);
   $('mailWorkspace').classList.toggle('hidden', !status.configured);
   $('composeEmailBtn').disabled = !status.configured;
   if (!status.configured) {
@@ -1398,7 +1397,6 @@ $('sendMailBtn').addEventListener('click', async () => {
   finally { button.disabled = false; }
 });
 
-$('mailManageAccountBtn').addEventListener('click', () => $('mailboxSetup').classList.toggle('hidden'));
 
 $('checkMailHealthBtn').addEventListener('click', async () => {
   const button = $('checkMailHealthBtn'); button.disabled = true;
