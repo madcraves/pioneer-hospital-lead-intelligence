@@ -98,3 +98,16 @@ test('mailbox has an editable, persistent email template library', () => {
   assert.match(renderer, /refreshComposeTemplateOptions/);
   assert.match(styles, /\.mailTemplateManager/);
 });
+
+test('mail folders are displayed in the top horizontal mailbox navigation beside email templates', () => {
+  const html = read('index.html');
+  const styles = read('styles.css');
+  const navStart = html.indexOf('<nav class="mailSectionNav"');
+  const navEnd = html.indexOf('</nav>', navStart);
+  const nav = html.slice(navStart, navEnd);
+  assert.ok(nav.includes('id="mailFolderList"'), 'mail folders should be inside the top mailbox navigation');
+  assert.ok(nav.includes('data-mail-section="templates"'), 'email templates should remain in the same navigation row');
+  assert.doesNotMatch(html, /<aside class="mailFolders">/, 'remove the vertical folder sidebar');
+  assert.match(styles, /\.mailFolderNav\{display:flex/);
+  assert.match(styles, /\.mailFolderNav \.mailFolderBtn\.active/);
+});
