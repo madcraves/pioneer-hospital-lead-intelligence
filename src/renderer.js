@@ -431,11 +431,12 @@ async function loadMailFolders() {
   await loadMailMessages();
 }
 let mailboxListLoading = false;
+let mailboxReloadQueued = false;
 let mailboxLastRenderKey = '';
 let mailboxLastSyncAt = 0;
 async function loadMailMessages(options = {}) {
   const silent = options.silent === true;
-  if (mailboxListLoading) return;
+  if (mailboxListLoading) { mailboxReloadQueued = true; return; }
   mailboxListLoading = true;
   const folderAtRequest = currentMailFolder;
   const offsetAtRequest = currentMailOffset;
@@ -473,6 +474,10 @@ async function loadMailMessages(options = {}) {
     mailboxLastSyncAt = Date.now();
   } finally {
     mailboxListLoading = false;
+    if (mailboxReloadQueued) {
+      mailboxReloadQueued = false;
+      setTimeout(() => loadMailMessages({ silent: true }).catch(() => {}), 0);
+    }
   }
 }
 
