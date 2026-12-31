@@ -82,3 +82,19 @@ test('desktop sidebar navigation retains the original fixed 258px and 78px colla
   assert.match(restored, /body\.sidebar-collapsed \.sidebar \.sidebarToggle\{position:absolute;left:50%;right:auto;top:49px;transform:translateX\(-50%\)/);
   assert.match(restored, /\.sidebar nav\{display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
 });
+
+
+test('mailbox has an editable, persistent email template library', () => {
+  const html = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
+  const renderer = fs.readFileSync(path.join(root, 'src/renderer.js'), 'utf8');
+  const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
+  for (const id of ['mailTemplateManager', 'mailTemplateList', 'mailTemplateName', 'mailTemplateSubject', 'mailTemplateBody', 'saveMailTemplateBtn', 'newMailTemplateBtn', 'deleteMailTemplateBtn']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(renderer, /MAIL_TEMPLATE_STORAGE_KEY/);
+  assert.match(renderer, /localStorage\.setItem\(MAIL_TEMPLATE_STORAGE_KEY/);
+  assert.match(renderer, /function saveCurrentMailTemplate/);
+  assert.match(renderer, /function deleteCurrentMailTemplate/);
+  assert.match(renderer, /refreshComposeTemplateOptions/);
+  assert.match(styles, /\.mailTemplateManager/);
+});
