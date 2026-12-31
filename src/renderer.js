@@ -443,7 +443,7 @@ async function readMailMessage(uid) {
   await loadMailMessages();
 }
 let activeComposeLeadId = null;
-const MAIL_TEMPLATES = {
+let MAIL_TEMPLATES = {
   intro: {
     subject: 'A quick introduction | Medical Billing Support',
     body: 'Hello,\n\nI’m reaching out to introduce our medical billing and revenue cycle management services. We support healthcare practices with claims processing, payment posting, denial follow-up, and other day-to-day billing operations.\n\nIf improving collections or reducing administrative workload is a priority for your practice, I’d welcome the opportunity to learn about your current process and see whether our team could help.\n\nWould you be available for a brief introductory conversation?\n\nBest regards,\n[Your name]\nPioneer Billing\n[Phone] | [Email]'
@@ -470,7 +470,98 @@ const MAIL_TEMPLATES = {
   }
 };
 
-function openCompose(to = '', subject = '', body = '', leadId = null) {
+const MAIL_TEMPLATE_STORAGE_KEY = 'pioneerBilling.mailTemplates.v1';
+let editingMailTemplateId = null;
+function loadSavedMailTemplates() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MAIL_TEMPLATE_STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      MAIL_TEMPLATES = Object.fromEntries(Object.entries(saved).filter(([id, item]) =>
+        /^[a-z0-9_-]{1,80}$/i.test(id) && item && typeof item.name === 'string' && typeof item.subject === 'string' && typeof item.body === 'string'
+      ).map(([id, item]) => [id, { name: item.name.slice(0,80), subject: item.subject.slice(0,998), body: item.body }]));
+    }
+  } catch (error) { console.warn('Could not load saved email templates:', error); }
+}
+function persistMailTemplates() {
+  localStorage.setItem(MAIL_TEMPLATE_STORAGE_KEY, JSON.stringify(MAIL_TEMPLATES));
+}
+function refreshComposeTemplateOptions() {
+  const select = $('composeTemplateSelect');
+  if (!select) return;
+  const selected = select.value;
+  select.innerHTML = '<option value="">Choose a template…</option>' + Object.entries(MAIL_TEMPLATES).map(([id, item]) =>
+    '<option value="' + esc(id) + '">' + esc(item.name || id) + '</option>'
+  ).join('');
+  if (MAIL_TEMPLATES[selected]) select.value = selected;
+}
+function renderMailTemplateList() {
+  const list = $('mailTemplateList');
+  const entries = Object.entries(MAIL_TEMPLATES);
+  list.innerHTML = entries.length ? entries.map(([id, item]) =>
+    '<button type="button" class="mailTemplateListItem' + (id === editingMailTemplateId ? ' active' : '') + '" data-template-id="' + esc(id) + '">' +
+    '<b>' + esc(item.name || id) + '</b><span>' + esc(item.subject || 'No subject') + '</span></button>'
+  ).join('') : '<div class="mailTemplateListEmpty">No templates yet. Create your first template.</div>';
+}
+function selectMailTemplateForEditing(id) {
+  const item = MAIL_TEMPLATES[id];
+  editingMailTemplateId = item ? id : null;
+  $('mailTemplateEmpty').classList.toggle('hidden', !!item);
+  $('mailTemplateFields').classList.toggle('hidden', !item);
+  $('saveMailTemplateBtn').disabled = !item;
+  $('deleteMailTemplateBtn').disabled = !item;
+  $('mailTemplateEditorTitle').textContent = item ? (item.name || 'Untitled template') : 'Select a template';
+  if (item) {
+    $('mailTemplateName').value = item.name || '';
+    $('mailTemplateSubject').value = item.subject || '';
+    $('mailTemplateBody').value = item.body || '';
+  }
+  renderMailTemplateList();
+}
+function startNewMailTemplate() {
+  const id = 'custom-' + Date.now().toString(36);
+  MAIL_TEMPLATES[id] = { name: 'New email template', subject: '', body: '' };
+  selectMailTemplateForEditing(id);
+  $('mailTemplateName').focus();
+  $('mailTemplateName').select();
+}
+function saveCurrentMailTemplate() {
+  if (!editingMailTemplateId || !MAIL_TEMPLATES[editingMailTemplateId]) return;
+  const name = $('mailTemplateName').value.trim();
+  if (!name) { $('mailTemplateName').focus(); $('mailboxStatus').textContent = 'Enter a template name before saving.'; return; }
+  MAIL_TEMPLATES[editingMailTemplateId] = {
+    name,
+    subject: $('mailTemplateSubject').value.trim(),
+    body: $('mailTemplateBody').value
+  };
+  try {
+    persistMailTemplates();
+    refreshComposeTemplateOptions();
+    selectMailTemplateForEditing(editingMailTemplateId);
+    $('mailboxStatus').textContent = 'Template saved on this computer.';
+  } catch (error) { $('mailboxStatus').textContent = 'Could not save template: ' + error.message; }
+}
+function deleteCurrentMailTemplate() {
+  if (!editingMailTemplateId || !MAIL_TEMPLATES[editingMailTemplateId]) return;
+  const name = MAIL_TEMPLATES[editingMailTemplateId].name || 'this template';
+  if (!confirm('Delete "' + name + '"? This cannot be undone.')) return;
+  delete MAIL_TEMPLATES[editingMailTemplateId];
+  try {
+    persistMailTemplates();
+    refreshComposeTemplateOptions();
+    selectMailTemplateForEditing(null);
+    $('mailboxStatus').textContent = 'Template deleted.';
+  } catch (error) { $('mailboxStatus').textContent = 'Could not delete template: ' + error.message; }
+}
+function setMailboxSection(section) {
+  const templates = section === 'templates';
+  $('mailWorkspace').classList.toggle('hidden', templates);
+  $('mailboxSetup').classList.toggle('hidden', templates || $('mailWorkspace').classList.contains('hidden'));
+  $('mailTemplateManager').classList.toggle('hidden', !templates);
+  document.querySelectorAll('.mailSectionTab').forEach(button => button.classList.toggle('active', button.dataset.mailSection === section));
+  if (templates) renderMailTemplateList();
+}
+loadSavedMailTemplates();
+(to = '', subject = '', body = '', leadId = null) {
   activeComposeLeadId = leadId;
   $('composeTo').value = to;
   $('composeCc').value = '';
@@ -1259,6 +1350,17 @@ $('mailMessageList').addEventListener('click', event => {
   readMailMessage(button.dataset.uid).catch(error => { $('mailboxStatus').textContent = error.message; });
 });
 $('composeEmailBtn').addEventListener('click', () => openCompose());
+document.querySelectorAll('.mailSectionTab').forEach(button => button.addEventListener('click', () => setMailboxSection(button.dataset.mailSection)));
+$('mailTemplateList').addEventListener('click', event => {
+  const button = event.target.closest('.mailTemplateListItem');
+  if (button) selectMailTemplateForEditing(button.dataset.templateId);
+});
+$('newMailTemplateBtn').addEventListener('click', startNewMailTemplate);
+$('saveMailTemplateBtn').addEventListener('click', saveCurrentMailTemplate);
+$('deleteMailTemplateBtn').addEventListener('click', deleteCurrentMailTemplate);
+refreshComposeTemplateOptions();
+renderMailTemplateList();
+
 $('composeTemplateSelect').addEventListener('change', event => {
   const template = MAIL_TEMPLATES[event.target.value];
   if (!template) return;
