@@ -272,6 +272,7 @@
       <div id="mailboxStatus" class="mailConnectionStatus">Checking mailbox connection…</div>
       <nav class="mailSectionNav" aria-label="Mailbox sections">
         <button type="button" class="mailSectionTab active" data-mail-section="inbox">✉ Inbox</button>
+        <div id="mailFolderList" class="mailFolderNav" aria-label="Mail folders"></div>
         <button type="button" class="mailSectionTab" data-mail-section="templates">▤ Email templates</button>
       </nav>
       <section id="mailTemplateManager" class="mailTemplateManager hidden" aria-label="Email template manager">
@@ -306,11 +307,6 @@
         <small class="muted">Hostinger defaults: IMAP 993 SSL/TLS, SMTP 465 SSL/TLS. Port 587 uses STARTTLS. Use the full mailbox email as username. Mail provider may require an app-specific password.</small>
       </div>
       <div id="mailWorkspace" class="mailWorkspace hidden">
-        <aside class="mailFolders">
-          <div class="mailFolderHeader"><span>MAILBOX</span><button id="mailManageAccountBtnInline" class="mailIconButton" type="button" title="Manage account">⚙</button></div>
-          <div id="mailFolderList"></div>
-          <div class="mailFolderFooter"><span class="mailSecureDot"></span> Connected securely</div>
-        </aside>
         <section class="mailListPane">
           <div class="mailListToolbar"><div><h3 id="mailFolderTitle">Inbox</h3><span id="mailCount">0 messages</span></div><button id="mailRefreshListBtn" class="mailIconButton" title="Refresh folder">↻</button></div>
           <div class="mailSearchBar"><span aria-hidden="true">⌕</span><input id="mailSearchInput" type="search" maxlength="120" placeholder="Search mail" aria-label="Search mailbox"><button id="mailSearchBtn" class="mailIconButton" title="Search">↵</button></div>
