@@ -19,7 +19,7 @@ test('dashboard shows only local, Pacific, Mountain, Central and Eastern live cl
   assert.match(renderer, /function updateUsTimeZones\(\)/);
   assert.match(renderer, /Intl\.DateTimeFormat/);
   assert.match(renderer, /resolvedOptions\(\)\.timeZone/);
-  assert.match(renderer, /setInterval\(updateUsTimeZones, 1000\)/);
+  assert.match(renderer, /setInterval\(updateUsTimeZones, 30000\)/);
   assert.match(css, /\.usClockGrid/);
 });
 
