@@ -373,6 +373,7 @@ $('calledLeadsRows').addEventListener('click', async event => {
   } catch (error) { $('calledLeadsCount').textContent = 'Could not restore lead: ' + error.message; restore.disabled = false; }
 });
 
+let mailboxIsConfigured = false;
 let currentMailFolder = 'INBOX';
 let currentMailOffset = 0, currentMailTotal = 0, currentMailUid = null;
 let currentMailFolders = [];
@@ -381,6 +382,7 @@ let currentMailAttachments = [];
 let currentReadMessage = null;
 async function refreshMailbox() {
   const status = await window.pioneer.mailboxStatus();
+  mailboxIsConfigured = !!status.configured;
   $('mailboxSetup').classList.toggle('hidden', status.configured);
   $('mailManageAccountBtn').classList.toggle('hidden', !status.configured);
   $('mailWorkspace').classList.toggle('hidden', !status.configured);
@@ -445,26 +447,32 @@ async function readMailMessage(uid) {
 let activeComposeLeadId = null;
 let MAIL_TEMPLATES = {
   intro: {
+    name: 'Initial provider introduction',
     subject: 'A quick introduction | Medical Billing Support',
     body: 'Hello,\n\nI’m reaching out to introduce our medical billing and revenue cycle management services. We support healthcare practices with claims processing, payment posting, denial follow-up, and other day-to-day billing operations.\n\nIf improving collections or reducing administrative workload is a priority for your practice, I’d welcome the opportunity to learn about your current process and see whether our team could help.\n\nWould you be available for a brief introductory conversation?\n\nBest regards,\n[Your name]\nPioneer Billing\n[Phone] | [Email]'
   },
   followup: {
+    name: 'Follow-up after initial email',
     subject: 'Following up | Medical Billing Support',
     body: 'Hello,\n\nI wanted to follow up on my previous email about medical billing and revenue cycle support for your practice.\n\nIf this is something you are currently reviewing, I would be happy to arrange a short conversation at a time convenient for you. If someone else handles billing decisions, I’d appreciate being pointed in the right direction.\n\nThank you for your time.\n\nBest regards,\n[Your name]\nPioneer Billing\n[Phone] | [Email]'
   },
   meeting: {
+    name: 'Request a brief meeting',
     subject: 'Could we schedule a brief introduction?',
     body: 'Hello,\n\nI’d appreciate 15 minutes to introduce our medical billing services and understand your practice’s current revenue cycle workflow. We can discuss your priorities and determine whether there may be a fit.\n\nWould [day/time option 1] or [day/time option 2] work for you? I’m happy to coordinate around your schedule.\n\nBest regards,\n[Your name]\nPioneer Billing\n[Phone] | [Email]'
   },
   voicemail: {
+    name: 'Call / voicemail follow-up',
     subject: 'Following up on my call',
     body: 'Hello,\n\nI recently tried reaching you by phone and wanted to follow up by email as well. I’m contacting you regarding medical billing and revenue cycle support for your practice.\n\nIf you’re open to a brief conversation, please let me know a convenient time or the best number to reach you.\n\nThank you,\n[Your name]\nPioneer Billing\n[Phone] | [Email]'
   },
   documents: {
+    name: 'Request information for review',
     subject: 'Information for a medical billing review',
     body: 'Hello,\n\nThank you for considering a review of your practice’s billing workflow. To understand your needs and prepare a relevant discussion, could you please share [list the non-sensitive information required]?\n\nPlease do not send patient information or protected health information by regular email. We can arrange an appropriate secure method if any sensitive information is needed.\n\nBest regards,\n[Your name]\nPioneer Billing\n[Phone] | [Email]'
   },
   thankyou: {
+    name: 'Thank you after a meeting',
     subject: 'Thank you for your time',
     body: 'Hello,\n\nThank you for taking the time to speak with me. I appreciated learning more about your practice and its billing priorities.\n\nAs discussed, the next step is [agreed next step]. Please let me know if there is anything else you would like us to prepare before then.\n\nThank you again,\n[Your name]\nPioneer Billing\n[Phone] | [Email]'
   }
@@ -554,8 +562,8 @@ function deleteCurrentMailTemplate() {
 }
 function setMailboxSection(section) {
   const templates = section === 'templates';
-  $('mailWorkspace').classList.toggle('hidden', templates);
-  $('mailboxSetup').classList.toggle('hidden', templates || $('mailWorkspace').classList.contains('hidden'));
+  $('mailWorkspace').classList.toggle('hidden', templates || !mailboxIsConfigured);
+  $('mailboxSetup').classList.toggle('hidden', templates || mailboxIsConfigured);
   $('mailTemplateManager').classList.toggle('hidden', !templates);
   document.querySelectorAll('.mailSectionTab').forEach(button => button.classList.toggle('active', button.dataset.mailSection === section));
   if (templates) renderMailTemplateList();
