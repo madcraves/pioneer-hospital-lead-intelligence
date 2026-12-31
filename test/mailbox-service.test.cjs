@@ -71,3 +71,12 @@ test('normal mailbox pagination fetches only the visible sequence window', () =>
   assert.match(source, /fetchSet = `\$\{start\}:\$\{end\}`/);
   assert.match(source, /if \(useWindowFetch\) messages\.reverse\(\)/);
 });
+
+test('renderer quietly syncs mailbox in the background without clearing cached messages', () => {
+  const renderer = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer.js'), 'utf8');
+  assert.match(renderer, /const MAIL_BACKGROUND_SYNC_MS = 120000/);
+  assert.match(renderer, /currentView !== 'mailbox' \|\| !mailboxIsConfigured \|\| mailboxListLoading/);
+  assert.match(renderer, /if \(!silent && !hasVisibleMessages\) \$\('mailMessageList'\)\.innerHTML/);
+  assert.match(renderer, /if \(renderKey !== mailboxLastRenderKey\)/);
+  assert.match(renderer, /mailboxReloadQueued = true/);
+});
