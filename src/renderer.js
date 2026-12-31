@@ -25,9 +25,23 @@ function scoreTooltip(record) {
 const US_STATE_TIME_ZONES = {AL:'America/Chicago',AK:'America/Anchorage',AZ:'America/Phoenix',AR:'America/Chicago',CA:'America/Los_Angeles',CO:'America/Denver',CT:'America/New_York',DE:'America/New_York',FL:'America/New_York',GA:'America/New_York',HI:'Pacific/Honolulu',ID:'America/Boise',IL:'America/Chicago',IN:'America/Indiana/Indianapolis',IA:'America/Chicago',KS:'America/Chicago',KY:'America/Kentucky/Louisville',LA:'America/Chicago',ME:'America/New_York',MD:'America/New_York',MA:'America/New_York',MI:'America/Detroit',MN:'America/Chicago',MS:'America/Chicago',MO:'America/Chicago',MT:'America/Denver',NE:'America/Chicago',NV:'America/Los_Angeles',NH:'America/New_York',NJ:'America/New_York',NM:'America/Denver',NY:'America/New_York',NC:'America/New_York',ND:'America/Chicago',OH:'America/New_York',OK:'America/Chicago',OR:'America/Los_Angeles',PA:'America/New_York',RI:'America/New_York',SC:'America/New_York',SD:'America/Chicago',TN:'America/Chicago',TX:'America/Chicago',UT:'America/Denver',VT:'America/New_York',VA:'America/New_York',WA:'America/Los_Angeles',WV:'America/New_York',WI:'America/Chicago',WY:'America/Denver',DC:'America/New_York',PR:'America/Puerto_Rico',VI:'America/St_Thomas',GU:'Pacific/Guam',AS:'Pacific/Pago_Pago',MP:'Pacific/Saipan'};
 const US_CITY_TIME_ZONES = {'phoenix|AZ':'America/Phoenix','tucson|AZ':'America/Phoenix','evansville|IN':'America/Indiana/Knox','knoxville|TN':'America/New_York','chattanooga|TN':'America/New_York','bowling green|KY':'America/Chicago','rapid city|SD':'America/Denver','el paso|TX':'America/Denver','pensacola|FL':'America/Chicago','panama city|FL':'America/Chicago','scottsbluff|NE':'America/Denver','north platte|NE':'America/Chicago'};
 function leadTimeZone(city, state) { const key = String(city || '').trim().toLowerCase().replace(/\s+/g, ' ') + '|' + String(state || '').trim().toUpperCase(); return US_CITY_TIME_ZONES[key] || US_STATE_TIME_ZONES[String(state || '').trim().toUpperCase()] || ''; }
-function leadLocationTime(city, state) { const location = [city, state].filter(Boolean).join(', '); const zone = leadTimeZone(city, state); if (!zone) return esc(location || '—'); try { const now = new Date(); const time = new Intl.DateTimeFormat('en-US', {timeZone:zone,hour:'numeric',minute:'2-digit',hour12:true}).format(now); const abbr = new Intl.DateTimeFormat('en-US', {timeZone:zone,timeZoneName:'short'}).formatToParts(now).find(p=>p.type==='timeZoneName')?.value || zone; return esc(location || '—') + '<small class="leadLocalTime" data-lead-zone="' + esc(zone) + '">' + esc(abbr) + ' · ' + esc(time) + '</small>'; } catch { return esc(location || '—'); } }
-function updateLeadLocalTimes() { document.querySelectorAll('[data-lead-zone]').forEach(node => { try { const zone=node.dataset.leadZone; const now=new Date(); const time=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',hour12:true}).format(now); const abbr=new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'short'}).formatToParts(now).find(p=>p.type==='timeZoneName')?.value || zone; node.textContent=abbr+' · '+time; } catch {} }); }
-setInterval(updateLeadLocalTimes, 1000);
+const LEAD_TIME_FORMATTERS = new Map();
+function leadTimeFormatters(zone) {
+  if (!LEAD_TIME_FORMATTERS.has(zone)) LEAD_TIME_FORMATTERS.set(zone, {
+    time: new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',hour12:true}),
+    zone: new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'short'})
+  });
+  return LEAD_TIME_FORMATTERS.get(zone);
+}
+function leadLocationTime(city, state) { const location = [city, state].filter(Boolean).join(', '); const zone = leadTimeZone(city, state); if (!zone) return esc(location || '—'); try { const formatters=leadTimeFormatters(zone); const now=new Date(); const time=formatters.time.format(now); const abbr=formatters.zone.formatToParts(now).find(p=>p.type==='timeZoneName')?.value || zone; return esc(location || '—') + '<small class="leadLocalTime" data-lead-zone="' + esc(zone) + '">' + esc(abbr) + ' · ' + esc(time) + '</small>'; } catch { return esc(location || '—'); } }
+function updateLeadLocalTimes() {
+  if (!['database','called','saved','soleProprietors'].includes(currentView)) return;
+  const nodes=document.querySelectorAll('[data-lead-zone]');
+  if (!nodes.length) return;
+  const now=new Date();
+  nodes.forEach(node => { try { const formatters=leadTimeFormatters(node.dataset.leadZone); const abbr=formatters.zone.formatToParts(now).find(p=>p.type==='timeZoneName')?.value || node.dataset.leadZone; node.textContent=abbr+' · '+formatters.time.format(now); } catch {} });
+}
+setInterval(updateLeadLocalTimes, 30000);
 function updateUsTimeZones() {
   const now = new Date();
   document.querySelectorAll('[data-clock-time]').forEach(node => {
@@ -57,7 +71,7 @@ function updateUsTimeZones() {
   });
 }
 updateUsTimeZones();
-setInterval(updateUsTimeZones, 1000);
+setInterval(updateUsTimeZones, 30000);
 
 const US_STATE_NAMES = {"AL":"Alabama","AK":"Alaska","AZ":"Arizona","AR":"Arkansas","CA":"California","CO":"Colorado","CT":"Connecticut","DE":"Delaware","FL":"Florida","GA":"Georgia","HI":"Hawaii","ID":"Idaho","IL":"Illinois","IN":"Indiana","IA":"Iowa","KS":"Kansas","KY":"Kentucky","LA":"Louisiana","ME":"Maine","MD":"Maryland","MA":"Massachusetts","MI":"Michigan","MN":"Minnesota","MS":"Mississippi","MO":"Missouri","MT":"Montana","NE":"Nebraska","NV":"Nevada","NH":"New Hampshire","NJ":"New Jersey","NM":"New Mexico","NY":"New York","NC":"North Carolina","ND":"North Dakota","OH":"Ohio","OK":"Oklahoma","OR":"Oregon","PA":"Pennsylvania","RI":"Rhode Island","SC":"South Carolina","SD":"South Dakota","TN":"Tennessee","TX":"Texas","UT":"Utah","VT":"Vermont","VA":"Virginia","WA":"Washington","WV":"West Virginia","WI":"Wisconsin","WY":"Wyoming","DC":"District of Columbia"};
 const US_TIME_ZONE_LABELS = {
@@ -166,7 +180,7 @@ function updateUsMapClock() {
   if (code) updateUsMapDetails(code);
 }
 initializeUsStateMap();
-setInterval(updateUsMapClock,1000);
+setInterval(() => { if (currentView === 'dashboard') updateUsMapClock(); },30000);
 
 function setCollapsedPreference(key, collapsed) {
   try { localStorage.setItem(key, collapsed ? '1' : '0'); } catch {}
