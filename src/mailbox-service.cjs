@@ -225,6 +225,10 @@ class MailboxService {
         const message = await client.fetchOne(messageUid, { uid: true, source: true, envelope: true, flags: true, internalDate: true }, { uid: true });
         if (!message?.source) throw new Error('Email no longer exists in this folder.');
         const parsed = await simpleParser(message.source);
+        // Mark as read on the already-open IMAP session; avoid a second login.
+        if (!(message.flags || new Set()).has('\\Seen')) {
+          await client.messageFlagsAdd(messageUid, ['\\Seen'], { uid: true });
+        }
         return {
           uid: messageUid, folder: safeFolder, subject: cleanText(parsed.subject || '(no subject)', 500),
           from: parsed.from?.text || '', to: parsed.to?.text || '', cc: parsed.cc?.text || '',
