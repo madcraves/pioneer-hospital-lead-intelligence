@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const LEAD_STATUSES = ['New','Qualified','Contacted','Meeting Booked','Proposal Sent','Won','Lost'];
 let busy = false, autoSyncRunning = false, nextPageToken = null, lastMapsQuery = '', currentPage = 0, currentNppesPage = 0;
 let refreshSequence = 0, nppesRefreshSequence = 0;
+let databaseOptionsCache = null, databaseDropdownsInitialized = false;
 let currentView = 'dashboard';
 const PAGE_SIZE = 200, NPPES_PAGE_SIZE = 100;
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -308,36 +309,42 @@ async function refresh(resetPage = false) {
   const requestId = ++refreshSequence;
   if (resetPage) currentPage = 0;
   const activeFilters = { ...filters(), ...(currentView === 'saved' ? { savedOnly: true } : {}), ...(currentView === 'soleProprietors' ? { soleProprietorOnly: true } : {}) };
-  const [stats, states, types, total, soleCount] = await Promise.all([
-    window.pioneer.stats(), window.pioneer.states(), window.pioneer.hospitalTypes(), window.pioneer.count(activeFilters), window.pioneer.soleProprietorsCount()
+
+  // Static dropdown data is loaded once per app session, not on every table refresh.
+  if (!databaseOptionsCache) {
+    databaseOptionsCache = Promise.all([window.pioneer.states(), window.pioneer.hospitalTypes()])
+      .then(([states, types]) => ({ states, types }));
+  }
+  const [optionData, total, soleCount] = await Promise.all([
+    databaseOptionsCache,
+    window.pioneer.count(activeFilters),
+    window.pioneer.soleProprietorsCount()
   ]);
+  if (requestId !== refreshSequence) return;
+
   $('soleProprietorNavCount').textContent = Number(soleCount || 0).toLocaleString();
   $('leadDatabaseTitle').textContent = currentView === 'saved' ? 'Saved Leads' : currentView === 'soleProprietors' ? 'Sole Proprietors' : 'Lead database';
   $('leadDatabaseSubtitle').textContent = currentView === 'saved' ? 'Your bookmarked hospitals, clinics and physician prospects' : currentView === 'soleProprietors' ? 'Only records explicitly marked Sole Proprietor = Yes in the official NPPES Registry.' : 'Hospitals, clinics, medical groups and individual providers';
   document.querySelectorAll('#databaseView .websiteColumn').forEach(column => { column.hidden = currentView === 'soleProprietors'; });
+
+  if (!databaseDropdownsInitialized) {
+    const selected = $('state').value;
+    $('state').innerHTML = '<option value="">All states</option>' + optionData.states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
+    $('state').value = selected;
+    const selectedType = $('type').value;
+    $('type').innerHTML = '<option value="">All facility types / specialties</option>' + optionData.types.map(type => `<option value="${esc(type)}">${esc(type)}</option>`).join('');
+    $('type').value = selectedType;
+    const nppesSelected = $('nppesState').value;
+    $('nppesState').innerHTML = '<option value="">Choose state</option><option value="ALL">All States (Nationwide)</option>' + optionData.states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
+    $('nppesState').value = nppesSelected;
+    databaseDropdownsInitialized = true;
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   currentPage = Math.min(currentPage, totalPages - 1);
   const rows = await window.pioneer.list({ ...activeFilters, limit: PAGE_SIZE, offset: currentPage * PAGE_SIZE });
   if (requestId !== refreshSequence) return;
-  $('total').textContent = stats.total.toLocaleString();
-  $('states').textContent = `${stats.states} / ${stats.stateCount}`;
-  $('highPotential').textContent = Number(stats.highPotential || 0).toLocaleString();
-  $('followUpsToday').textContent = Number(stats.followUpsToday || 0).toLocaleString();
-  $('followUpsOverdue').textContent = `${Number(stats.followUpsOverdue || 0).toLocaleString()} overdue follow-ups`;
-  if (stats.lastImport) {
-    const date = new Date(stats.lastImport.started_at + 'Z');
-    $('lastImport').textContent = Number.isNaN(date.getTime()) ? 'Available' : date.toLocaleDateString();
-    $('importStatus').textContent = `${stats.lastImport.status} · ${stats.lastImport.imported.toLocaleString()} records`;
-  }
-  const selected = $('state').value;
-  $('state').innerHTML = '<option value="">All states</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
-  $('state').value = selected;
-  const selectedType = $('type').value;
-  $('type').innerHTML = '<option value="">All facility types / specialties</option>' + types.map(type => `<option value="${esc(type)}">${esc(type)}</option>`).join('');
-  $('type').value = selectedType;
-  const nppesSelected = $('nppesState').value;
-  $('nppesState').innerHTML = '<option value="">Choose state</option><option value="ALL">All States (Nationwide)</option>' + states.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
-  $('nppesState').value = nppesSelected;
+
   $('rows').innerHTML = rows.length ? rows.map(r => {
     const score = Number(r.lead_score || 0);
     const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
