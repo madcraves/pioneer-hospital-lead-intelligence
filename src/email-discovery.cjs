@@ -19,7 +19,6 @@ function isValidEmail(value) {
   // Exclude telemetry/error-reporting addresses and malformed HTML/CSS scrape artefacts.
   if (/^\/+/.test(local) || /^(?:[a-f0-9]{20,}|[a-f0-9-]{24,})$/i.test(local)) return false;
   if (/(?:^|\.)sentry(?:-next)?\./i.test(domain) || /(?:^|\.)wixpress\.com$/i.test(domain)) return false;
-  if (/(?:^|\\.)sentry(?:-next)?\\./i.test(domain) || /(?:^|\\.)wixpress\\.com$/i.test(domain)) return false;
   if (local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
   const labels = domain.split('.');
   return labels.every(label => label.length <= 63 && !label.startsWith('-') && !label.endsWith('-')) &&
