@@ -542,7 +542,7 @@ function registerIpc() {
     // All outbound calls are for US leads: normalize 10-digit numbers to +1,
     // preserve already-normalized +1 numbers, and reject non-US country codes.
     const rawPhone = String(rawNumber || '').trim();
-    const digits = rawPhone.replace(/\\D/g, '');
+    const digits = rawPhone.replace(/\D/g, '');
     let number = '';
     if (digits.length === 10) number = '+1' + digits;
     else if (digits.length === 11 && digits.startsWith('1')) number = '+' + digits;
