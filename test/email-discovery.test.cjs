@@ -19,8 +19,14 @@ test('respects robots.txt disallow rules for the wildcard crawler', () => { asse
 
 test('accepts proper email addresses and rejects website URLs or malformed addresses', () => {
   for (const email of ['info@clinic.com', 'first.last+sales@health-system.org']) assert.equal(isValidEmail(email), true, email);
-  for (const value of ['https://clinic.com', 'www.clinic.com', 'mailto:info@clinic.com', 'info@', 'info@clinic', 'first..last@clinic.com', '.info@clinic.com', 'info@-clinic.com', 'info@clinic..com', 'info @clinic.com']) assert.equal(isValidEmail(value), false, value);
+  for (const value of ['//605a7baede844d278b89dc95ae0a9123@sentry-next.wixpress.com', '605a7baede844d278b89dc95ae0a9123@sentry.io', 'https://clinic.com', 'www.clinic.com', 'mailto:info@clinic.com', 'info@', 'info@clinic', 'first..last@clinic.com', '.info@clinic.com', 'info@-clinic.com', 'info@clinic..com', 'info @clinic.com']) assert.equal(isValidEmail(value), false, value);
 });
 test('extracts valid email addresses only, not URLs or malformed addresses', () => {
   assert.deepEqual(extractEmails('https://clinic.com info@clinic.com info@@clinic.com user@bad..com'), ['info@clinic.com']);
+});
+
+test('filters Sentry telemetry and HTML scrape artefact addresses', () => {
+  assert.deepEqual(extractEmails('<td><br>//605a7baede844d278b89dc95ae0a9123@sentry-next.wixpress.com</td> info@clinic.com'), ['info@clinic.com']);
+  assert.equal(isValidEmail('//605a7baede844d278b89dc95ae0a9123@sentry-next.wixpress.com'), false);
+  assert.equal(isValidEmail('605a7baede844d278b89dc95ae0a9123@sentry.io'), false);
 });
