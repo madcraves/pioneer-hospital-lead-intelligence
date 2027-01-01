@@ -153,6 +153,17 @@ class MailboxService {
           specialUse: folder.specialUse || '', flags: folder.flags ? [...folder.flags] : []
         });
       }
+      // Attach live message totals so the folder navigation can show useful counts.
+      for (const folder of result) {
+        try {
+          const status = await client.status(folder.path, { messages: true, unseen: true });
+          folder.messageCount = Number(status.messages || 0);
+          folder.unreadCount = Number(status.unseen || 0);
+        } catch {
+          folder.messageCount = null;
+          folder.unreadCount = null;
+        }
+      }
       return result;
     } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
   }
@@ -279,6 +290,28 @@ class MailboxService {
         if (!attachment) throw new Error('Attachment not found.');
         if (attachment.size > 20 * 1024 * 1024) throw new Error('Attachment exceeds the 20 MB download limit.');
         return { filename: cleanText(attachment.filename || 'attachment', 180), contentType: cleanText(attachment.contentType, 100), content: attachment.content.toString('base64') };
+      } finally { lock.release(); }
+    } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
+  }
+
+  async markAllRead(folder) {
+    const safeFolder = cleanText(folder, 200);
+    if (!safeFolder) throw new Error('Choose a valid mail folder.');
+    const config = this._config();
+    const client = this._imap(config);
+    try {
+      await client.connect();
+      const lock = await client.getMailboxLock(safeFolder);
+      try {
+        const unreadUids = await client.search({ seen: false }, { uid: true });
+        let updated = 0;
+        for (let index = 0; index < unreadUids.length; index += 500) {
+          const batch = unreadUids.slice(index, index + 500);
+          if (!batch.length) continue;
+          await client.messageFlagsAdd(batch, ['\\Seen'], { uid: true });
+          updated += batch.length;
+        }
+        return { success: true, updated };
       } finally { lock.release(); }
     } finally { try { if (client.usable) await client.logout(); else client.close(); } catch {} }
   }
