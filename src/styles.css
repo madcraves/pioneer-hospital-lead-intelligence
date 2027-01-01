@@ -1396,3 +1396,8 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
 /* Keep the template workspace wrapper out of the Inbox layout when Templates is not selected. */
 .mailboxView .mailTemplateSettings:has(#mailTemplateManager.hidden){display:none!important}
 .mailboxView .mailTemplateSettings:has(#mailTemplateManager:not(.hidden)){display:flex;flex:1 1 0;min-height:0;min-width:0;overflow:hidden}
+
+
+/* CRM Sales Pipeline stays disabled/hidden until explicitly requested. */
+#crmView,
+.sidebar [data-view="crm"]{display:none!important}
