@@ -1862,3 +1862,45 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
 #nppesView .pager{gap:4px}
 #nppesView .pager button{height:24px;min-height:24px;padding:3px 7px}
 @media(max-width:760px){#nppesView .panelhead{gap:6px;padding-bottom:7px}#nppesView .panelhead h2{font-size:15px}#nppesView .exportActions{gap:4px}#nppesView button{height:28px;min-height:28px;padding:3px 6px;font-size:10px}#nppesView #nppesFilterContent.filters input,#nppesView #nppesFilterContent.filters select{height:31px;min-height:31px}#nppesView th{padding:6px;font-size:8px}#nppesView td{padding:5px 6px;font-size:9px}#nppesView .tablewrap{max-height:none!important}}
+
+
+/* Google Maps Data Extractor — polished discovery workspace. */
+#mapsView{display:flex;flex-direction:column;min-height:0;gap:0;overflow:hidden}
+#mapsView>.panelhead{flex:0 0 auto;padding-bottom:10px;margin-bottom:0;align-items:center}
+#mapsView>.panelhead h2{margin:0;font-size:19px;letter-spacing:-.25px}
+#mapsView>.panelhead p{margin:3px 0 0;font-size:11px;color:#7b8b9b}
+#mapsView .mapsfilters{display:grid;grid-template-columns:minmax(150px,.85fr) minmax(160px,1fr) minmax(170px,1.1fr) auto auto auto;align-items:center;gap:8px;margin:0 0 10px;padding:10px;background:#f7f9fc;border:1px solid #e6edf3;border-radius:11px}
+#mapsView .mapsfilters select,#mapsView .mapsfilters input{width:100%;min-width:0;height:36px;min-height:36px;padding:0 10px;border:1px solid #dce5ed;border-radius:7px;background:#fff;font-size:11px;color:#24384c}
+#mapsView .mapsfilters #mapsSearchBtn,#mapsView .mapsfilters #showSavedPlacesBtn{height:36px;min-height:36px;padding:0 12px;font-size:11px;font-weight:700;white-space:nowrap}
+#mapsView .mapsfilters #mapsSearchBtn{background:#174e78;border-color:#174e78;color:#fff}
+#mapsView .mapsfilters #showSavedPlacesBtn{background:#fff;border-color:#d8e3eb;color:#31536d}
+#mapsView .mapsfilters #showSavedPlacesBtn:hover{background:#eef5fa;border-color:#b8cbd9}
+#mapsView .mapsFilterIcon{width:36px;height:36px;min-height:36px;border:1px solid #d8e3eb;border-radius:7px;background:#fff;color:#526c80}
+.mapsWorkspaceMeta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;margin:0 0 7px;padding:0 2px}
+.mapsWorkspaceHint{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mapsWorkspaceHint strong{font-size:11px;color:#29465e}
+.mapsWorkspaceHint span{font-size:10px;color:#8292a0}
+#mapsView .mapsStatus{margin:0;padding:5px 9px;background:#f1f6fa;border:1px solid #e5edf3;border-radius:7px;font-size:10px;line-height:1.35;color:#607588;max-width:62%;text-align:right}
+#mapsView .mapsBulkActions{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:7px 10px;background:#fff;border:1px solid #e5ebf1;border-radius:8px}
+#mapsView .mapsBulkActions label{font-size:10px;color:#4e6578}
+#mapsView .mapsBulkActions input{width:14px;height:14px}
+#mapsView .mapsBulkHint{margin-right:auto;font-size:10px;color:#8a98a5}
+#mapsView #saveSelectedPlacesBtn{height:27px;min-height:27px;padding:3px 9px;font-size:10px}
+#mapsView #mapsResults,#mapsView #savedPlacesResults{flex:1 1 0;min-height:140px;max-height:none;overflow-y:auto;overflow-x:hidden;align-content:start;gap:7px;padding:2px 3px 8px;overscroll-behavior:contain;scrollbar-gutter:stable}
+#mapsView .placeCard{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e5ebf1;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(20,45,70,.025);transition:border-color .15s ease,box-shadow .15s ease}
+#mapsView .placeCard:hover{border-color:#c8d8e4;box-shadow:0 4px 12px rgba(20,45,70,.06)}
+#mapsView .placeSelect{align-self:start;padding-top:3px}
+#mapsView .placeSelect input{width:15px;height:15px;accent-color:#1b6682}
+#mapsView .placeInfo{min-width:0}
+#mapsView .placeInfo h3{margin:0 0 3px;font-size:12px;font-weight:750;color:#203c55;line-height:1.35}
+#mapsView .placeInfo p{margin:2px 0;font-size:10px;line-height:1.4;color:#718294;overflow-wrap:anywhere}
+#mapsView .placeInfo .externalLink{font-size:10px;font-weight:650;color:#246b9b}
+#mapsView .placeActions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+#mapsView .placeActions button{height:27px;min-height:27px;padding:3px 8px;border-radius:6px;font-size:10px;white-space:nowrap}
+#mapsView .placeActions .mailAction{border:1px solid #dce6ed;background:#f8fafc;color:#36556d}
+#mapsView .placeActions .mailAction.is-saved{background:#edf7f2;border-color:#cde7d8;color:#24734a}
+#mapsView .placeActions .mapOpen{background:#fff;border-color:#dce6ed;color:#456176}
+#mapsView .googleAttribution{flex:0 0 auto;margin:4px 0 0;padding:3px 5px;font-size:9px}
+@media(max-width:1100px){#mapsView .mapsfilters{grid-template-columns:repeat(3,minmax(0,1fr))}#mapsView .mapsfilters #mapsSearchBtn,#mapsView .mapsfilters #showSavedPlacesBtn,#mapsView .mapsFilterMenu{justify-self:stretch}#mapsView .mapsfilters #mapsSearchBtn,#mapsView .mapsfilters #showSavedPlacesBtn{width:100%}#mapsView .mapsFilterIcon{width:100%}}
+@media(max-width:760px){#mapsView{overflow:visible}#mapsView .mapsfilters{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}#mapsView .mapsfilters #mapsCategory,#mapsView .mapsfilters #mapsLocation,#mapsView .mapsfilters #mapsQuery{grid-column:span 2}#mapsView .mapsfilters #mapsSearchBtn,#mapsView .mapsfilters #showSavedPlacesBtn{grid-column:span 1}#mapsView .mapsFilterMenu{grid-column:span 2}#mapsView .mapsWorkspaceMeta{align-items:flex-start;flex-direction:column;gap:5px}#mapsView .mapsStatus{max-width:none;width:100%;text-align:left}#mapsView .mapsBulkHint{display:none}#mapsView .placeCard{grid-template-columns:18px minmax(0,1fr);gap:8px}#mapsView .placeActions{grid-column:2;justify-content:flex-start}#mapsView #mapsResults,#mapsView #savedPlacesResults{max-height:60vh;min-height:180px}}
+@media(max-width:420px){#mapsView .mapsfilters{grid-template-columns:minmax(0,1fr)}#mapsView .mapsfilters #mapsCategory,#mapsView .mapsfilters #mapsLocation,#mapsView .mapsfilters #mapsQuery,#mapsView .mapsfilters #mapsSearchBtn,#mapsView .mapsfilters #showSavedPlacesBtn,#mapsView .mapsFilterMenu{grid-column:1}#mapsView .mapsfilters #mapsSearchBtn,#mapsView .mapsfilters #showSavedPlacesBtn{width:100%}}
