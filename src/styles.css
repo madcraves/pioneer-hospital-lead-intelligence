@@ -1391,3 +1391,8 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   .mailboxView .mailTemplateEditorHead{align-items:flex-start;padding:12px}
   .mailboxView .mailTemplateFields{padding:14px}
 }
+
+
+/* Keep the template workspace wrapper out of the Inbox layout when Templates is not selected. */
+.mailboxView .mailTemplateSettings:has(#mailTemplateManager.hidden){display:none!important}
+.mailboxView .mailTemplateSettings:has(#mailTemplateManager:not(.hidden)){display:flex;flex:1 1 0;min-height:0;min-width:0;overflow:hidden}
