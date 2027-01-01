@@ -106,9 +106,11 @@ test('mail folders and email templates share the top horizontal mailbox navigati
   const navStart = html.indexOf('<nav class="mailSectionNav"');
   const navEnd = html.indexOf('</nav>', navStart);
   const nav = html.slice(navStart, navEnd);
-  assert.ok(nav.includes('id="mailFolderList"'), 'mail folders should be in the top navigation');
-  assert.ok(nav.includes('data-mail-section="templates"'), 'email templates should be in the same navigation row');
-  assert.ok(nav.includes('id="mailManageAccountBtnInline"'), 'mailbox settings should remain in the navigation row');
+  assert.ok(!nav.includes('id="mailFolderList"'), 'folders should live in the dedicated Outlook-style sidebar');
+  assert.ok(nav.includes('data-mail-section="templates"'), 'email templates should remain in the action toolbar');
+  assert.ok(nav.includes('id="mailManageAccountBtnInline"'), 'mailbox settings should remain in the action toolbar');
+  assert.match(html, /<aside class="mailFolders"[\\s\\S]*?id="mailFolderList"/);
+  assert.match(html, /<section class="mailListPane">[\\s\\S]*?<article class="mailReader">/);
   assert.match(html, /id="mailTemplateManager"/);
   assert.doesNotMatch(html, /data-view="mailTemplates"/, 'templates should not have a separate sidebar item');
   assert.match(renderer, /function setMailboxSection\(section\)/);
@@ -170,4 +172,19 @@ test('mailbox supports bulk mark-as-read and displays live folder message counts
   assert.match(main, /mailbox:mark-all-read/);
   assert.match(preload, /mailboxMarkAllRead/);
   assert.match(styles, /\.mailFolderCount/);
+});
+
+
+test('mailbox uses an Outlook-style folder sidebar, message list, and reading pane', () => {
+  const html = read('index.html');
+  const renderer = read('renderer.js');
+  const styles = read('styles.css');
+  assert.match(html, /<aside class="mailFolders"/);
+  assert.match(html, /<section class="mailListPane">/);
+  assert.match(html, /<article class="mailReader">/);
+  assert.match(renderer, /class="mailAvatar"/);
+  assert.match(renderer, /class="mailUnreadDot"/);
+  assert.match(styles, /grid-template-columns:190px minmax\(310px,370px\) minmax\(0,1fr\)!important/);
+  assert.match(styles, /\.mailboxView \.mailFolderNav\{display:flex;flex:1 1 auto;flex-direction:column/);
+  assert.match(styles, /@media \(max-width:760px\)/);
 });
