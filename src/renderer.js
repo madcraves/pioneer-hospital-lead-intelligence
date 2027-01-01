@@ -347,7 +347,7 @@ async function refresh(resetPage = false) {
   $('rows').innerHTML = rows.length ? rows.map(r => {
     const score = Number(r.lead_score || 0);
     const scoreClass = score >= 70 ? 'score-high' : score >= 45 ? 'score-medium' : 'score-low';
-    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}${currentView === 'soleProprietors' ? '<small class="leadZip">Sole Proprietor: Yes</small>' : ''}</td><td>${leadLocationTime(r.city, r.state) + (r.zip_code ? '<small class="leadZip">' + esc(r.zip_code) + '</small>' : '')}</td><td><span class="leadPhoneValue">${esc(r.phone || '—')}</span><span class="leadPhoneActions">${r.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''}${r.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}</span></td><td>${esc(r.hospital_type || '—')}</td><td>${esc(r.facility_id)}</td><td>${esc(r.source)}</td>${currentView === 'soleProprietors' ? '' : `<td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td>`}<td><span class="score-pill ${scoreClass}" title="${esc(scoreTooltip(r))}">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${r.is_saved ? 'is-saved' : ''}" title="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${r.is_saved ? '★' : '☆'}</button><button class="secondary activityHistory">History</button> </td></tr>`;
+    return `<tr data-id="${esc(r.facility_id)}"><td>${esc(r.facility_name)}${currentView === 'soleProprietors' ? '<small class="leadZip">Sole Proprietor: Yes</small>' : ''}</td><td>${leadLocationTime(r.city, r.state) + (r.zip_code ? '<small class="leadZip">' + esc(r.zip_code) + '</small>' : '')}</td><td><span class="leadPhoneValue">${esc(r.phone || '—')}</span><span class="leadPhoneActions">${r.phone ? '<button class="mailAction callLead" title="Call this lead" aria-label="Call this lead">☎</button>' : ''}${r.contact_email ? '<button class="mailAction emailLead" title="Compose email" aria-label="Email this lead">✉</button>' : ''}</span></td><td>${esc(r.hospital_type || '—')}</td><td><span class="sourceIdValue">${esc(r.facility_id)}</span>${/^NPI-\\d{10}$/.test(String(r.facility_id || '')) ? ` <button type="button" class="mailAction inlineNpiLookup" data-npi="${esc(String(r.facility_id).slice(4))}" title="Open full NPI Lookup details" aria-label="Open NPI Lookup details">⌕</button>` : ''}</td><td>${esc(r.source)}</td>${currentView === 'soleProprietors' ? '' : `<td>${r.website ? `<a href="#" class="externalLink" data-url="${esc(r.website)}">Website</a>` : '—'}</td>`}<td><span class="score-pill ${scoreClass}" title="${esc(scoreTooltip(r))}">${score}/100</span></td><td><select class="leadStatus" aria-label="Lead status">${LEAD_STATUSES.map(s => `<option value="${esc(s)}" ${s === r.lead_status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td><td><input class="followUpDate" type="date" value="${esc(r.follow_up_date || '')}" aria-label="Follow-up date"></td><td><input class="contactEmail" type="email" maxlength="254" value="${esc(r.contact_email || '')}" placeholder="Email address" aria-label="Contact email"></td><td><textarea class="leadNotes" maxlength="5000" aria-label="Lead notes">${esc(r.lead_notes)}</textarea></td><td><button class="secondary saveLead">Save</button><button class="mailAction toggleSaved ${r.is_saved ? 'is-saved' : ''}" title="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}" aria-label="${r.is_saved ? 'Remove from Saved Leads' : 'Save lead'}">${r.is_saved ? '★' : '☆'}</button><button class="secondary activityHistory">History</button> </td></tr>`;
   }).join('') : `<tr><td colspan="13" class="empty">${currentView === 'soleProprietors' ? 'No records currently have Sole Proprietor = Yes verified by NPPES. Run an Official NPPES doctor search to refresh provider data.' : 'No matching records.'}</td></tr>`;
   const first = total ? currentPage * PAGE_SIZE + 1 : 0;
   const last = Math.min(total, (currentPage + 1) * PAGE_SIZE);
@@ -1081,7 +1081,9 @@ $('searchCmsCliniciansBtn').addEventListener('click', async () => {
   } catch (error) { $('nppesSearchStatus').textContent = 'CMS Doctors & Clinicians search failed: ' + error.message; }
   finally { busy = false; $('searchCmsCliniciansBtn').disabled = false; }
 });
-function renderNpiLookup(record) {
+function renderNpiLookup(record, resultsId = 'npiLookupResults', statusId = 'npiLookupStatus') {
+  const results = $(resultsId);
+  const status = $(statusId);
   const addresses = (record.addresses || []).map(address => {
     const location = [address.address1, address.address2, address.city, address.state, address.postalCode, address.country].filter(Boolean).join(', ');
     return `<article class="npiDetailItem"><b>${esc(address.purpose || 'Address')} · ${esc(address.type || 'Address')}</b><p>${esc(location || 'Address not reported')}</p><p>Phone: ${esc(address.phone || '—')} · Fax: ${esc(address.fax || '—')}</p></article>`;
@@ -1095,7 +1097,7 @@ function renderNpiLookup(record) {
     ['Enumeration date', record.enumerationDate || '—'], ['Last updated', record.lastUpdated || '—'],
     ['Certification date', record.certificationDate || '—']
   ];
-  $('npiLookupResults').innerHTML = `
+  results.innerHTML = `
     <section class="settingsCard npiProfileHead"><div><span class="sourceTag">OFFICIAL NPPES REGISTRY</span><h2>${esc(record.name)}</h2><p>${esc(record.providerType)} · NPI ${esc(record.npi)}</p></div><button class="secondary" id="copyNpiBtn">Copy NPI</button></section>
     <section class="settingsCard"><h3>Provider details</h3><div class="npiFacts">${facts.map(([label,value]) => `<div><small>${esc(label)}</small><b>${esc(value || '—')}</b></div>`).join('')}</div></section>
     <section class="settingsCard"><h3>Practice addresses & contact numbers</h3><div class="npiDetailGrid">${addresses}</div></section>
@@ -1103,23 +1105,27 @@ function renderNpiLookup(record) {
     ${record.authorizedOfficial ? `<section class="settingsCard"><h3>Authorized official</h3><p>${esc(record.authorizedOfficial)} · ${esc(record.authorizedOfficialTitle || 'Title not reported')} · <span class="leadPhoneValue">${esc(record.authorizedOfficialPhone || 'Phone not reported')}</span>${record.authorizedOfficialPhone ? ' <button class="mailAction npiAuthorizedCall" type="button" title="Call authorized official" aria-label="Call authorized official">☎</button>' : ''}</p></section>` : ''}
     ${identifiers ? `<section class="settingsCard"><h3>Other identifiers</h3><div class="npiDetailGrid">${identifiers}</div></section>` : ''}
   `;
-  $('npiLookupResults').classList.remove('hidden');
-  $('copyNpiBtn').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(record.npi); $('npiLookupStatus').textContent = 'NPI copied to clipboard.'; }
-    catch { $('npiLookupStatus').textContent = 'Could not copy NPI. Select the number above manually.'; }
+  results.classList.remove('hidden');
+  results.querySelector('#copyNpiBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(record.npi); status.textContent = 'NPI copied to clipboard.'; }
+    catch { status.textContent = 'Could not copy NPI. Select the number above manually.'; }
   });
-  const authorizedCallButton = $('npiLookupResults').querySelector('.npiAuthorizedCall');
+  const authorizedCallButton = results.querySelector('.npiAuthorizedCall');
   if (authorizedCallButton) authorizedCallButton.addEventListener('click', async () => {
     const number = String(record.authorizedOfficialPhone || '').replace(/[^+0-9]/g, '');
     if (!number) return;
     authorizedCallButton.disabled = true;
     try {
       const launched = await window.pioneer.chooseAndCall(number);
-      $('npiLookupStatus').textContent = launched?.cancelled ? 'Calling cancelled.' : 'Calling app opened for the authorized official.';
-    } catch (error) { $('npiLookupStatus').textContent = 'Could not open calling app: ' + error.message; }
+      status.textContent = launched?.cancelled ? 'Calling cancelled.' : 'Calling app opened for the authorized official.';
+    } catch (error) { status.textContent = 'Could not open calling app: ' + error.message; }
     finally { authorizedCallButton.disabled = false; }
   });
 }
+$('closeNpiInlineDialog').addEventListener('click', () => $('npiInlineDialog').close());
+$('npiInlineDialog').addEventListener('click', event => {
+  if (event.target === $('npiInlineDialog')) $('npiInlineDialog').close();
+});
 $('npiLookupBtn').addEventListener('click', async () => {
   const button = $('npiLookupBtn');
   const npi = $('npiLookupInput').value.trim();
@@ -1160,6 +1166,26 @@ $('rows').addEventListener('contextmenu', event => {
 $('rows').addEventListener('click', async event => {
   const row = event.target.closest('tr');
   if (!row) return;
+  const npiButton = event.target.closest('.inlineNpiLookup');
+  if (npiButton) {
+    const npi = String(npiButton.dataset.npi || '').replace(/\\D/g, '');
+    if (!/^\\d{10}$/.test(npi)) return;
+    const dialog = $('npiInlineDialog');
+    const status = $('npiInlineStatus');
+    const results = $('npiInlineResults');
+    results.innerHTML = '';
+    status.textContent = 'Connecting to the official CMS NPPES Registry…';
+    dialog.showModal();
+    npiButton.disabled = true;
+    try {
+      const record = await window.pioneer.lookupNpi({ npi });
+      renderNpiLookup(record, 'npiInlineResults', 'npiInlineStatus');
+      status.textContent = 'Official NPPES profile retrieved successfully.';
+    } catch (error) {
+      status.textContent = error.message || 'NPI lookup failed. Please try again.';
+    } finally { npiButton.disabled = false; }
+    return;
+  }
   const websiteButton = event.target.closest('.findWebsite');
   if (websiteButton) {
     websiteButton.disabled = true;
