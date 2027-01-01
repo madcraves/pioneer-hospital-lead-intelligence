@@ -16,6 +16,10 @@ function isValidEmail(value) {
   const pattern = /^[A-Z0-9.!#$%&'*+/=?^_\`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i;
   if (!pattern.test(email)) return false;
   const [local, domain] = email.split('@');
+  // Exclude telemetry/error-reporting addresses and malformed HTML/CSS scrape artefacts.
+  // These are technically email-shaped strings but are not usable business contacts.
+  if (/^\\/+/.test(local) || /^(?:[a-f0-9]{20,}|[a-f0-9-]{24,})$/i.test(local)) return false;
+  if (/(?:^|\\.)sentry(?:-next)?\\./i.test(domain) || /(?:^|\\.)wixpress\\.com$/i.test(domain)) return false;
   if (local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
   const labels = domain.split('.');
   return labels.every(label => label.length <= 63 && !label.startsWith('-') && !label.endsWith('-')) &&
