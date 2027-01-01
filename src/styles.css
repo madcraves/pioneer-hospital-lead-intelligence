@@ -1529,3 +1529,76 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
     overscroll-behavior:contain;
   }
 }
+
+
+/* Responsive dashboard time-zone map: preserve the full SVG aspect ratio at every width. */
+#dashboardView #usTimeZones{min-width:0;width:100%;overflow:visible}
+#dashboardView #usTimeZones .usClockGrid{
+  grid-template-columns:repeat(auto-fit,minmax(138px,1fr));
+  gap:8px;
+}
+#dashboardView #usTimeZones .usClockCard{padding:9px 11px}
+#dashboardView #usTimeZones .usClockTop{margin-bottom:4px}
+#dashboardView #usTimeZones .usClockTop b{font-size:11px}
+#dashboardView #usTimeZones .usClockCard>strong{font-size:clamp(17px,1.5vw,22px)}
+#dashboardView #usTimeZones .usClockCard>div:nth-of-type(2){margin-top:2px;font-size:9px}
+#dashboardView #usTimeZones .usClockCard>small{margin-top:3px;font-size:8px}
+#dashboardView #usTimeZones .usMapLayout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  margin-top:12px;
+  min-width:0;
+}
+#dashboardView #usTimeZones .usMapStage{width:100%;min-width:0;padding:12px 14px 9px}
+#dashboardView #usTimeZones .usMapMount{display:block;width:100%;min-width:0;height:auto;overflow:visible}
+#dashboardView #usTimeZones .usStateSvg{
+  display:block!important;
+  width:100%!important;
+  max-width:100%;
+  height:auto!important;
+  max-height:none!important;
+  aspect-ratio:959 / 593;
+  overflow:visible;
+}
+#dashboardView #usTimeZones .usMapDetails{
+  display:grid;
+  grid-template-columns:auto minmax(110px,1fr) auto auto;
+  align-items:center;
+  gap:7px 14px;
+  min-width:0;
+  padding:11px 15px;
+}
+#dashboardView #usTimeZones .usMapDetails .eyebrow{margin:0;grid-column:1}
+#dashboardView #usTimeZones .usMapStateBadge{grid-column:2;grid-row:1}
+#dashboardView #usTimeZones .usMapDetails h3{grid-column:1;grid-row:2;margin:0;font-size:16px}
+#dashboardView #usTimeZones .usMapDetails>strong{grid-column:2;grid-row:2;margin:0;font-size:clamp(20px,2vw,27px)}
+#dashboardView #usTimeZones #usMapStateDate{grid-column:3;grid-row:2;white-space:nowrap}
+#dashboardView #usTimeZones #usMapStateAbbr{grid-column:4;grid-row:2}
+#dashboardView #usTimeZones .usMapDetailDivider{display:none}
+#dashboardView #usTimeZones #usMapStateNote{grid-column:1/-1;margin:0;font-size:9px;line-height:1.4}
+@media(max-width:760px){
+  #dashboardView #usTimeZones .usClockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dashboardView #usTimeZones .usMapStage{padding:9px 7px 7px}
+  #dashboardView #usTimeZones .usMapLegend{gap:7px 9px}
+  #dashboardView #usTimeZones .usMapDetails{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:11px}
+  #dashboardView #usTimeZones .usMapDetails .eyebrow,
+  #dashboardView #usTimeZones .usMapStateBadge,
+  #dashboardView #usTimeZones .usMapDetails h3,
+  #dashboardView #usTimeZones .usMapDetails>strong,
+  #dashboardView #usTimeZones #usMapStateDate,
+  #dashboardView #usTimeZones #usMapStateAbbr,
+  #dashboardView #usTimeZones #usMapStateNote{grid-column:auto;grid-row:auto}
+  #dashboardView #usTimeZones .usMapDetails .eyebrow,
+  #dashboardView #usTimeZones .usMapStateBadge,
+  #dashboardView #usTimeZones #usMapStateNote{grid-column:1/-1}
+  #dashboardView #usTimeZones .usMapDetails>strong{font-size:22px}
+}
+@media(max-width:420px){
+  #dashboardView #usTimeZones .usClockGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #dashboardView #usTimeZones .usClockCard{padding:8px}
+  #dashboardView #usTimeZones .usClockTop b{font-size:10px}
+  #dashboardView #usTimeZones .usClockCard>strong{font-size:16px;letter-spacing:-.4px}
+  #dashboardView #usTimeZones .usClockCard>small{font-size:8px}
+  #dashboardView #usTimeZones .usMapLegend span{font-size:8px}
+}
