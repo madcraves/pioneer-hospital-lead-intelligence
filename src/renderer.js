@@ -433,7 +433,8 @@ async function loadMailFolders() {
   const folderIcons = { Inbox: '▣', 'Sent Items': '↗', Drafts: '▤', 'Spam / Junk': '⚑', Trash: '⌫', Archive: '▣' };
   $('mailFolderList').innerHTML = folders.map(folder => {
     const label = folder.label || (folder.specialUse === '\\Inbox' ? 'Inbox' : folder.name || folder.path);
-    return '<button class="mailFolderBtn ' + (folder.path === currentMailFolder ? 'active' : '') + '" data-folder="' + esc(folder.path) + '"><span class="mailFolderIcon">' + (folderIcons[label] || '▱') + '</span><span>' + esc(label) + '</span></button>';
+    const count = Number.isFinite(folder.messageCount) ? '<span class="mailFolderCount" aria-label="' + folder.messageCount + ' messages">' + folder.messageCount.toLocaleString() + '</span>' : '';
+    return '<button class="mailFolderBtn ' + (folder.path === currentMailFolder ? 'active' : '') + '" data-folder="' + esc(folder.path) + '"><span class="mailFolderIcon">' + (folderIcons[label] || '▱') + '</span><span class="mailFolderLabel">' + esc(label) + '</span>' + count + '</button>';
   }).join('');
   if (!folders.some(folder => folder.path === currentMailFolder)) {
     const inbox = folders.find(folder => folder.specialUse === '\\Inbox' || folder.path.toUpperCase() === 'INBOX');
@@ -1472,6 +1473,33 @@ $('mailSearchBtn').addEventListener('click', resetAndSearchMailbox);
 
 $('mailSearchInput').addEventListener('keydown', event => { if (event.key === 'Enter') resetAndSearchMailbox(); });
 $('mailUnreadOnly').addEventListener('change', resetAndSearchMailbox);
+$('mailMarkAllReadBtn').addEventListener('click', async () => {
+  const button = $('mailMarkAllReadBtn');
+  if (!mailboxIsConfigured || button.disabled) return;
+  const folderAtRequest = currentMailFolder;
+  button.disabled = true;
+  button.textContent = 'Marking read…';
+  $('mailboxStatus').textContent = 'Marking messages as read…';
+  try {
+    const result = await window.pioneer.mailboxMarkAllRead({ folder: folderAtRequest });
+    if (folderAtRequest !== currentMailFolder) return;
+    currentMailUid = null;
+    currentReadMessage = null;
+    $('mailReaderContent').classList.add('hidden');
+    $('mailReaderEmpty').classList.remove('hidden');
+    mailboxLastRenderKey = '';
+    $('mailMessageList').dataset.loaded = 'false';
+    await loadMailFolders();
+    $('mailboxStatus').textContent = result.updated
+      ? result.updated.toLocaleString() + ' message' + (result.updated === 1 ? '' : 's') + ' marked as read.'
+      : 'There are no unread messages in this folder.';
+  } catch (error) {
+    $('mailboxStatus').textContent = 'Could not mark messages as read: ' + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = '✓ Mark all as read';
+  }
+});
 $('mailPrevPage').addEventListener('click', () => { mailboxLastRenderKey = ''; $('mailMessageList').dataset.loaded = 'false'; currentMailOffset = Math.max(0, currentMailOffset - MAIL_PAGE_SIZE); loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
 $('mailNextPage').addEventListener('click', () => { if (currentMailOffset + MAIL_PAGE_SIZE < currentMailTotal) { mailboxLastRenderKey = ''; $('mailMessageList').dataset.loaded = 'false'; currentMailOffset += MAIL_PAGE_SIZE; } loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }); });
 // Quiet background mailbox sync: keep the current list visible and only repaint it when data changes.
