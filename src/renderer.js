@@ -1031,16 +1031,16 @@ $('restoreBtn').addEventListener('click', async () => {
 $('search').addEventListener('keydown', e => { if (e.key === 'Enter') refresh(true).catch(err => setStatus(err.message)); });
 $('nppesBtn').addEventListener('click', async () => {
   if (busy || autoSyncRunning) return; busy = true; $('nppesBtn').disabled = true;
-  setStatus('Syncing NPPES hospital organizations across all states. This may take several minutes…');
-  try { const result = await window.pioneer.importNppes(); setStatus(`NPPES sync: ${result.imported.toLocaleString()} organizations saved from ${result.received.toLocaleString()} records. ${result.errors.length ? result.errors.length + ' state errors.' : ''} ${result.cappedStates.length ? 'API result cap reached in: ' + result.cappedStates.join(', ') : ''}`); await refresh(true); }
-  catch (error) { setStatus(`NPPES sync failed: ${error.message}`); }
+  setSyncIndicator('running', 'NPPES sync in progress');
+  try { const result = await window.pioneer.importNppes(); await refresh(true); setSyncIndicator(result.errors?.length ? 'error' : 'done', result.errors?.length ? 'NPPES sync completed with state errors' : 'NPPES sync complete'); }
+  catch (error) { setSyncIndicator('error', 'NPPES sync failed: ' + error.message); }
   finally { busy = false; $('nppesBtn').disabled = false; }
 });
 $('importBtn').addEventListener('click', async () => {
   if (busy || autoSyncRunning) return; busy = true; $('importBtn').disabled = true;
-  setStatus('Connecting to CMS and syncing the latest hospital records…');
-  try { const result = await window.pioneer.importCms(); setStatus(`CMS sync complete: ${result.imported.toLocaleString()} records saved from ${result.received.toLocaleString()} rows.`); await refresh(true); }
-  catch (error) { setStatus(`CMS sync failed: ${error.message}. Existing records have been preserved.`); }
+  setSyncIndicator('running', 'CMS sync in progress');
+  try { await window.pioneer.importCms(); await refresh(true); setSyncIndicator('done', 'CMS sync complete'); }
+  catch (error) { setSyncIndicator('error', 'CMS sync failed: ' + error.message); }
   finally { busy = false; $('importBtn').disabled = false; }
 });
 $('exportBtn').addEventListener('click', async () => {
