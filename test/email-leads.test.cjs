@@ -15,7 +15,7 @@ test('Email Leads section, persistence, automatic capture and actions are wired'
   assert.match(main,/email-leads:list/);
   assert.match(main,/email-leads:add/);
   assert.match(main,/syncHospitalEmailLead\(id,email/);
-  assert.match(main,/saveEmailLead\(\{email,source:'Public website email discovery'/);
+  assert.match(main,/saveEmailLead\(\{email, name:input\?\.name, organization:input\?\.name, phone:input\?\.phone, address:input\?\.address, city:input\?\.city, state:input\?\.state, website:start\.origin, mapsUrl:input\?\.mapsUrl, placeId:input\?\.placeId, source:'Google Maps public website email discovery',sourceUrl\}\)/);
   assert.match(preload,/emailLeadsList/);
   assert.match(preload,/emailLeadsAdd/);
   assert.match(renderer,/refreshEmailLeads/);
