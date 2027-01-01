@@ -19,6 +19,8 @@ const { LEAD_SCORE_SQL } = require('./lead-scoring.cjs');
 
 const APP_ID = 'com.pioneerbilling.hospitalleads';
 const PLACES_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
+// Temporary demo credential. Replace with a restricted backend-managed key before production distribution.
+const DEMO_PLACES_API_KEY = 'AIzaSyAbWUjvlfnD4IpoQxOfUE4S2GCsOo-FU9Q';
 const PLACES_FIELD_MASK = [
   'places.id','places.displayName','places.formattedAddress','places.nationalPhoneNumber',
   'places.websiteUri','places.googleMapsUri','places.primaryType','places.businessStatus','nextPageToken'
@@ -508,6 +510,7 @@ function writeEncryptedFile(filePath, value, unavailableMessage) {
   }
 }
 function readPlacesKey() {
+  if (DEMO_PLACES_API_KEY) return DEMO_PLACES_API_KEY;
   const file = keyPath();
   if (!fs.existsSync(file)) return '';
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable.');
