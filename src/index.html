@@ -174,9 +174,7 @@
       </div>
       <div id="status" class="status" role="status"></div>
       <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th class="websiteColumn">Website</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Contact email</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
-      <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer>
-      <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
-    </section>
+      <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer></section>
 
     <dialog id="npiInlineDialog" class="npiInlineDialog" aria-labelledby="npiInlineTitle">
       <header class="npiInlineDialogHead"><div><h2 id="npiInlineTitle">NPI Lookup</h2><p>Official CMS NPPES provider profile</p></div><button type="button" class="secondary" id="closeNpiInlineDialog" aria-label="Close NPI details">✕ Close</button></header>
@@ -364,9 +362,7 @@
       </div>
       <div class="settingsCard mailHealthCard"><div class="panelhead"><div><h3>Email deliverability health</h3><p>Check public DNS records that help receiving providers authenticate your domain.</p></div><button id="checkMailHealthBtn" class="secondary">Check SPF / DKIM / DMARC</button></div><div id="mailHealthResults" class="muted">Connect a mailbox to run the domain checks.</div><small class="muted">These checks improve configuration visibility; no email app can guarantee inbox placement.</small></div>
       <div class="settingsCard"><h3>Data sources</h3><div class="sourceRow"><b>CMS Hospital General Information</b><span class="sourceTag">PUBLIC DATA · CSV EXPORT ALLOWED</span></div><p>Public CMS data is saved in the local SQLite database and can be exported.</p><div class="sourceRow"><b>CMS Doctors & Clinicians National Downloadable File</b><span class="sourceTag">OFFICIAL CMS API · PHYSICIANS · PRACTICE LOCATIONS</span></div><p>Search by US state and primary specialty. CMS provides clinician names, NPI, credentials, specialties, practice addresses, reported phone numbers and group-practice affiliations. Records are saved to the NPPES workspace and exported with its Excel file.</p><div class="sourceRow"><b>NPPES NPI Registry</b><span class="sourceTag">PUBLIC API · ORGANIZATIONS & INDIVIDUAL NPIs</span></div><p>Hospitals, clinic organizations and individual providers can be sourced from CMS NPPES. NPI issuance does not verify licensing, accreditation or current operational status. API queries are capped at 1,200 results per state query.</p><div class="sourceRow"><b>Google Places API (New)</b><span class="sourceTag">LIVE LOOKUP · PLACE ID ONLY</span></div><p>Google Maps details are transient search results. They are not persisted as hospital records and cannot be exported from this application.</p></div>
-    </section>
-    <div class="appfoot">Pioneer Billing Healthcare Lead Intelligence · Loading application version…</div>
-  </main>
+    </section></main>
   <script src="renderer.js"></script>
 </body>
 </html>
