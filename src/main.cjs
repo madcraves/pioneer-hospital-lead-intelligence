@@ -400,8 +400,10 @@ function hospitalFilter(filters = {}) {
   if (filters.calledOnly === true) clauses.push('is_called=1');
   else clauses.push('is_called=0');
   const dateField = ({ enumeration_date: 'enumeration_date', npi_last_updated_date: 'npi_last_updated_date', imported_at: 'imported_at' })[String(filters.dateField || 'enumeration_date')] || 'enumeration_date';
-  const dateMonth = String(filters.dateMonth || filters.importMonth || '');
-  if (/^\d{4}-(?:0[1-9]|1[0-2])$/.test(dateMonth)) { clauses.push("strftime('%Y-%m', " + dateField + ")=@dateMonth"); params.dateMonth = dateMonth; }
+  const dateFrom = String(filters.dateFrom || '').trim();
+  const dateTo = String(filters.dateTo || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) { clauses.push("date(" + dateField + ")>=date(@dateFrom)"); params.dateFrom = dateFrom; }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) { clauses.push("date(" + dateField + ")<=date(@dateTo)"); params.dateTo = dateTo; }
   const freshnessDays = Number(filters.freshnessDays);
   if ([7,30,90].includes(freshnessDays)) { clauses.push("imported_at >= datetime('now', '-' || @freshnessDays || ' days')"); params.freshnessDays = freshnessDays; }
   if (filters.search) {
