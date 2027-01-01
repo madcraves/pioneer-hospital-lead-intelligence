@@ -1005,7 +1005,7 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   .mailboxView .mailListPane,.mailboxView .mailReader{min-height:0;min-width:0}
   .mailboxView .mailMessageList{flex:1 1 0;min-height:0;overflow-y:auto!important;overscroll-behavior:contain}
   .mailboxView .mailReader{display:flex;flex-direction:column;overflow:hidden!important}
-  .mailboxView #mailReaderContent{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}
+  .mailboxView #mailReaderContent:not(.hidden){display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}
   .mailboxView .mailReadBody{flex:1 1 auto;min-height:0;max-height:none;overflow:auto!important;white-space:pre-wrap;overscroll-behavior:contain}
   .mailboxView .mailReadAttachments{flex:0 0 auto}
   .mailboxView .mailPager{flex:0 0 auto}
