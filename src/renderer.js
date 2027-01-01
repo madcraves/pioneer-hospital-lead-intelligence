@@ -1376,7 +1376,7 @@ document.addEventListener('click', event => {
 const next = document.createElement('button');
 next.id = 'nextMapsPage'; next.className = 'secondary hidden'; next.textContent = 'Next results'; next.addEventListener('click', () => searchMaps(true));
 $('mapsResults').after(next);
-$('googlePolicyLink').addEventListener('click', event => { event.preventDefault(); window.pioneer.openExternal('https://developers.google.com/maps/documentation/places/web-service/policies').catch(() => {}); });
+// The Google Places policy notice was removed from the UI; do not bind to its deleted link.
 async function runStartupBackgroundSync() {
   if (autoSyncRunning) return;
   autoSyncRunning = true;
