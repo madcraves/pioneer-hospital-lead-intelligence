@@ -99,20 +99,22 @@ test('mailbox has an editable, persistent email template library', () => {
   assert.match(styles, /\.mailTemplateManager/);
 });
 
-test('mail templates are managed inside mailbox settings, not a separate navigation section', () => {
+test('mail folders and email templates share the top horizontal mailbox navigation', () => {
   const html = read('index.html');
   const renderer = read('renderer.js');
-  const mailboxStart = html.indexOf('id="mailboxView"');
-  const mailboxEnd = html.indexOf('id="settingsView"', mailboxStart);
-  const mailbox = html.slice(mailboxStart, mailboxEnd);
-  assert.ok(mailbox.includes('id="mailboxSetup"'), 'mailbox settings container should exist');
-  assert.ok(mailbox.includes('id="mailTemplateManager"'), 'email template manager should be inside mailbox settings');
-  assert.ok(mailbox.indexOf('id="mailboxSetup"') < mailbox.indexOf('id="mailTemplateManager"'));
-  assert.doesNotMatch(html, /data-view="mailTemplates"/, 'templates should not have a separate sidebar item');
-  assert.doesNotMatch(mailbox, /data-mail-section="templates"/, 'templates should not be a mailbox folder tab');
-  assert.match(renderer, /mailManageAccountBtnInline/);
   const styles = read('styles.css');
-  assert.match(styles, /\.mailTemplateManager/);
+  const navStart = html.indexOf('<nav class="mailSectionNav"');
+  const navEnd = html.indexOf('</nav>', navStart);
+  const nav = html.slice(navStart, navEnd);
+  assert.ok(nav.includes('id="mailFolderList"'), 'mail folders should be in the top navigation');
+  assert.ok(nav.includes('data-mail-section="templates"'), 'email templates should be in the same navigation row');
+  assert.ok(nav.includes('id="mailManageAccountBtnInline"'), 'mailbox settings should remain in the navigation row');
+  assert.match(html, /id="mailTemplateManager"/);
+  assert.doesNotMatch(html, /data-view="mailTemplates"/, 'templates should not have a separate sidebar item');
+  assert.match(renderer, /function setMailboxSection\(section\)/);
+  assert.match(renderer, /document\.querySelectorAll\('\.mailSectionTab'\)/);
+  assert.match(styles, /\.mailFolderNav\{display:flex/);
+  assert.match(styles, /\.mailFolderNav \.mailFolderBtn\.active/);
 });
 
 
