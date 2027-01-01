@@ -14,7 +14,9 @@ test('runs CMS and NPPES sync automatically after the initial database load', ()
 });
 
 test('keeps startup synchronization in the background and prevents manual overlap', () => {
-  assert.match(renderer, /Background sync started[\s\S]*?The app remains usable/);
+  assert.match(renderer, /setSyncIndicator\('running', 'Automatic background sync in progress'\)/);
+  assert.match(renderer, /setSyncIndicator\(syncFailed \? 'error' : 'done'/);
+  assert.doesNotMatch(renderer, /Background sync started|Automatic background sync finished/);
   assert.match(renderer, /if \(busy \|\| autoSyncRunning\) return;/);
   assert.match(renderer, /autoSyncRunning = false;/);
 });
