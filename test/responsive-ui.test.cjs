@@ -128,3 +128,13 @@ test('mailbox message list and email preview use responsive, independent layouts
   assert.match(desktop, /@media \(max-width:760px\)/);
   assert.match(desktop, /height:min\(58vh,520px\)/);
 });
+
+test('renderer only binds static DOM IDs that exist in the HTML (except explicitly dynamic controls)', () => {
+  const html = read('index.html');
+  const renderer = read('renderer.js');
+  const ids = new Set([...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]));
+  const references = [...renderer.matchAll(/\\$\\(['"]([^'"]+)['"]\\)/g)].map(match => match[1]);
+  const dynamicIds = new Set(['nextMapsPage']);
+  const missing = [...new Set(references.filter(id => !ids.has(id) && !dynamicIds.has(id)))];
+  assert.deepEqual(missing, [], 'renderer must not bind event handlers or read elements that are absent from the document');
+});
