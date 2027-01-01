@@ -1399,11 +1399,6 @@ async function runStartupBackgroundSync() {
 refresh(true)
   .then(() => runStartupBackgroundSync())
   .catch(error => setStatus(`Database error: ${error.message}`));
-window.pioneer.getAppVersion().then(version => {
-  const footer = document.querySelector('.appfoot');
-  if (footer && version) footer.textContent = `Pioneer Billing Healthcare Lead Intelligence · Version ${version} · Local-first desktop application`;
-}).catch(() => {});
-
 $('refreshMailboxBtn').addEventListener('click', () => refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; }));
 $('saveMailboxBtn').addEventListener('click', async () => {
   const button = $('saveMailboxBtn'); button.disabled = true;
