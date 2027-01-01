@@ -492,9 +492,18 @@ async function loadMailMessages(options = {}) {
   }
 }
 
+let mailReadRequestSequence = 0;
 async function readMailMessage(uid) {
-  const message = await window.pioneer.mailboxRead({ folder: currentMailFolder, uid });
-  currentMailUid = Number(uid);
+  const requestId = ++mailReadRequestSequence;
+  const folderAtRequest = currentMailFolder;
+  const messageListItem = $('mailMessageList').querySelector('[data-uid="' + String(uid) + '"]');
+  if (messageListItem) messageListItem.classList.add('loading');
+  $('mailboxStatus').textContent = 'Opening email…';
+  try {
+    const message = await window.pioneer.mailboxRead({ folder: folderAtRequest, uid });
+    // A slower previous request must never replace the email the user selected most recently.
+    if (requestId !== mailReadRequestSequence || folderAtRequest !== currentMailFolder) return;
+    currentMailUid = Number(uid);
   $('mailReaderEmpty').classList.add('hidden');
   $('mailReaderContent').classList.remove('hidden');
   currentReadMessage = message;
@@ -508,6 +517,10 @@ async function readMailMessage(uid) {
     const unreadFlag = listItem.querySelector('.mailMessageFlags');
     if (unreadFlag) unreadFlag.textContent = '';
     listItem.classList.add('selected');
+  }
+  $('mailboxStatus').textContent = '';
+  } finally {
+    if (messageListItem) messageListItem.classList.remove('loading');
   }
 }
 let activeComposeLeadId = null;
@@ -1472,7 +1485,9 @@ setInterval(() => {
 }, MAIL_BACKGROUND_SYNC_MS);
 $('mailMessageList').addEventListener('click', event => {
   const button = event.target.closest('.mailMessageItem'); if (!button) return;
-  readMailMessage(button.dataset.uid).catch(error => { $('mailboxStatus').textContent = error.message; });
+  readMailMessage(button.dataset.uid).catch(error => {
+    $('mailboxStatus').textContent = 'Could not open this email: ' + error.message;
+  });
 });
 $('composeEmailBtn').addEventListener('click', () => openCompose());
 $('mailTemplateList').addEventListener('click', event => {
