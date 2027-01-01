@@ -1185,6 +1185,7 @@ $('npiLookupInput').addEventListener('input', () => {
 });
 
 $('mapsSearchBtn').addEventListener('click', () => searchMaps(false));
+$('mapsFilterToggle').addEventListener('click', () => { const panel=$('mapsFilterPanel'); const opening=panel.classList.contains('hidden'); panel.classList.toggle('hidden',!opening); $('mapsFilterToggle').setAttribute('aria-expanded',String(opening)); });
 $('mapsQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchMaps(false); });
 
 $('rows').addEventListener('contextmenu', event => {
