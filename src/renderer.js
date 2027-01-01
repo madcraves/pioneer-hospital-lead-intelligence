@@ -626,8 +626,13 @@ function deleteCurrentMailTemplate() {
   } catch (error) { $('mailboxStatus').textContent = 'Could not delete template: ' + error.message; }
 }
 function setMailboxSection(section) {
-  $('mailWorkspace').classList.toggle('hidden', !mailboxIsConfigured);
-  $('mailboxSetup').classList.toggle('hidden', mailboxIsConfigured && section !== 'settings');
+  const templates = section === 'templates';
+  const settings = section === 'settings';
+  $('mailWorkspace').classList.toggle('hidden', !mailboxIsConfigured || templates || settings);
+  $('mailboxSetup').classList.toggle('hidden', templates || (mailboxIsConfigured && !settings));
+  $('mailTemplateManager').classList.toggle('hidden', !templates);
+  document.querySelectorAll('.mailSectionTab').forEach(button => button.classList.toggle('active', button.dataset.mailSection === section));
+  if (templates) renderMailTemplateList();
 }
 loadSavedMailTemplates();
 function openCompose(to = '', subject = '', body = '', leadId = null) {
@@ -1396,12 +1401,14 @@ $('disconnectMailboxBtn').addEventListener('click', async () => {
   $('mailPassword').value = '';
   await refreshMailbox();
 });
-$('mailManageAccountBtnInline').addEventListener('click', () => $('mailboxSetup').classList.toggle('hidden'));
+$('mailManageAccountBtnInline').addEventListener('click', () => setMailboxSection('settings'));
+document.querySelectorAll('.mailSectionTab').forEach(button => button.addEventListener('click', () => setMailboxSection(button.dataset.mailSection)));
 $('mailRefreshListBtn').addEventListener('click', () => loadMailMessages().catch(error => { $('mailboxStatus').textContent = error.message; }));
 $('toggleCcBtn').addEventListener('click', () => $('composeCcWrap').classList.toggle('hidden'));
 $('toggleBccBtn').addEventListener('click', () => $('composeBccWrap').classList.toggle('hidden'));
 $('mailFolderList').addEventListener('click', event => {
   const button = event.target.closest('.mailFolderBtn'); if (!button) return;
+  setMailboxSection('mail');
   currentMailFolder = button.dataset.folder;
   mailboxLastRenderKey = '';
   $('mailMessageList').dataset.loaded = 'false';
