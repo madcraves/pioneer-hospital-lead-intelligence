@@ -159,7 +159,7 @@
     </section>
 
     <section id="databaseView" class="view panel hidden">
-      <div class="panelhead"><div><h2 id="leadDatabaseTitle">Lead database</h2><p id="leadDatabaseSubtitle">Hospitals, clinics, medical groups and individual providers</p></div><div class="exportActions"><button id="toggleDatabaseFilters" class="secondary filterToggleIcon" type="button" aria-label="Expand database filters" title="Show filters" aria-expanded="false"><span aria-hidden="true">☷</span></button><button id="exportExcelBtn" class="primary">↓ &nbsp; Export Excel</button><button id="exportBtn" class="secondary">Export CSV</button></div></div>
+      <div class="panelhead"><div><h2 id="leadDatabaseTitle">Lead database</h2><p id="leadDatabaseSubtitle">Hospitals, clinics, medical groups and individual providers</p></div><div class="exportActions"><button id="toggleDatabaseFilters" class="secondary filterToggleIcon" type="button" aria-label="Expand database filters" title="Show filters" aria-expanded="false"><span aria-hidden="true">☷</span></button><span id="databaseSyncIndicator" class="syncIndicator" data-state="idle" role="status" aria-label="Sync status" title="Sync status"><span class="syncIndicatorGlyph" aria-hidden="true">✓</span></span><button id="exportExcelBtn" class="primary">↓ &nbsp; Export Excel</button><button id="exportBtn" class="secondary">Export CSV</button></div></div>
       <div id="databaseFilterPanel" class="databaseFilterPanel filters-collapsed">
         <div id="databaseFilterContent" class="filters hidden">
           <input id="search" placeholder="Search practice, provider, city, ZIP or NPI" aria-label="Search hospitals">
@@ -172,7 +172,6 @@
           
         </div>
       </div>
-      <div id="status" class="status" role="status"></div>
       <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Type / Specialty</th><th>Source ID</th><th>Source</th><th class="websiteColumn">Website</th><th>Lead score</th><th>Lead status</th><th>Follow-up</th><th>Contact email</th><th>Notes</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="empty">No healthcare leads yet.</td></tr></tbody></table></div>
       <footer class="tableFooter"><span id="shown">0 records</span><div class="pager"><button id="prevPage" class="secondary" disabled>Previous</button><span id="pageInfo">Page 1 of 1</span><button id="nextPage" class="secondary" disabled>Next</button></div></footer></section>
 
@@ -222,7 +221,7 @@
     </section>
 
     <section id="nppesView" class="view panel hidden">
-      <div class="panelhead"><div><h2>Official NPPES Registry</h2><p>Dedicated directory for clinic organizations and individual physicians from the CMS National Plan and Provider Enumeration System.</p></div><div class="exportActions"><button id="toggleNppesFilters" class="secondary filterToggleIcon" type="button" aria-label="Expand NPPES filters" title="Show filters" aria-expanded="false"><span aria-hidden="true">☷</span></button><button id="exportNppesExcelBtn" class="primary">↓ &nbsp; Export NPPES Excel</button></div></div>
+      <div class="panelhead"><div><h2>Official NPPES Registry</h2><p>Dedicated directory for clinic organizations and individual physicians from the CMS National Plan and Provider Enumeration System.</p></div><div class="exportActions"><button id="toggleNppesFilters" class="secondary filterToggleIcon" type="button" aria-label="Expand NPPES filters" title="Show filters" aria-expanded="false"><span aria-hidden="true">☷</span></button><span id="nppesSyncIndicator" class="syncIndicator" data-state="idle" role="status" aria-label="Sync status" title="Sync status"><span class="syncIndicatorGlyph" aria-hidden="true">✓</span></span><button id="exportNppesExcelBtn" class="primary">↓ &nbsp; Export NPPES Excel</button></div></div>
       <div id="nppesFilterPanel" class="databaseFilterPanel filters-collapsed">
         <div id="nppesFilterContent" class="filters hidden">
           <select id="nppesCategory" aria-label="NPPES provider category"><option value="clinic">Clinics / Medical Centers</option><option value="doctor">Individual Doctors</option></select><select id="nppesDateField" aria-label="NPPES date field to filter"><option value="enumeration_date">NPI Enumeration Date · Recommended</option><option value="npi_last_updated_date">NPI Last Updated Date</option><option value="imported_at">Import Date</option></select><input id="nppesDateFrom" type="date" aria-label="NPPES date range start" title="From date"><input id="nppesDateTo" type="date" aria-label="NPPES date range end" title="To date">
