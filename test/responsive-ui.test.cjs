@@ -99,17 +99,20 @@ test('mailbox has an editable, persistent email template library', () => {
   assert.match(styles, /\.mailTemplateManager/);
 });
 
-test('mail folders are displayed in the top horizontal mailbox navigation beside email templates', () => {
+test('mail templates are managed inside mailbox settings, not a separate navigation section', () => {
   const html = read('index.html');
+  const renderer = read('renderer.js');
+  const mailboxStart = html.indexOf('id="mailboxView"');
+  const mailboxEnd = html.indexOf('id="settingsView"', mailboxStart);
+  const mailbox = html.slice(mailboxStart, mailboxEnd);
+  assert.ok(mailbox.includes('id="mailboxSetup"'), 'mailbox settings container should exist');
+  assert.ok(mailbox.includes('id="mailTemplateManager"'), 'email template manager should be inside mailbox settings');
+  assert.ok(mailbox.indexOf('id="mailboxSetup"') < mailbox.indexOf('id="mailTemplateManager"'));
+  assert.doesNotMatch(html, /data-view="mailTemplates"/, 'templates should not have a separate sidebar item');
+  assert.doesNotMatch(mailbox, /data-mail-section="templates"/, 'templates should not be a mailbox folder tab');
+  assert.match(renderer, /mailManageAccountBtnInline/);
   const styles = read('styles.css');
-  const navStart = html.indexOf('<nav class="mailSectionNav"');
-  const navEnd = html.indexOf('</nav>', navStart);
-  const nav = html.slice(navStart, navEnd);
-  assert.ok(nav.includes('id="mailFolderList"'), 'mail folders should be inside the top mailbox navigation');
-  assert.ok(nav.includes('data-mail-section="templates"'), 'email templates should remain in the same navigation row');
-  assert.doesNotMatch(html, /<aside class="mailFolders">/, 'remove the vertical folder sidebar');
-  assert.match(styles, /\.mailFolderNav\{display:flex/);
-  assert.match(styles, /\.mailFolderNav \.mailFolderBtn\.active/);
+  assert.match(styles, /\.mailTemplateManager/);
 });
 
 
