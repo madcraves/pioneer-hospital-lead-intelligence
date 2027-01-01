@@ -269,6 +269,7 @@
       <nav class="mailSectionNav" aria-label="Mailbox sections">
         <div id="mailFolderList" class="mailFolderNav" aria-label="Mail folders"></div>
         <div class="mailNavActions"><button id="composeEmailBtn" class="primary" type="button">＋ New message</button><button id="refreshMailboxBtn" class="secondary" type="button">↻ Sync</button></div>
+        <button type="button" class="mailSectionTab" data-mail-section="templates">▤ Email templates</button>
         <button id="mailManageAccountBtnInline" class="mailIconButton" type="button" title="Manage account" aria-label="Manage mailbox account">⚙</button>
       </nav>
 
@@ -288,7 +289,7 @@
         <small class="muted">Hostinger defaults: IMAP 993 SSL/TLS, SMTP 465 SSL/TLS. Port 587 uses STARTTLS. Use the full mailbox email as username. Mail provider may require an app-specific password.</small>
       </div>
         <div class="mailTemplateSettings"><div class="panelhead"><div><h3>Email templates</h3><p>Manage reusable messages used in the New message composer.</p></div></div>
-      <section id="mailTemplateManager" class="mailTemplateManager" aria-label="Email template manager">
+      <section id="mailTemplateManager" class="mailTemplateManager hidden" aria-label="Email template manager">
         <aside class="mailTemplateLibrary">
           <div class="mailTemplateLibraryHead"><div><span>YOUR LIBRARY</span><h3>Email templates</h3></div><button id="newMailTemplateBtn" class="primary" type="button">＋ New</button></div>
           <div id="mailTemplateList" class="mailTemplateList"></div>
