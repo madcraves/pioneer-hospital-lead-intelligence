@@ -138,3 +138,16 @@ test('renderer only binds static DOM IDs that exist in the HTML (except explicit
   const missing = [...new Set(references.filter(id => !ids.has(id) && !dynamicIds.has(id)))];
   assert.deepEqual(missing, [], 'renderer must not bind event handlers or read elements that are absent from the document');
 });
+
+
+test('mail reader keeps its hidden state until a message is selected and ignores stale reads', () => {
+  const html = read('index.html');
+  const renderer = read('renderer.js');
+  const styles = read('styles.css');
+  assert.match(html, /id="mailReaderContent" class="hidden"/);
+  assert.match(styles, /#mailReaderContent:not\(\.hidden\)/);
+  assert.doesNotMatch(styles, /#mailReaderContent\s*\{\s*display:\s*flex/);
+  assert.match(renderer, /let mailReadRequestSequence = 0/);
+  assert.match(renderer, /requestId !== mailReadRequestSequence \|\| folderAtRequest !== currentMailFolder/);
+  assert.match(renderer, /Could not open this email:/);
+});
