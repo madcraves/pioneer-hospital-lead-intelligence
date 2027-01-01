@@ -299,7 +299,6 @@ function showView(name) {
   if (name === 'called') refreshCalledLeads().catch(error => { $('calledLeadsRows').innerHTML = '<tr><td colspan="7" class="empty">' + esc(error.message) + '</td></tr>'; });
   if (name === 'crm') refreshCrmPipeline().catch(error => { $('crmPipelineBoard').textContent = error.message; });
   if (name === 'emailLeads') refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; });
-  if (name === 'settings') refreshKeyStatus();
   if (name === 'mailbox') { setMailboxSection('mail'); refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; }); }
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
   if (name === 'database' || name === 'saved' || name === 'soleProprietors') refresh(true).catch(error => setStatus(error.message));
@@ -686,13 +685,6 @@ async function refreshNppes(resetPage = false) {
   $('nppesRegistryStatus').textContent = total
     ? `${total.toLocaleString()} saved official NPPES record(s) match the selected category and filters. Export includes all matching records, not just this page.`
     : 'No saved NPPES records match these filters yet.';
-}
-async function refreshKeyStatus() {
-  try {
-    const status = await window.pioneer.placesKeyStatus();
-    $('keyStatus').textContent = status.configured ? 'Google Places API key is saved securely.' : 'No API key configured.';
-    if (!status.secureStorage) $('keyStatus').textContent = 'Windows secure storage is unavailable. Key cannot be saved safely.';
-  } catch (error) { $('keyStatus').textContent = error.message; }
 }
 function renderMapsResults(places, targetId = 'mapsResults') {
   const target = $(targetId);
@@ -1156,13 +1148,7 @@ $('npiLookupInput').addEventListener('input', () => {
 
 $('mapsSearchBtn').addEventListener('click', () => searchMaps(false));
 $('mapsQuery').addEventListener('keydown', e => { if (e.key === 'Enter') searchMaps(false); });
-$('saveGoogleKey').addEventListener('click', async () => {
-  try {
-    await window.pioneer.savePlacesKey($('googleKey').value.trim());
-    $('googleKey').value = '';
-    $('keyStatus').textContent = 'Google Places API key saved securely.';
-  } catch (error) { $('keyStatus').textContent = error.message; }
-});
+
 $('rows').addEventListener('contextmenu', event => {
   const callButton = event.target.closest('.callLead');
   if (!callButton) return;
