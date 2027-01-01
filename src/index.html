@@ -178,6 +178,12 @@
       <div class="notice"><b>Coverage note:</b> CMS Hospital General Information lists hospitals registered with Medicare. It is not a complete census of every US hospital; other public registries and state sources are needed to identify non-Medicare facilities.</div>
     </section>
 
+    <dialog id="npiInlineDialog" class="npiInlineDialog" aria-labelledby="npiInlineTitle">
+      <header class="npiInlineDialogHead"><div><h2 id="npiInlineTitle">NPI Lookup</h2><p>Official CMS NPPES provider profile</p></div><button type="button" class="secondary" id="closeNpiInlineDialog" aria-label="Close NPI details">✕ Close</button></header>
+      <div id="npiInlineStatus" class="status" role="status" aria-live="polite">Preparing lookup…</div>
+      <div id="npiInlineResults" class="npiLookupResults"></div>
+    </dialog>
+
     <section id="calledView" class="view panel hidden">
       <div class="panelhead"><div><h2>Dialed Leads</h2><p>Leads for which your selected dialer was successfully opened.</p></div><div class="exportActions"><span id="calledLeadsCount" class="status">Loading called leads…</span><button id="refreshCalledLeadsBtn" class="secondary">↻ Refresh</button></div></div>
       <div class="tablewrap"><table><thead><tr><th>Practice / Provider</th><th>Location</th><th>Phone</th><th>Source</th><th>Call initiated</th><th>Source ID</th><th>Actions</th></tr></thead><tbody id="calledLeadsRows"><tr><td colspan="7" class="empty">Loading called leads…</td></tr></tbody></table></div>
