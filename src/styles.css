@@ -1602,3 +1602,14 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   #dashboardView #usTimeZones .usClockCard>small{font-size:8px}
   #dashboardView #usTimeZones .usMapLegend span{font-size:8px}
 }
+
+
+/* Compact sync feedback beside the lead filters: animated while syncing, check on success. */
+.syncIndicator{display:inline-grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#edf3f5;color:#7b8d98;border:1px solid #e0e9ed;vertical-align:middle}
+.syncIndicatorGlyph{font-size:17px;font-weight:800;line-height:1}
+.syncIndicator[data-state="running"]{background:#eaf4fb;color:#2475ad;border-color:#cfe5f4}
+.syncIndicator[data-state="running"] .syncIndicatorGlyph{animation:leadSyncSpin 1s linear infinite;font-size:21px}
+.syncIndicator[data-state="done"]{background:#e8f6ef;color:#168354;border-color:#cdebdc}
+.syncIndicator[data-state="error"]{background:#fff3e8;color:#b65d20;border-color:#f2ddc8}
+@keyframes leadSyncSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.syncIndicator[data-state="running"] .syncIndicatorGlyph{animation:none}}
