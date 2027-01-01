@@ -477,15 +477,8 @@ async function loadMailMessages(options = {}) {
         const unread = !message.flags.includes('\\Seen');
         const selected = Number(message.uid) === Number(currentMailUid);
         const date = message.date ? new Date(message.date) : null;
-        const dateLabel = date ? (date.toDateString() === new Date().toDateString() ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : date.toLocaleDateString([], { month: 'short', day: 'numeric' })) : '';
-        const initials = sender.split(/[\\s@._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '•';
-        const recipient = message.to.map(person => person.address).filter(Boolean).join(', ');
-        return '<button class="mailMessageItem ' + (unread ? 'unread' : '') + (selected ? ' selected' : '') + '" data-uid="' + message.uid + '" aria-label="' + esc('Open email from ' + sender + ': ' + (message.subject || 'No subject')) + '">' +
-          '<span class="mailAvatar" aria-hidden="true">' + esc(initials) + '</span>' +
-          '<span class="mailMessageContent"><span class="mailMessageTop"><b>' + esc(sender) + '</b><small>' + esc(dateLabel) + '</small></span>' +
-          '<strong>' + esc(message.subject || '(no subject)') + '</strong>' +
-          '<span class="mailMessagePreview">' + esc(recipient ? 'To: ' + recipient : 'No recipient details') + '</span></span>' +
-          '<span class="mailUnreadDot" aria-label="' + (unread ? 'Unread' : 'Read') + '"></span></button>';
+        const dateLabel = date ? (date.toDateString() === new Date().toDateString() ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : date.toLocaleDateString()) : '';
+        return '<button class="mailMessageItem ' + (unread ? 'unread' : '') + (selected ? ' selected' : '') + '" data-uid="' + message.uid + '"><span class="mailMessageTop"><b>' + esc(sender) + '</b><small>' + esc(dateLabel) + '</small></span><strong>' + esc(message.subject || '(no subject)') + '</strong><span class="mailMessagePreview">' + esc(message.to.map(person => person.address).join(', ')) + '</span><span class="mailMessageFlags">' + (unread ? '<i>UNREAD</i>' : '') + '</span></button>';
       }).join('') : '<div class="empty">This folder is empty.</div>';
       $('mailMessageList').dataset.loaded = 'true';
       mailboxLastRenderKey = renderKey;
