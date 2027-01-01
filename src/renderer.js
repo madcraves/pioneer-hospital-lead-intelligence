@@ -1400,7 +1400,8 @@ async function runStartupBackgroundSync() {
       outcomes.push(`NPPES sync failed: ${error.message}`);
     }
     await refresh(true);
-    const syncFailed = outcomes.some(item => /sync failed|state errors|API cap reached/i.test(item));\n    setSyncIndicator(syncFailed ? 'error' : 'done', syncFailed ? 'Background sync finished with issues' : 'Background sync complete');
+    const syncFailed = outcomes.some(item => /sync failed|state errors|API cap reached/i.test(item));
+    setSyncIndicator(syncFailed ? 'error' : 'done', syncFailed ? 'Background sync finished with issues' : 'Background sync complete');
   } finally {
     autoSyncRunning = false;
     $('importBtn').disabled = false;
