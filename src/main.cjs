@@ -85,6 +85,7 @@ function initDb() {
       lead_name TEXT NOT NULL DEFAULT '', organization TEXT NOT NULL DEFAULT '',
       email TEXT NOT NULL, email_normalized TEXT NOT NULL UNIQUE, phone TEXT NOT NULL DEFAULT '',
       source TEXT NOT NULL DEFAULT 'Manual', source_url TEXT NOT NULL DEFAULT '',
+      address TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT '', website TEXT NOT NULL DEFAULT '', maps_url TEXT NOT NULL DEFAULT '', place_id TEXT NOT NULL DEFAULT '',
       added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, notes TEXT NOT NULL DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS idx_email_leads_added ON email_leads(added_at DESC);
@@ -100,6 +101,8 @@ function initDb() {
     );
     CREATE INDEX IF NOT EXISTS idx_lead_activities_lead_date ON lead_activities(facility_id,created_at DESC);
   `);
+  const emailLeadColumns = new Set(db.pragma('table_info(email_leads)').map(column => column.name));
+  for (const [column, definition] of [['address',"TEXT NOT NULL DEFAULT ''"],['city',"TEXT NOT NULL DEFAULT ''"],['state',"TEXT NOT NULL DEFAULT ''"],['website',"TEXT NOT NULL DEFAULT ''"],['maps_url',"TEXT NOT NULL DEFAULT ''"],['place_id',"TEXT NOT NULL DEFAULT ''"]]) if (!emailLeadColumns.has(column)) db.exec(`ALTER TABLE email_leads ADD COLUMN ${column} ${definition}`);
   const hospitalColumns = new Set(db.pragma('table_info(hospitals)').map(column => column.name));
   if (!hospitalColumns.has('sole_proprietor')) db.exec("ALTER TABLE hospitals ADD COLUMN sole_proprietor TEXT NOT NULL DEFAULT ''");
   if (!hospitalColumns.has('lead_status')) db.exec("ALTER TABLE hospitals ADD COLUMN lead_status TEXT NOT NULL DEFAULT 'New'");
@@ -133,18 +136,24 @@ function initDb() {
 function saveEmailLead(input = {}) {
   const email = String(input.email || '').trim().toLowerCase();
   if (!isValidEmail(email)) return false;
-  db.prepare(`INSERT INTO email_leads(facility_id,lead_name,organization,email,email_normalized,phone,source,source_url,notes)
-    VALUES (@facility_id,@lead_name,@organization,@email,@email_normalized,@phone,@source,@source_url,@notes)
+  db.prepare(`INSERT INTO email_leads(facility_id,lead_name,organization,email,email_normalized,phone,source,source_url,address,city,state,website,maps_url,place_id,notes)
+    VALUES (@facility_id,@lead_name,@organization,@email,@email_normalized,@phone,@source,@source_url,@address,@city,@state,@website,@maps_url,@place_id,@notes)
     ON CONFLICT(email_normalized) DO UPDATE SET
       facility_id=CASE WHEN email_leads.facility_id='' THEN excluded.facility_id ELSE email_leads.facility_id END,
       lead_name=CASE WHEN email_leads.lead_name='' THEN excluded.lead_name ELSE email_leads.lead_name END,
       organization=CASE WHEN email_leads.organization='' THEN excluded.organization ELSE email_leads.organization END,
       phone=CASE WHEN email_leads.phone='' THEN excluded.phone ELSE email_leads.phone END,
-      source_url=CASE WHEN email_leads.source_url='' THEN excluded.source_url ELSE email_leads.source_url END`).run({
+      source_url=CASE WHEN email_leads.source_url='' THEN excluded.source_url ELSE email_leads.source_url END,
+      address=CASE WHEN email_leads.address='' THEN excluded.address ELSE email_leads.address END,
+      city=CASE WHEN email_leads.city='' THEN excluded.city ELSE email_leads.city END,
+      state=CASE WHEN email_leads.state='' THEN excluded.state ELSE email_leads.state END,
+      website=CASE WHEN email_leads.website='' THEN excluded.website ELSE email_leads.website END,
+      maps_url=CASE WHEN email_leads.maps_url='' THEN excluded.maps_url ELSE email_leads.maps_url END,
+      place_id=CASE WHEN email_leads.place_id='' THEN excluded.place_id ELSE email_leads.place_id END`).run({
         facility_id:String(input.facilityId || '').slice(0,120), lead_name:String(input.name || '').slice(0,200),
         organization:String(input.organization || '').slice(0,200), email, email_normalized:email,
         phone:String(input.phone || '').slice(0,40), source:String(input.source || 'Manual').slice(0,100),
-        source_url:String(input.sourceUrl || '').slice(0,500), notes:String(input.notes || '').slice(0,2000)
+        source_url:String(input.sourceUrl || '').slice(0,500), address:String(input.address || '').slice(0,300), city:String(input.city || '').slice(0,120), state:String(input.state || '').slice(0,80), website:String(input.website || '').slice(0,500), maps_url:String(input.mapsUrl || '').slice(0,500), place_id:String(input.placeId || '').slice(0,200), notes:String(input.notes || '').slice(0,2000)
       });
   return true;
 }
@@ -748,7 +757,7 @@ function registerIpc() {
     assertTrustedSender(event);
     const search = String(input?.search || '').trim().slice(0,120);
     const where = search ? "WHERE email LIKE @search OR lead_name LIKE @search OR organization LIKE @search OR phone LIKE @search" : "";
-    return db.prepare(`SELECT id,facility_id,lead_name,organization,email,phone,source,source_url,added_at,notes FROM email_leads ${where} ORDER BY added_at DESC,id DESC LIMIT 10000`).all(search ? {search:'%'+search+'%'} : {}).filter(row => isValidEmail(row.email))
+    return db.prepare(`SELECT id,facility_id,lead_name,organization,email,phone,source,source_url,address,city,state,website,maps_url,place_id,added_at,notes FROM email_leads ${where} ORDER BY added_at DESC,id DESC LIMIT 10000`).all(search ? {search:'%'+search+'%'} : {}).filter(row => isValidEmail(row.email))
   });
   ipcMain.handle('email-leads:add', (event, input) => {
     assertTrustedSender(event);
@@ -922,7 +931,7 @@ function registerIpc() {
     }
     const emails = [...found].slice(0, 30);
     // Save only independently discovered public website email and its source URL; do not persist Google Places business details.
-    for (const email of emails) saveEmailLead({email,source:'Public website email discovery',sourceUrl});
+    for (const email of emails) saveEmailLead({email, name:input?.name, organization:input?.name, phone:input?.phone, address:input?.address, city:input?.city, state:input?.state, website:start.origin, mapsUrl:input?.mapsUrl, placeId:input?.placeId, source:'Google Maps public website email discovery',sourceUrl});
     return { emails, pagesChecked: visited.size, sourceUrl };
   });
   ipcMain.handle('external:open-url', async (event, url) => {
