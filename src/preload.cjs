@@ -58,6 +58,7 @@ contextBridge.exposeInMainWorld('pioneer', Object.freeze({
   mailboxRead: input => ipcRenderer.invoke('mailbox:read', input),
   mailboxSaveAttachment: input => ipcRenderer.invoke('mailbox:save-attachment', input),
   mailboxMarkSeen: input => ipcRenderer.invoke('mailbox:mark-seen', input),
+  mailboxMarkAllRead: input => ipcRenderer.invoke('mailbox:mark-all-read', input),
   mailboxMove: input => ipcRenderer.invoke('mailbox:move', input),
   mailboxSend: input => ipcRenderer.invoke('mailbox:send', input),
   mailboxSaveDraft: input => ipcRenderer.invoke('mailbox:save-draft', input),
