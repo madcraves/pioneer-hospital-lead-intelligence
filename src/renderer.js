@@ -706,6 +706,22 @@ async function loadSavedPlaces() {
   } catch (error) { $('mapsStatus').textContent = 'Could not load Saved Places: ' + error.message; }
 }
 const MAPS_RESULTS_PER_PAGE = 200;
+let mapsEmailBulkRunning = false;
+async function findPlaceEmailForCard(card) {
+  const button=card?.querySelector('.findPlaceEmail'); if(!card||!button) return {emails:[],skipped:true};
+  const website=card.querySelector('.externalLink')?.dataset.url; if(!website) return {emails:[],skipped:true};
+  button.disabled=true; button.textContent='Finding…';
+  try { const place={name:card.querySelector('h3')?.textContent||'',address:card.querySelector('.placeInfo p')?.textContent||'',phone:card.querySelector('.callPlace')?.dataset.phone||'',website,mapsUrl:card.querySelector('.mapOpen')?.dataset.url||'',placeId:card.dataset.placeId||''}; const result=await window.pioneer.discoverPlaceEmails(place); button.textContent=result.emails.length?'✓ Email found':'No email'; return result; }
+  catch(error){button.textContent='Retry email';throw error;} finally{button.disabled=false;}
+}
+async function bulkFindPlaceEmails(cards) {
+  if(mapsEmailBulkRunning)return; mapsEmailBulkRunning=true; const button=$('mapsBulkFindEmailsBtn'); if(button)button.disabled=true;
+  let found=0, checked=0, errors=0; const list=[...cards].filter(card=>card.querySelector('.findPlaceEmail'));
+  $('mapsStatus').textContent=`Bulk email finder started for ${list.length} business(es)…`;
+  let cursor=0; const workers=Array.from({length:3},async()=>{while(cursor<list.length){const card=list[cursor++];try{const result=await findPlaceEmailForCard(card);checked++;if(result.emails?.length)found+=result.emails.length;}catch{errors++;checked++;} $('mapsStatus').textContent=`Bulk email finder: ${checked}/${list.length} checked · ${found} public email(s) found · ${errors} error(s).`;}});
+  await Promise.all(workers); mapsEmailBulkRunning=false; if(button)button.disabled=false; $('mapsStatus').textContent=`Bulk email search complete: ${checked} businesses checked, ${found} public email(s) added to Email Leads${errors?`, ${errors} error(s)`:''}.`;
+  if(found&&currentView==='emailLeads')refreshEmailLeads().catch(()=>{});
+}
 const MAPS_API_PAGE_SIZE = 20;
 async function searchMaps(useNextPage = false) {
   const category = $('mapsCategory').value;
@@ -739,6 +755,7 @@ async function searchMaps(useNextPage = false) {
       ? shown + ' healthcare place result(s) on this page' + (shown < MAPS_RESULTS_PER_PAGE && !nextPageToken ? ' (Google Places returned no further pages for this search)' : '') + '. Select places to save them, or call a business to automatically add it to Saved Places.'
       : 'No healthcare places were returned for this result page. Try another city or search phrase.';
     $('nextMapsPage').classList.toggle('hidden', !nextPageToken);
+    if($('mapsAutoEmailFinder').checked) bulkFindPlaceEmails($('mapsResults').querySelectorAll('.placeCard'));
     $('nextMapsPage').textContent = 'Next 200 results';
   } catch (error) {
     $('mapsStatus').textContent = error.message;
@@ -1290,18 +1307,15 @@ async function handlePlaceAction(event) {
       else { saveButton.classList.toggle('is-saved', saved); saveButton.textContent = saved ? '★ Saved' : '☆ Save'; saveButton.title = saved ? 'Remove from Saved Places' : 'Save this place'; }
       saveButton.disabled = false;
     } else if (emailButton) {
-      const website = card.querySelector('.externalLink')?.dataset.url;
-      if (!website) return;
-      emailButton.disabled = true; emailButton.textContent = 'Finding…';
-      const result = await window.pioneer.discoverPlaceEmails({ website });
+      const result = await findPlaceEmailForCard(card);
       if (!result.emails.length) { $('mapsStatus').textContent = `No publicly listed email found after checking ${result.pagesChecked} website page(s).`; emailButton.textContent = '✉ Find email'; emailButton.disabled = false; return; }
-      const status = await window.pioneer.mailboxStatus(); showView('mailbox');
-      if (status.configured) openCompose(result.emails[0], 'Healthcare services inquiry', 'Hello,\n\nI would like to connect with your team regarding your healthcare practice. Please let me know the appropriate contact person.\n\nRegards,\nPioneer Billing');
-      else $('mailboxStatus').textContent = `Public email found: ${result.emails.join(', ')}. Connect your mailbox to compose and send.`;
+      $('mapsStatus').textContent = `${result.emails.length} public email(s) found and saved to Email Leads with business details.`;
     }
   } catch (error) { $('mapsStatus').textContent = 'Action failed: ' + error.message; if (saveButton) saveButton.disabled = false; if (emailButton) { emailButton.disabled = false; emailButton.textContent = '✉ Find email'; } }
 }
 $('mapsResults').addEventListener('click', handlePlaceAction);
+$('mapsBulkFindEmailsBtn').addEventListener('click',()=>bulkFindPlaceEmails($('mapsResults').querySelectorAll('.placeCard')));
+$('mapsResults').addEventListener('change',event=>{ if(event.target.matches('.selectPlace')&&$('mapsAutoEmailFinder').checked){ const card=event.target.closest('.placeCard'); if(event.target.checked)bulkFindPlaceEmails([card]); }});
 $('savedPlacesResults').addEventListener('click', handlePlaceAction);
 function updateMapsSelection() {
   const boxes = [...$('mapsResults').querySelectorAll('.selectPlace')];
