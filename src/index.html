@@ -286,6 +286,7 @@
         </div>
         <div class="mailSetupActions"><button id="saveMailboxBtn" class="primary">Connect mailbox</button><button id="testMailboxBtn" class="secondary">Test connection</button><button id="disconnectMailboxBtn" class="secondary">Disconnect</button></div>
         <small class="muted">Hostinger defaults: IMAP 993 SSL/TLS, SMTP 465 SSL/TLS. Port 587 uses STARTTLS. Use the full mailbox email as username. Mail provider may require an app-specific password.</small>
+      </div>
         <div class="mailTemplateSettings"><div class="panelhead"><div><h3>Email templates</h3><p>Manage reusable messages used in the New message composer.</p></div></div>
       <section id="mailTemplateManager" class="mailTemplateManager" aria-label="Email template manager">
         <aside class="mailTemplateLibrary">
@@ -304,7 +305,6 @@
         </section>
       </section>
         </div>
-      </div>
       <div id="mailWorkspace" class="mailWorkspace hidden">
         <section class="mailListPane">
           <div class="mailListToolbar"><div><h3 id="mailFolderTitle">Inbox</h3><span id="mailCount">0 messages</span></div><button id="mailRefreshListBtn" class="mailIconButton" title="Refresh folder">↻</button></div>
@@ -327,22 +327,17 @@
       <div id="mailCompose" class="mailCompose hidden">
         <div class="mailComposeHead"><div><span>NEW MESSAGE</span><b>Compose email</b></div><button id="closeComposeBtn" class="mailIconButton" title="Close">×</button></div>
         <label>To<input id="composeTo" type="text" placeholder="recipient@example.com"></label>
-        <div class="mailComposeOptional"><button id="toggleCcBtn" ty">
-          <div class="mailTemplateLibraryHead"><div><span>YOUR LIBRARY</span><h3>Email templates</h3></div><button id="newMailTemplateBtn" class="primary" type="button">＋ New</button></div>
-          <div id="mailTemplateList" class="mailTemplateList"></div>
-        </aside>
-        <section class="mailTemplateEditor">
-          <div class="mailTemplateEditorHead"><div><span>TEMPLATE EDITOR</span><h3 id="mailTemplateEditorTitle">Select a template</h3><p>Edit the subject and message, then save your changes.</p></div><div class="mailTemplateEditorActions"><button id="deleteMailTemplateBtn" class="secondary" type="button" disabled>Delete</button><button id="saveMailTemplateBtn" class="primary" type="button" disabled>Save template</button></div></div>
-          <div id="mailTemplateEmpty" class="mailTemplateEmpty"><div>▤</div><b>Choose a template to edit</b><span>Select one from your library or create a new template.</span></div>
-          <div id="mailTemplateFields" class="mailTemplateFields hidden">
-            <label>Template name<input id="mailTemplateName" type="text" maxlength="80" placeholder="e.g. New practice outreach"></label>
-            <label>Email subject<input id="mailTemplateSubject" type="text" maxlength="998" placeholder="Subject line"></label>
-            <label>Message<textarea id="mailTemplateBody" rows="14" placeholder="Write your reusable email message…"></textarea></label>
-            <small>Changes are saved on this computer and appear in the New message template dropdown.</small>
-          </div>
-        </section>
-      </section>
+        <div class="mailComposeOptional"><button id="toggleCcBtn" type="button">Cc</button><button id="toggleBccBtn" type="button">Bcc</button></div>
+        <label id="composeCcWrap" class="hidden">Cc<input id="composeCc" type="text" placeholder="carbon copy recipients"></label>
+        <label id="composeBccWrap" class="hidden">Bcc<input id="composeBcc" type="text" placeholder="blind carbon copy recipients"></label>
+        <label>Subject<input id="composeSubject" type="text" maxlength="998" placeholder="Add a subject"></label>
+        <div class="mailTemplateRow"><label for="composeTemplateSelect">Email template</label><select id="composeTemplateSelect"><option value="">Choose a template…</option><option value="intro">Initial provider introduction</option><option value="followup">Follow-up after initial email</option><option value="meeting">Request a brief meeting</option><option value="voicemail">Follow-up after a call / voicemail</option><option value="documents">Request information for review</option><option value="thankyou">Thank you after a meeting</option></select><small>Choose a template to fill in the subject and message. You can edit it before sending.</small></div>
+        <label>Message<textarea id="composeBody" rows="10" placeholder="Write your message…"></textarea></label>
+        <div id="composeAttachments" class="muted">No attachments selected.</div>
+        <div class="mailSetupActions"><button id="attachMailFilesBtn" class="secondary">＋ Attach files</button><button id="saveMailDraftBtn" class="secondary">Save draft</button><button id="sendMailBtn" class="primary">Send email ↗</button></div>
+      </div>
     </section>
+
     <section id="settingsView" class="view panel hidden">
       <div class="panelhead"><div><h2>Settings & integrations</h2><p>Configure your Google Maps Platform connection</p></div></div>
       <div class="settingsCard">
