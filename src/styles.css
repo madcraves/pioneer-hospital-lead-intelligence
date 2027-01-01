@@ -1701,3 +1701,56 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   #dashboardView #usTimeZones .usStateSvg{max-height:260px!important}
 }
 
+
+
+/* Compact density mode: reclaim screen space for more lead results without
+   reducing readability or changing the responsive layout. */
+@media (min-width:761px) {
+  main { padding-left:clamp(18px,2vw,30px); padding-right:clamp(18px,2vw,30px); }
+  header { padding-bottom:14px; }
+  h1 { font-size:25px; margin-bottom:4px; }
+  header p,.panelhead p { font-size:11px; line-height:1.35; }
+  .eyebrow { margin-bottom:5px; font-size:8px; }
+  .panel { padding:16px; border-radius:12px; }
+  .panelhead { padding-bottom:10px; gap:10px; }
+  .panelhead h2 { font-size:16px; margin-bottom:3px; }
+  .filters { gap:7px; padding:10px; margin:11px 0 9px; border-radius:9px; }
+  .filters input,.filters select { height:36px; padding:0 9px; font-size:11px; }
+  .filters button { height:36px; min-height:36px; padding:0 10px; font-size:11px; }
+  .tablewrap { margin-top:8px; border-radius:8px; }
+  table { font-size:11px; }
+  th { padding:9px 9px; font-size:9px; letter-spacing:.55px; }
+  td { padding:7px 9px; line-height:1.3; }
+  .tableFooter { padding:9px 2px; font-size:11px; }
+  .pager { gap:6px; }
+  .pager button { padding:6px 9px; }
+  .sourceTag { padding:4px 7px; font-size:8px; }
+  .leadStatus { min-width:112px; padding:5px 6px; font-size:10px; }
+  .leadNotes { width:150px; min-height:32px; max-height:76px; padding:5px 6px; font-size:10px; }
+  .syncIndicator { width:30px; height:30px; flex-basis:30px; border-radius:8px; }
+  .placeCard { gap:12px; padding:11px 13px; border-radius:9px; }
+  .placeInfo h3 { margin-bottom:4px; font-size:13px; }
+  .placeInfo p { margin:2px 0; font-size:10px; line-height:1.35; }
+  .placeActions { gap:6px; }
+  .placeActions button { padding:7px 9px; font-size:10px; }
+  .settingsCard { padding:16px; margin-top:12px; }
+  .settingsCard h3 { font-size:14px; margin-bottom:7px; }
+  .settingsCard p,.muted { font-size:11px; line-height:1.45; }
+  .status { padding:7px 10px; margin-bottom:8px; font-size:11px; }
+  #databaseView .filters,#nppesView .filters { margin-top:9px; }
+}
+@media (max-width:760px) {
+  main { padding:14px 10px; }
+  h1 { font-size:22px; }
+  .panel { padding:12px; }
+  .panelhead { padding-bottom:10px; }
+  .filters { padding:9px; gap:7px; margin:10px 0; }
+  .filters input,.filters select { height:38px; padding:0 9px; font-size:11px; }
+  .filters button { min-height:38px; height:38px; padding:0 9px; font-size:11px; }
+  th { padding:8px 8px; font-size:9px; }
+  td { padding:7px 8px; font-size:10px; }
+  .placeCard { padding:10px; gap:9px; }
+  .placeInfo h3 { font-size:13px; }
+  .placeInfo p { font-size:10px; }
+  .settingsCard { padding:13px; }
+}
