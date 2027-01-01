@@ -285,7 +285,7 @@ async function refreshDashboardOverview() {
 function showView(name) {
   currentView = name;
   const panelView = ['saved','soleProprietors'].includes(name) ? 'database' : name;
-  for (const view of ['dashboard','database','called','crm','emailLeads','nppes','npiLookup','maps','mailbox','mailTemplates','settings']) {
+  for (const view of ['dashboard','database','called','crm','emailLeads','nppes','npiLookup','maps','mailbox','settings']) {
     const panel = $(`${view}View`);
     if (panel) panel.classList.toggle('hidden', view !== panelView);
   }
@@ -301,7 +301,6 @@ function showView(name) {
   if (name === 'emailLeads') refreshEmailLeads().catch(error => { $('emailLeadsStatus').textContent = error.message; });
   if (name === 'settings') refreshKeyStatus();
   if (name === 'mailbox') { setMailboxSection('mail'); refreshMailbox().catch(error => { $('mailboxStatus').textContent = error.message; }); }
-  if (name === 'mailTemplates') { renderMailTemplateList(); }
   if (name === 'nppes') refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
   if (name === 'database' || name === 'saved' || name === 'soleProprietors') refresh(true).catch(error => setStatus(error.message));
 }
@@ -627,12 +626,8 @@ function deleteCurrentMailTemplate() {
   } catch (error) { $('mailboxStatus').textContent = 'Could not delete template: ' + error.message; }
 }
 function setMailboxSection(section) {
-  const templates = section === 'templates';
-  $('mailWorkspace').classList.toggle('hidden', templates || !mailboxIsConfigured);
-  $('mailboxSetup').classList.toggle('hidden', templates || mailboxIsConfigured);
-  $('mailTemplateManager').classList.toggle('hidden', !templates);
-  document.querySelectorAll('.mailSectionTab').forEach(button => button.classList.toggle('active', button.dataset.mailSection === section));
-  if (templates) renderMailTemplateList();
+  $('mailWorkspace').classList.toggle('hidden', !mailboxIsConfigured);
+  $('mailboxSetup').classList.toggle('hidden', mailboxIsConfigured && section !== 'settings');
 }
 loadSavedMailTemplates();
 function openCompose(to = '', subject = '', body = '', leadId = null) {
@@ -1435,7 +1430,6 @@ $('mailMessageList').addEventListener('click', event => {
   readMailMessage(button.dataset.uid).catch(error => { $('mailboxStatus').textContent = error.message; });
 });
 $('composeEmailBtn').addEventListener('click', () => openCompose());
-document.querySelectorAll('.mailSectionTab').forEach(button => button.addEventListener('click', () => setMailboxSection(button.dataset.mailSection)));
 $('mailTemplateList').addEventListener('click', event => {
   const button = event.target.closest('.mailTemplateListItem');
   if (button) selectMailTemplateForEditing(button.dataset.templateId);
