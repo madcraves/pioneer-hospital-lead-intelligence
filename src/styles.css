@@ -1754,3 +1754,68 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   .placeInfo p { font-size:10px; }
   .settingsCard { padding:13px; }
 }
+
+
+/* Lead Database: compact controls and action icons to maximize visible rows. */
+#databaseView .panelhead{padding-bottom:7px;gap:8px}
+#databaseView .panelhead h2{margin:0;font-size:16px}
+#databaseView .exportActions{gap:5px}
+#databaseView button{
+  min-height:27px;
+  height:27px;
+  padding:3px 7px;
+  border-radius:6px;
+  font-size:10px;
+  line-height:1.1;
+}
+#databaseView .filterToggleIcon{
+  width:27px;
+  min-width:27px;
+  padding:0;
+  font-size:13px;
+}
+#databaseView .syncIndicator{
+  width:25px;
+  height:25px;
+  min-height:25px;
+  flex-basis:25px;
+  border-radius:6px;
+}
+#databaseView .syncIndicatorGlyph{font-size:13px}
+#databaseView .syncIndicator[data-state="running"] .syncIndicatorGlyph{font-size:16px}
+#databaseView .filters{gap:5px;padding:7px;margin:7px 0}
+#databaseView .filters input,
+#databaseView .filters select{
+  height:29px;
+  min-height:29px;
+  padding:0 7px;
+  font-size:10px;
+}
+#databaseView .tablewrap{margin-top:5px}
+#databaseView th{padding:7px 7px;font-size:8px}
+#databaseView td{padding:5px 7px;line-height:1.2;font-size:10px}
+#databaseView td button,
+#databaseView td .iconButton,
+#databaseView td .iconBtn,
+#databaseView td .actionButton,
+#databaseView td .actionBtn{
+  width:24px;
+  min-width:24px;
+  height:24px;
+  min-height:24px;
+  padding:2px;
+  border-radius:5px;
+  font-size:11px;
+}
+#databaseView .tableFooter{padding:6px 2px;font-size:10px}
+#databaseView .pager{gap:4px}
+#databaseView .pager button{height:24px;min-height:24px;padding:3px 7px}
+@media(max-width:760px){
+  #databaseView .panelhead{gap:6px;padding-bottom:7px}
+  #databaseView .panelhead h2{font-size:15px}
+  #databaseView .exportActions{gap:4px}
+  #databaseView button{height:28px;min-height:28px;padding:3px 6px;font-size:10px}
+  #databaseView .filters input,#databaseView .filters select{height:31px;min-height:31px}
+  #databaseView th{padding:6px;font-size:8px}
+  #databaseView td{padding:5px 6px;font-size:9px}
+}
