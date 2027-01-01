@@ -1326,3 +1326,68 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   .mailboxView .mailTemplateLibrary{max-height:none;min-height:0}
   .mailboxView .mailTemplateEditor{min-height:0;max-height:none}
 }
+
+
+/* Match Email templates to the Inbox two-pane visual structure. */
+.mailboxView .mailTemplateManager:not(.hidden){
+  grid-template-columns:minmax(320px,40%) minmax(0,1fr);
+  border:1px solid #dce6ed;
+  border-top:0;
+  border-radius:0 0 15px 15px;
+  background:#fff;
+  box-shadow:0 12px 30px rgba(25,55,75,.055);
+}
+.mailboxView .mailTemplateLibrary{
+  padding:0;
+  background:#fff;
+  border-right:1px solid #e3eaf0;
+}
+.mailboxView .mailTemplateLibraryHead{
+  min-height:62px;
+  padding:14px 16px 11px;
+  border-bottom:1px solid #edf1f4;
+  background:#fff;
+}
+.mailboxView .mailTemplateLibraryHead h3{font-size:15px}
+.mailboxView .mailTemplateList{padding:10px;gap:6px}
+.mailboxView .mailTemplateListItem{
+  padding:12px 13px;
+  border:1px solid #e8edf1;
+  border-radius:9px;
+  background:#fff;
+}
+.mailboxView .mailTemplateListItem:hover{background:#f6f9fc;border-color:#dce7ef}
+.mailboxView .mailTemplateListItem.active{background:#e8f2fb;border-color:#d7e8f5}
+.mailboxView .mailTemplateEditor{
+  padding:0;
+  background:#fff;
+}
+.mailboxView .mailTemplateEditorHead{
+  min-height:62px;
+  align-items:center;
+  padding:13px 18px;
+  border-bottom:1px solid #edf1f4;
+  background:#fff;
+}
+.mailboxView .mailTemplateEditorHead h3{font-size:15px}
+.mailboxView .mailTemplateFields{
+  width:100%;
+  max-width:none;
+  padding:18px 22px 24px;
+}
+.mailboxView .mailTemplateFields input,
+.mailboxView .mailTemplateFields textarea{background:#fbfcfd}
+.mailboxView .mailTemplateFields textarea{min-height:260px}
+.mailboxView .mailTemplateEmpty{flex:1 1 auto;min-height:0}
+@media(max-width:760px){
+  .mailboxView .mailTemplateManager:not(.hidden){
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(135px,34%) minmax(0,1fr);
+  }
+  .mailboxView .mailTemplateLibrary{border-right:0;border-bottom:1px solid #e3eaf0}
+  .mailboxView .mailTemplateLibraryHead{min-height:52px;padding:10px 12px}
+  .mailboxView .mailTemplateList{display:flex;overflow-x:auto;overflow-y:hidden;padding:8px 10px}
+  .mailboxView .mailTemplateListItem{flex:0 0 180px;width:180px}
+  .mailboxView .mailTemplateEditorHead{align-items:flex-start;padding:12px}
+  .mailboxView .mailTemplateFields{padding:14px}
+}
