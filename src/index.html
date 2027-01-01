@@ -264,9 +264,9 @@
 
     <section id="mailboxView" class="view mailboxView hidden">
       <div id="mailboxStatus" class="mailConnectionStatus">Checking mailbox connection…</div>
-      <nav class="mailSectionNav" aria-label="Mailbox actions">
+      <nav class="mailSectionNav" aria-label="Mailbox sections">
+        <div id="mailFolderList" class="mailFolderNav" aria-label="Mail folders"></div>
         <div class="mailNavActions"><button id="composeEmailBtn" class="primary" type="button">＋ New message</button><button id="refreshMailboxBtn" class="secondary" type="button">↻ Sync</button></div>
-        <div class="mailToolbarSpacer"></div>
         <button type="button" class="mailSectionTab" data-mail-section="templates">▤ Email templates</button>
         <button id="mailManageAccountBtnInline" class="mailIconButton" type="button" title="Manage account" aria-label="Manage mailbox account">⚙</button>
       </nav>
@@ -305,11 +305,6 @@
       </section>
         </div>
       <div id="mailWorkspace" class="mailWorkspace hidden">
-        <aside class="mailFolders" aria-label="Mailbox folders">
-          <div class="mailFolderHeader"><span>FOLDERS</span></div>
-          <div id="mailFolderList" class="mailFolderNav" aria-label="Mail folders"></div>
-          <div class="mailFolderFooter"><span class="mailSecureDot"></span>Mailbox connected</div>
-        </aside>
         <section class="mailListPane">
           <div class="mailListToolbar"><div><h3 id="mailFolderTitle">Inbox</h3><span id="mailCount">0 messages</span></div><button id="mailRefreshListBtn" class="mailIconButton" title="Refresh folder">↻</button></div>
           <div class="mailSearchBar"><span aria-hidden="true">⌕</span><input id="mailSearchInput" type="search" maxlength="120" placeholder="Search mail" aria-label="Search mailbox"><button id="mailSearchBtn" class="mailIconButton" title="Search">↵</button></div>
