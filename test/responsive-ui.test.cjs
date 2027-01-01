@@ -99,7 +99,7 @@ test('mailbox has an editable, persistent email template library', () => {
   assert.match(styles, /\.mailTemplateManager/);
 });
 
-test('mail folders and email templates share the top horizontal mailbox navigation', () => {
+test('mail folders use an Outlook sidebar while templates remain in the action toolbar', () => {
   const html = read('index.html');
   const renderer = read('renderer.js');
   const styles = read('styles.css');
@@ -110,7 +110,7 @@ test('mail folders and email templates share the top horizontal mailbox navigati
   assert.ok(nav.includes('data-mail-section="templates"'), 'email templates should remain in the action toolbar');
   assert.ok(nav.includes('id="mailManageAccountBtnInline"'), 'mailbox settings should remain in the action toolbar');
   assert.match(html, /<aside class="mailFolders"[\s\S]*?id="mailFolderList"/);
-  assert.match(html, /<section class="mailListPane">[\\s\\S]*?<article class="mailReader">/);
+  assert.match(html, /<section class="mailListPane">[\s\S]*?<article class="mailReader">/);
   assert.match(html, /id="mailTemplateManager"/);
   assert.doesNotMatch(html, /data-view="mailTemplates"/, 'templates should not have a separate sidebar item');
   assert.match(renderer, /function setMailboxSection\(section\)/);
