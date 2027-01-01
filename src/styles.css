@@ -2105,3 +2105,103 @@ button:disabled{filter:saturate(.65)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+
+/* Outlook-style three-pane mailbox: folders, message list, and reading pane. */
+.mailboxView .mailSectionNav{
+  display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 16px;
+  border:1px solid #dce6ed;border-bottom:0;border-radius:12px 12px 0 0;
+  background:#fff;box-shadow:none;overflow:visible;
+}
+.mailboxView .mailToolbarSpacer{flex:1 1 auto;min-width:12px}
+.mailboxView .mailNavActions{display:flex;align-items:center;gap:8px;margin:0}
+.mailboxView .mailNavActions button{min-height:38px;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:700}
+.mailboxView .mailSectionTab{min-height:36px;padding:8px 12px;border:1px solid #e1e9ee;background:#f8fafc;color:#496579}
+.mailboxView .mailFolders{
+  display:flex;flex-direction:column;min-width:0;min-height:0;padding:18px 10px 12px;
+  background:#f5f8fb;border-right:1px solid #e3eaf0;overflow-y:auto!important;overflow-x:hidden!important;
+}
+.mailboxView .mailFolderHeader{padding:2px 10px 12px;color:#8293a1;font-size:10px;font-weight:800;letter-spacing:1.2px}
+.mailboxView .mailFolderNav{display:flex;flex:1 1 auto;flex-direction:column;align-items:stretch;gap:3px;min-width:0;overflow:visible;white-space:normal}
+.mailboxView .mailFolderNav .mailFolderBtn{
+  display:flex;align-items:center;gap:11px;width:100%;min-height:39px;margin:0;padding:9px 10px;
+  border:0;border-radius:8px;background:transparent;color:#536c7e;text-align:left;font-size:12px;font-weight:600;
+}
+.mailboxView .mailFolderNav .mailFolderBtn:hover{background:#eaf0f5;color:#254f6c}
+.mailboxView .mailFolderNav .mailFolderBtn.active{background:#e2edf7;color:#145b91;box-shadow:inset 3px 0 #287db5;font-weight:750}
+.mailboxView .mailFolderNav .mailFolderIcon{display:inline-grid;place-items:center;width:19px;flex:0 0 19px;font-size:15px}
+.mailboxView .mailFolderNav .mailFolderLabel{flex:1 1 auto;white-space:normal;overflow-wrap:anywhere}
+.mailboxView .mailFolderNav .mailFolderCount{min-width:24px;height:20px;border:0;background:#e9eff4;color:#5c7485;font-size:10px}
+.mailboxView .mailFolderNav .mailFolderBtn.active .mailFolderCount{background:#cfe2f1;color:#155f96}
+.mailboxView .mailFolderFooter{margin-top:auto;padding:13px 9px 4px;border-top:1px solid #e2e9ee;color:#8293a0;font-size:10px}
+.mailboxView .mailWorkspace{
+  display:grid!important;grid-template-columns:190px minmax(310px,370px) minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;gap:0!important;
+  min-height:0!important;height:auto!important;flex:1 1 0!important;
+  border:1px solid #dce6ed;border-top:0;border-radius:0 0 12px 12px;
+  background:#fff;box-shadow:0 8px 25px rgba(25,55,75,.045);overflow:hidden!important;
+}
+.mailboxView .mailListPane{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid #e5ebf0;overflow:hidden}
+.mailboxView .mailListToolbar{min-height:68px;padding:15px 16px 11px;border-bottom:1px solid #edf1f4}
+.mailboxView .mailListToolbar h3{font-size:16px;font-weight:750;letter-spacing:-.2px}
+.mailboxView .mailListToolbar span{font-size:10px}
+.mailboxView .mailSearchBar{min-height:38px;margin:12px 13px 0;border-radius:8px;background:#f7f9fb}
+.mailboxView .mailQuickFilters{justify-content:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid #e9eef2}
+.mailboxView .mailQuickFilters #mailSortLabel{margin-left:auto}
+.mailboxView .mailMessageList{flex:1 1 0;min-height:0;overflow-y:auto!important;overscroll-behavior:contain}
+.mailboxView .mailMessageItem{
+  display:grid;grid-template-columns:34px minmax(0,1fr) 7px;align-items:start;gap:10px;
+  min-height:82px;padding:13px 13px;border:0;border-bottom:1px solid #edf1f4;border-left:3px solid transparent;
+  text-align:left;background:#fff;
+}
+.mailboxView .mailMessageItem:hover{background:#f6f9fc}
+.mailboxView .mailMessageItem.selected{border-left-color:#2478ad;background:#eaf3fa}
+.mailboxView .mailMessageItem.unread{background:#fbfdff}
+.mailboxView .mailMessageItem.unread .mailMessageTop b,.mailboxView .mailMessageItem.unread strong{color:#193e5a;font-weight:800}
+.mailboxView .mailAvatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e5eef5;color:#42677f;font-size:10px;font-weight:800;letter-spacing:.2px}
+.mailboxView .mailMessageContent{display:grid;gap:6px;min-width:0}
+.mailboxView .mailMessageTop{gap:8px;min-width:0}
+.mailboxView .mailMessageTop b{max-width:100%;color:#38576d;font-size:11px}
+.mailboxView .mailMessageTop small{font-size:9px}
+.mailboxView .mailMessageItem strong{font-size:11px;color:#4c6577;font-weight:650}
+.mailboxView .mailMessagePreview{font-size:9px;color:#8a9aa5}
+.mailboxView .mailUnreadDot{width:7px;height:7px;margin-top:6px;border-radius:50%;background:transparent}
+.mailboxView .mailMessageItem.unread .mailUnreadDot{background:#1686c5;box-shadow:0 0 0 3px #e5f2fa}
+.mailboxView .mailReader{min-width:0;min-height:0;padding:24px 28px;background:#fff;overflow:hidden!important}
+.mailboxView .mailReaderEmpty{height:100%;min-height:300px}
+.mailboxView .mailReaderToolbar{margin-bottom:20px}
+.mailboxView .mailReaderToolbarLabel{color:#7c8e9d;font-size:10px}
+.mailboxView .mailReader h2{font-size:22px;letter-spacing:-.35px}
+.mailboxView .mailReadMeta{padding:14px 0;color:#61798b;font-size:11px}
+.mailboxView .mailReadBody{font-size:13px;line-height:1.75}
+@media (min-width:901px){
+  .mailboxView:not(.hidden){min-height:0}
+}
+@media (min-width:761px) and (max-width:1100px){
+  .mailboxView .mailWorkspace{grid-template-columns:165px minmax(270px,38%) minmax(0,1fr)!important}
+  .mailboxView .mailReader{padding:18px}
+  .mailboxView .mailFolderNav .mailFolderBtn{gap:7px;padding:8px}
+  .mailboxView .mailFolderNav .mailFolderLabel{font-size:11px}
+}
+@media (max-width:900px) and (min-width:761px){
+  .mailboxView .mailWorkspace{grid-template-columns:150px minmax(0,1fr)!important;grid-template-rows:minmax(280px,45%) minmax(300px,1fr)!important}
+  .mailboxView .mailFolders{grid-column:1;grid-row:1/3}
+  .mailboxView .mailListPane{grid-column:2;grid-row:1}
+  .mailboxView .mailReader{grid-column:2;grid-row:2;border-top:1px solid #e5ebf0}
+}
+@media (max-width:760px){
+  .mailboxView .mailSectionNav{flex-wrap:wrap;min-height:0;padding:10px;gap:8px}
+  .mailboxView .mailToolbarSpacer{display:none}
+  .mailboxView .mailNavActions{width:100%;margin:0}
+  .mailboxView .mailNavActions button{flex:1}
+  .mailboxView .mailWorkspace{display:flex!important;flex-direction:column!important;gap:0!important;height:auto!important;min-height:0!important;overflow:visible!important}
+  .mailboxView .mailFolders{min-height:0;max-height:none;padding:10px;background:#f5f8fb;border-right:0;border-bottom:1px solid #e3eaf0;overflow:visible!important}
+  .mailboxView .mailFolderHeader{padding:2px 4px 7px}
+  .mailboxView .mailFolderNav{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto!important;overflow-y:hidden!important;padding:0 0 4px}
+  .mailboxView .mailFolderNav .mailFolderBtn{flex:0 0 auto;width:auto;min-height:34px;gap:7px;padding:7px 10px}
+  .mailboxView .mailFolderNav .mailFolderLabel{white-space:nowrap}
+  .mailboxView .mailFolderFooter{display:none}
+  .mailboxView .mailListPane{width:100%;height:min(54vh,480px);min-height:320px;border-right:0;border-bottom:1px solid #e5ebf0}
+  .mailboxView .mailReader{width:100%;min-height:340px;padding:16px;border-top:0}
+  .mailboxView .mailReaderEmpty{min-height:280px}
+}
