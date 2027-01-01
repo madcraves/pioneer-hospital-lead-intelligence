@@ -109,7 +109,7 @@ test('mail folders and email templates share the top horizontal mailbox navigati
   assert.ok(!nav.includes('id="mailFolderList"'), 'folders should live in the dedicated Outlook-style sidebar');
   assert.ok(nav.includes('data-mail-section="templates"'), 'email templates should remain in the action toolbar');
   assert.ok(nav.includes('id="mailManageAccountBtnInline"'), 'mailbox settings should remain in the action toolbar');
-  assert.match(html, /<aside class="mailFolders"[\\s\\S]*?id="mailFolderList"/);
+  assert.match(html, /<aside class="mailFolders"[\s\S]*?id="mailFolderList"/);
   assert.match(html, /<section class="mailListPane">[\\s\\S]*?<article class="mailReader">/);
   assert.match(html, /id="mailTemplateManager"/);
   assert.doesNotMatch(html, /data-view="mailTemplates"/, 'templates should not have a separate sidebar item');
