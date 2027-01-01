@@ -539,8 +539,14 @@ function registerIpc() {
     assertTrustedSender(event);
     const rawNumber = typeof input === 'object' && input ? input.number : input;
     const forceChooser = Boolean(input && typeof input === 'object' && input.changeApp);
-    const number = String(rawNumber || '').replace(/[^+0-9]/g, '');
-    if (!/^\+?[0-9]{7,18}$/.test(number)) throw new Error('This lead does not have a valid phone number.');
+    // All outbound calls are for US leads: normalize 10-digit numbers to +1,
+    // preserve already-normalized +1 numbers, and reject non-US country codes.
+    const rawPhone = String(rawNumber || '').trim();
+    const digits = rawPhone.replace(/\\D/g, '');
+    let number = '';
+    if (digits.length === 10) number = '+1' + digits;
+    else if (digits.length === 11 && digits.startsWith('1')) number = '+' + digits;
+    if (!number) throw new Error('Only valid US phone numbers are supported. Enter a 10-digit US number or a number starting with +1.');
 
     let selectedApp = forceChooser ? null : readCallingAppPreference();
     if (!selectedApp) {
