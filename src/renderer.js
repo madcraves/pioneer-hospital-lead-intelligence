@@ -658,7 +658,8 @@ function nppesFilters() {
     city: $('nppesCity').value.trim(),
     specialty: $('nppesSpecialty').value,
     dateField: $('nppesDateField').value,
-    dateMonth: $('nppesMonth').value
+    dateFrom: $('nppesDateFrom').value,
+    dateTo: $('nppesDateTo').value
   };
 }
 async function refreshNppes(resetPage = false) {
@@ -917,7 +918,8 @@ $('clearNppesFiltersBtn').addEventListener('click', () => {
   $('nppesCity').value = '';
   $('nppesSpecialty').value = '';
   $('nppesSpecialty').classList.add('hidden');
-  $('nppesMonth').value = '';
+  $('nppesDateFrom').value = '';
+  $('nppesDateTo').value = '';
   $('nppesDateField').value = 'enumeration_date';
   refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 });
@@ -1056,7 +1058,8 @@ $('nppesCategory').addEventListener('change', () => {
   refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; });
 });
 $('nppesState').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
-$('nppesMonth').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
+$('nppesDateFrom').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
+$('nppesDateTo').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
 $('nppesDateField').addEventListener('change', () => refreshNppes(true).catch(error => { $('nppesRegistryStatus').textContent = error.message; }));
 $('importMonth').addEventListener('change', () => refresh(true).catch(error => setStatus(error.message)));
 $('dateField').addEventListener('change', () => refresh(true).catch(error => setStatus(error.message)));
