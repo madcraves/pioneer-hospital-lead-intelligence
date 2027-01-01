@@ -273,22 +273,7 @@
         <button id="mailManageAccountBtnInline" class="mailIconButton" type="button" title="Manage account" aria-label="Manage mailbox account">⚙</button>
         <button type="button" class="mailSectionTab" data-mail-section="templates">▤ Email templates</button>
       </nav>
-      <section id="mailTemplateManager" class="mailTemplateManager hidden" aria-label="Email template manager">
-        <aside class="mailTemplateLibrary">
-          <div class="mailTemplateLibraryHead"><div><span>YOUR LIBRARY</span><h3>Email templates</h3></div><button id="newMailTemplateBtn" class="primary" type="button">＋ New</button></div>
-          <div id="mailTemplateList" class="mailTemplateList"></div>
-        </aside>
-        <section class="mailTemplateEditor">
-          <div class="mailTemplateEditorHead"><div><span>TEMPLATE EDITOR</span><h3 id="mailTemplateEditorTitle">Select a template</h3><p>Edit the subject and message, then save your changes.</p></div><div class="mailTemplateEditorActions"><button id="deleteMailTemplateBtn" class="secondary" type="button" disabled>Delete</button><button id="saveMailTemplateBtn" class="primary" type="button" disabled>Save template</button></div></div>
-          <div id="mailTemplateEmpty" class="mailTemplateEmpty"><div>▤</div><b>Choose a template to edit</b><span>Select one from your library or create a new template.</span></div>
-          <div id="mailTemplateFields" class="mailTemplateFields hidden">
-            <label>Template name<input id="mailTemplateName" type="text" maxlength="80" placeholder="e.g. New practice outreach"></label>
-            <label>Email subject<input id="mailTemplateSubject" type="text" maxlength="998" placeholder="Subject line"></label>
-            <label>Message<textarea id="mailTemplateBody" rows="14" placeholder="Write your reusable email message…"></textarea></label>
-            <small>Changes are saved on this computer and appear in the New message template dropdown.</small>
-          </div>
-        </section>
-      </section>
+
       <div id="mailboxSetup" class="settingsCard hidden">
         <h3>Connect an email account</h3>
         <p>Hostinger Mail is prefilled. You can also use another provider that supports standard IMAP and SMTP. Your password is encrypted using Windows secure storage.</p>
@@ -335,7 +320,27 @@
         <div id="composeAttachments" class="muted">No attachments selected.</div>
         <div class="mailSetupActions"><button id="attachMailFilesBtn" class="secondary">＋ Attach files</button><button id="saveMailDraftBtn" class="secondary">Save draft</button><button id="sendMailBtn" class="primary">Send email ↗</button></div>
       </div>
-    </section>    <section id="settingsView" class="view panel hidden">
+    </section>
+    <section id="mailTemplatesView" class="view panel hidden">
+      <div class="panelhead"><div><h2>Email templates</h2><p>Create and manage reusable Pioneer Billing email messages. Saved templates are available when composing a new email.</p></div></div>
+      <section id="mailTemplateManager" class="mailTemplateManager hidden" aria-label="Email template manager">
+        <aside class="mailTemplateLibrary">
+          <div class="mailTemplateLibraryHead"><div><span>YOUR LIBRARY</span><h3>Email templates</h3></div><button id="newMailTemplateBtn" class="primary" type="button">＋ New</button></div>
+          <div id="mailTemplateList" class="mailTemplateList"></div>
+        </aside>
+        <section class="mailTemplateEditor">
+          <div class="mailTemplateEditorHead"><div><span>TEMPLATE EDITOR</span><h3 id="mailTemplateEditorTitle">Select a template</h3><p>Edit the subject and message, then save your changes.</p></div><div class="mailTemplateEditorActions"><button id="deleteMailTemplateBtn" class="secondary" type="button" disabled>Delete</button><button id="saveMailTemplateBtn" class="primary" type="button" disabled>Save template</button></div></div>
+          <div id="mailTemplateEmpty" class="mailTemplateEmpty"><div>▤</div><b>Choose a template to edit</b><span>Select one from your library or create a new template.</span></div>
+          <div id="mailTemplateFields" class="mailTemplateFields hidden">
+            <label>Template name<input id="mailTemplateName" type="text" maxlength="80" placeholder="e.g. New practice outreach"></label>
+            <label>Email subject<input id="mailTemplateSubject" type="text" maxlength="998" placeholder="Subject line"></label>
+            <label>Message<textarea id="mailTemplateBody" rows="14" placeholder="Write your reusable email message…"></textarea></label>
+            <small>Changes are saved on this computer and appear in the New message template dropdown.</small>
+          </div>
+        </section>
+      </section>
+    </section>
+    <section id="settingsView" class="view panel hidden">
       <div class="panelhead"><div><h2>Settings & integrations</h2><p>Configure your Google Maps Platform connection</p></div></div>
       <div class="settingsCard">
         <h3>Application & database management</h3>
