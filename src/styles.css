@@ -1297,3 +1297,16 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   .mailNavActions{margin-left:0}
   .mailNavActions button{padding:7px 9px}
 }
+
+
+/* Keep the email template library and editor independently scrollable. */
+.mailTemplateManager{min-height:0;max-height:100%;overscroll-behavior:contain}
+.mailTemplateLibrary{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.mailTemplateLibraryHead{flex:0 0 auto}
+.mailTemplateList{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px 4px 8px}
+.mailTemplateEditor{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:760px){
+  .mailTemplateLibrary{min-height:150px;max-height:34vh}
+  .mailTemplateList{display:flex;flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-gutter:auto;padding-bottom:5px}
+  .mailTemplateEditor{max-height:none;overflow-y:auto}
+}
