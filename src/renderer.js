@@ -265,7 +265,18 @@ $('sidebarToggle').addEventListener('click', () => applySidebarCollapsed(!docume
 $('toggleClockPanel').addEventListener('click', () => applyClockCollapsed(!$('usTimeZones').classList.contains('clock-collapsed')));
 $('toggleDashboardStats').addEventListener('click', () => applyDashboardStatsCollapsed(!$('dashboardStats').classList.contains('stats-collapsed')));
 
-function setStatus(message) { $('status').textContent = message; const settingsStatus = $('settingsActionStatus'); if (settingsStatus) settingsStatus.textContent = message; }
+function setStatus(message) { const settingsStatus = $('settingsActionStatus'); if (settingsStatus) settingsStatus.textContent = message; }
+function setSyncIndicator(state, title = '') {
+  const glyph = state === 'running' ? '↻' : state === 'error' ? '!' : state === 'done' ? '✓' : '';
+  for (const id of ['databaseSyncIndicator','nppesSyncIndicator']) {
+    const indicator = $(id);
+    if (!indicator) continue;
+    indicator.dataset.state = state;
+    indicator.title = title || (state === 'running' ? 'Sync in progress' : state === 'done' ? 'Sync complete' : state === 'error' ? 'Sync encountered an error' : 'Sync status');
+    indicator.setAttribute('aria-label', indicator.title);
+    indicator.querySelector('.syncIndicatorGlyph').textContent = glyph;
+  }
+}
 async function refreshDashboardOverview() {
   const stats = await window.pioneer.stats();
   $('total').textContent = Number(stats.total || 0).toLocaleString();
@@ -1372,14 +1383,14 @@ async function runStartupBackgroundSync() {
   $('nppesBtn').disabled = true;
   const outcomes = [];
   try {
-    setStatus('Background sync started · Updating CMS hospital records… The app remains usable.');
+    setSyncIndicator('running', 'Automatic background sync in progress');
     try {
       const cms = await window.pioneer.importCms();
       outcomes.push(`CMS: ${cms.imported.toLocaleString()} records updated`);
     } catch (error) {
       outcomes.push(`CMS sync failed: ${error.message}`);
     }
-    setStatus('Background sync · Updating NPPES hospital organizations across all states…');
+    setSyncIndicator('running', 'Updating NPPES records');
     try {
       const nppes = await window.pioneer.importNppes();
       outcomes.push(`NPPES: ${nppes.imported.toLocaleString()} organizations updated`);
@@ -1389,7 +1400,7 @@ async function runStartupBackgroundSync() {
       outcomes.push(`NPPES sync failed: ${error.message}`);
     }
     await refresh(true);
-    setStatus('Automatic background sync finished · ' + outcomes.join(' · '));
+    const syncFailed = outcomes.some(item => /sync failed|state errors|API cap reached/i.test(item));\n    setSyncIndicator(syncFailed ? 'error' : 'done', syncFailed ? 'Background sync finished with issues' : 'Background sync complete');
   } finally {
     autoSyncRunning = false;
     $('importBtn').disabled = false;
