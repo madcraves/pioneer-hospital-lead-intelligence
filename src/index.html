@@ -255,7 +255,7 @@
     <section id="mapsView" class="view panel hidden">
       <div class="panelhead"><div><h2>Google Maps Data Extractor</h2><p>Search healthcare businesses by category, keywords and US location</p></div><div class="exportActions"><button id="showSavedPlacesBtn" class="secondary">★ Saved Places</button></div></div>
       <div class="filters mapsfilters"><select id="mapsCategory" aria-label="Healthcare category"><option value="all">All healthcare</option><option value="hospitals">Hospitals</option><option value="clinics">Clinics / Medical Centers</option><option value="medical offices">Medical Offices</option><option value="primary care physicians">Primary Care</option><option value="specialist doctors">Specialist Doctors</option><option value="dentists">Dentists</option><option value="urgent care centers">Urgent Care</option><option value="physical therapy clinics">Physical Therapy</option></select><input id="mapsLocation" placeholder="City, State (e.g. Austin, Texas)" aria-label="Search location"><input id="mapsQuery" placeholder="Optional keywords / specialty (e.g. cardiology)" aria-label="Additional search keywords"><button id="mapsSearchBtn" class="primary">Extract New Results</button></div>
-      <div id="mapsStatus" class="status" role="status">Configure your Google Places API key in Settings to search hospitals, clinics and doctors.</div>
+      <div id="mapsStatus" class="status" role="status">Google Maps healthcare search is ready. Search hospitals, clinics and doctors by category and US location.</div>
       <div id="mapsBulkActions" class="mapsBulkActions"><label><input id="mapsSelectAll" type="checkbox"> Select all</label><button id="saveSelectedPlacesBtn" class="secondary" disabled>☆ Save selected to Saved Places</button></div>
       <div id="mapsResults" class="mapsresults"><div class="empty">Google Maps results will appear here.</div></div>
       <div id="savedPlacesResults" class="mapsresults hidden"></div>
@@ -340,7 +340,7 @@
     </section>
 
     <section id="settingsView" class="view panel hidden">
-      <div class="panelhead"><div><h2>Settings & integrations</h2><p>Configure your Google Maps Platform connection</p></div></div>
+      <div class="panelhead"><div><h2>Settings & integrations</h2><p>Manage application, database and data-source settings</p></div></div>
       <div class="settingsCard">
         <h3>Application & database management</h3>
         <p>Manage desktop updates, create or restore a local database backup, and synchronize official CMS/NPPES hospital records.</p>
@@ -356,14 +356,6 @@
         <div id="settingsActionStatus" class="status" role="status" aria-live="polite">Database and sync status will appear here.</div>
       </div>
       <div class="settingsCard mailHealthCard"><div class="panelhead"><div><h3>Email deliverability health</h3><p>Check public DNS records that help receiving providers authenticate your domain.</p></div><button id="checkMailHealthBtn" class="secondary">Check SPF / DKIM / DMARC</button></div><div id="mailHealthResults" class="muted">Connect a mailbox to run the domain checks.</div><small class="muted">These checks improve configuration visibility; no email app can guarantee inbox placement.</small></div>
-      <div class="settingsCard">
-        <h3>Google Places API (New)</h3>
-        <p>Enable Places API (New) and billing in Google Cloud Console. Restrict the API key to Places API (New), set usage quotas and budget alerts, then paste the key below.</p>
-        <label for="googleKey">Google Maps Platform API key</label>
-        <div class="keyrow"><input id="googleKey" type="password" autocomplete="off" placeholder="Paste API key"><button id="saveGoogleKey" class="primary">Save securely</button></div>
-        <div id="keyStatus" class="status">Checking secure storage…</div>
-        <small class="muted">The key is encrypted using Windows secure storage and is never written to this repository. Desktop encryption protects the key at rest, but it cannot make a client-side API credential impossible to extract. Use API restrictions and Google Cloud quotas.</small>
-      </div>
       <div class="settingsCard"><h3>Data sources</h3><div class="sourceRow"><b>CMS Hospital General Information</b><span class="sourceTag">PUBLIC DATA · CSV EXPORT ALLOWED</span></div><p>Public CMS data is saved in the local SQLite database and can be exported.</p><div class="sourceRow"><b>CMS Doctors & Clinicians National Downloadable File</b><span class="sourceTag">OFFICIAL CMS API · PHYSICIANS · PRACTICE LOCATIONS</span></div><p>Search by US state and primary specialty. CMS provides clinician names, NPI, credentials, specialties, practice addresses, reported phone numbers and group-practice affiliations. Records are saved to the NPPES workspace and exported with its Excel file.</p><div class="sourceRow"><b>NPPES NPI Registry</b><span class="sourceTag">PUBLIC API · ORGANIZATIONS & INDIVIDUAL NPIs</span></div><p>Hospitals, clinic organizations and individual providers can be sourced from CMS NPPES. NPI issuance does not verify licensing, accreditation or current operational status. API queries are capped at 1,200 results per state query.</p><div class="sourceRow"><b>Google Places API (New)</b><span class="sourceTag">LIVE LOOKUP · PLACE ID ONLY</span></div><p>Google Maps details are transient search results. They are not persisted as hospital records and cannot be exported from this application.</p></div>
     </section>
     <div class="appfoot">Pioneer Billing Healthcare Lead Intelligence · Loading application version…</div>
