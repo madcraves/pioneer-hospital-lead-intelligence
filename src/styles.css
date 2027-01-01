@@ -1819,3 +1819,19 @@ input::placeholder,textarea::placeholder{color:#9aa8b4}
   #databaseView th{padding:6px;font-size:8px}
   #databaseView td{padding:5px 6px;font-size:9px}
 }
+
+
+/* Google Maps extractor: keep search, Saved Places and filter controls on one aligned toolbar. */
+#mapsView .mapsfilters{display:flex;align-items:center;gap:9px;flex-wrap:nowrap}
+#mapsView .mapsfilters #mapsCategory{flex:0 1 190px;min-width:145px}
+#mapsView .mapsfilters #mapsLocation{flex:1 1 190px;min-width:130px}
+#mapsView .mapsfilters #mapsQuery{flex:1 1 210px;min-width:140px}
+#mapsView .mapsfilters #mapsSearchBtn,#mapsView .mapsfilters #showSavedPlacesBtn,#mapsView .mapsFilterIcon{flex:0 0 auto;white-space:nowrap}
+.mapsFilterMenu{position:relative;flex:0 0 auto}
+.mapsFilterIcon{width:40px;height:40px;padding:0!important;font-size:18px;display:grid;place-items:center}
+.mapsFilterPanel{position:absolute;z-index:30;right:0;top:calc(100% + 7px);width:min(330px,calc(100vw - 48px));padding:13px;display:grid;gap:12px;background:var(--surface,#fff);border:1px solid var(--line,#dfe5ec);border-radius:10px;box-shadow:0 12px 32px rgba(20,35,55,.16)}
+.mapsFilterPanel label{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:600;color:var(--text,#26354a)}
+.mapsFilterPanel input{width:16px;height:16px;accent-color:#176b65}
+.mapsFilterPanel button{width:100%}
+@media(max-width:1050px){#mapsView .mapsfilters{flex-wrap:wrap}#mapsView .mapsfilters #mapsCategory,#mapsView .mapsfilters #mapsLocation,#mapsView .mapsfilters #mapsQuery{flex:1 1 190px}}
+@media(max-width:620px){#mapsView .mapsfilters>*{min-width:0}#mapsView .mapsfilters #mapsCategory,#mapsView .mapsfilters #mapsLocation,#mapsView .mapsfilters #mapsQuery{flex:1 1 100%}#mapsView .mapsfilters #mapsSearchBtn,#mapsView .mapsfilters #showSavedPlacesBtn{flex:1 1 auto}}
