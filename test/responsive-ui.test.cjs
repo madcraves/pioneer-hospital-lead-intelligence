@@ -151,3 +151,23 @@ test('mail reader keeps its hidden state until a message is selected and ignores
   assert.match(renderer, /requestId !== mailReadRequestSequence \|\| folderAtRequest !== currentMailFolder/);
   assert.match(renderer, /Could not open this email:/);
 });
+
+
+test('mailbox supports bulk mark-as-read and displays live folder message counts', () => {
+  const html = read('index.html');
+  const renderer = read('renderer.js');
+  const service = fs.readFileSync(path.join(__dirname, '..', 'src', 'mailbox-service.cjs'), 'utf8');
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.cjs'), 'utf8');
+  const preload = fs.readFileSync(path.join(__dirname, '..', 'src', 'preload.cjs'), 'utf8');
+  const styles = read('styles.css');
+  assert.match(html, /id="mailMarkAllReadBtn"/);
+  assert.match(renderer, /mailboxMarkAllRead\(\{ folder: folderAtRequest \}\)/);
+  assert.match(renderer, /mailFolderCount/);
+  assert.match(service, /async markAllRead\(folder\)/);
+  assert.match(service, /client\.search\(\{ seen: false \}, \{ uid: true \}\)/);
+  assert.match(service, /client\.messageFlagsAdd\(batch, \['\\\\Seen'\], \{ uid: true \}\)/);
+  assert.match(service, /client\.status\(folder\.path, \{ messages: true, unseen: true \}\)/);
+  assert.match(main, /mailbox:mark-all-read/);
+  assert.match(preload, /mailboxMarkAllRead/);
+  assert.match(styles, /\.mailFolderCount/);
+});
